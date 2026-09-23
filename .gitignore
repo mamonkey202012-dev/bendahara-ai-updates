@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+*/node_modules/
+package-lock.json
+
+# Environment Variables & Secrets
+.env
+backend/.env
+*.env
+
+# Python Cache & Virtual Environments
+__pycache__/
+*/__pycache__/
+*/*/__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Databases
+*.db
+*.sqlite3
+backend/bendahara.db
+
+# Build Artifacts
+dist/
+*/dist/
+build/
+*/build/
+
+# Upload / Temporary Downloads
+backend/downloads/*.pdf
+!backend/downloads/.gitkeep
+
+# IDE & OS
+.DS_Store
+Thumbs.db
