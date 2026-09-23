@@ -4,7 +4,12 @@ import logging
 from flask import Blueprint, request, jsonify
 
 from upload.upload_service import process_uploaded_pdf
-from services.db_service import get_all_transactions, get_summary
+from services.db_service import (
+    get_all_transactions,
+    get_summary,
+    clear_all_transactions,
+    delete_transactions_by_file,
+)
 from database import SessionLocal, Transaksi
 from sqlalchemy import func
 
@@ -107,3 +112,47 @@ def route_get_files():
     except Exception as e:
         logger.error(f"Error listing files: {e}")
         return jsonify({"success": False, "error": str(e)}), 500
+
+
+@upload_bp.route("/transactions/clear", methods=["POST", "DELETE"])
+def route_clear_all():
+    """Endpoint untuk mengosongkan seluruh data transaksi di database SQLite."""
+    try:
+        deleted_count = clear_all_transactions()
+        logger.info(f"Seluruh transaksi direset: {deleted_count} baris dihapus.")
+        return jsonify({
+            "success": True,
+            "message": f"Berhasil menghapus {deleted_count} data transaksi dari database.",
+            "deleted_count": deleted_count
+        })
+    except Exception as e:
+        logger.error(f"Gagal mengosongkan transaksi: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@upload_bp.route("/transactions/by-file", methods=["POST", "DELETE"])
+def route_delete_by_file():
+    """Endpoint untuk menghapus data transaksi berdasarkan nama berkas sumber."""
+    filename = None
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        filename = data.get("filename")
+    if not filename:
+        filename = request.values.get("filename")
+
+    if not filename:
+        return jsonify({"success": False, "error": "Nama berkas (filename) harus disertakan."}), 400
+
+    try:
+        deleted_count = delete_transactions_by_file(filename)
+        logger.info(f"Transaksi dari '{filename}' berhasil dihapus: {deleted_count} baris.")
+        return jsonify({
+            "success": True,
+            "message": f"Berhasil menghapus {deleted_count} baris transaksi dari '{filename}'.",
+            "deleted_count": deleted_count,
+            "filename": filename
+        })
+    except Exception as e:
+        logger.error(f"Gagal menghapus transaksi berkas '{filename}': {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+

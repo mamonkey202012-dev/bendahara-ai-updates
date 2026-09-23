@@ -41,3 +41,28 @@ export async function uploadPdfFile(file) {
   }
   return json;
 }
+
+export async function clearAllTransactions() {
+  const res = await fetch(`${API_BASE}/transactions/clear`, {
+    method: 'POST'
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || "Gagal mengosongkan database.");
+  }
+  return json;
+}
+
+export async function deleteTransactionsByFile(filename) {
+  const res = await fetch(`${API_BASE}/transactions/by-file`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename })
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || `Gagal menghapus data dari berkas ${filename}.`);
+  }
+  return json;
+}
+

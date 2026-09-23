@@ -1,8 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FileText, CheckCircle2, Trash2 } from 'lucide-react';
 import { formatRupiah } from '../../services/api';
+import { deleteTransactionsByFile } from './uploadApi';
 
-export default function DocumentHistory({ files }) {
+export default function DocumentHistory({ files, onFileDeleted }) {
+  const [deletingFile, setDeletingFile] = useState(null);
+
+  const handleDelete = async (filename) => {
+    if (!window.confirm(`Apakah Anda yakin ingin menghapus seluruh baris transaksi dari berkas:\n"${filename}"?\n\nTindakan ini tidak dapat dibatalkan.`)) {
+      return;
+    }
+    setDeletingFile(filename);
+    try {
+      await deleteTransactionsByFile(filename);
+      if (onFileDeleted) onFileDeleted();
+    } catch (err) {
+      alert("Gagal menghapus data: " + err.message);
+    } finally {
+      setDeletingFile(null);
+    }
+  };
+
   if (!files || files.length === 0) {
     return (
       <div className="glass-card" style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -23,7 +41,7 @@ export default function DocumentHistory({ files }) {
         Daftar Dokumen Yang Telah Diproses ke Database
       </h3>
       <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '18px' }}>
-        Semua baris belanja di bawah ini telah berhasil disimpan permanen di SQLite. Berkas fisik PDF telah dibersihkan otomatis dari penyimpanan lokal demi efisiensi.
+        Semua baris belanja di bawah ini telah berhasil disimpan di SQLite. Anda dapat menghapus data per dokumen jika terdapat berkas uji coba atau data tertumpuk ganda.
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -62,9 +80,9 @@ export default function DocumentHistory({ files }) {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               {file.total_pengeluaran ? (
-                <div style={{ textAlign: 'right' }}>
+                <div style={{ textAlign: 'right', marginRight: '6px' }}>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Belanja</div>
                   <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--expense)', fontFamily: "'JetBrains Mono', monospace" }}>
                     {formatRupiah(file.total_pengeluaran)}
@@ -85,8 +103,31 @@ export default function DocumentHistory({ files }) {
                 border: '1px solid var(--income-border)'
               }}>
                 <CheckCircle2 size={13} />
-                <span>Tersimpan di SQLite</span>
+                <span>SQLite</span>
               </span>
+
+              <button
+                onClick={() => handleDelete(file.name)}
+                disabled={deletingFile === file.name}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                  color: '#ef4444',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  cursor: deletingFile === file.name ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                title="Hapus seluruh baris belanja dari dokumen ini"
+              >
+                <Trash2 size={13} />
+                <span>{deletingFile === file.name ? 'Menghapus...' : 'Hapus Data'}</span>
+              </button>
             </div>
           </div>
         ))}

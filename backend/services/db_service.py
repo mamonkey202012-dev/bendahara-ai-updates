@@ -238,3 +238,37 @@ def export_to_frontend_data(output_path: str = None) -> str:
 
     return output_path
 
+
+def clear_all_transactions() -> int:
+    """
+    Menghapus seluruh baris data transaksi dari database SQLite.
+    Mengembalikan jumlah baris yang berhasil dihapus.
+    """
+    session = SessionLocal()
+    try:
+        count = session.query(Transaksi).delete()
+        session.commit()
+        return count
+    except Exception as e:
+        session.rollback()
+        raise e
+    finally:
+        session.close()
+
+
+def delete_transactions_by_file(filename: str) -> int:
+    """
+    Menghapus baris transaksi yang berasal dari nama file sumber tertentu.
+    Mengembalikan jumlah baris yang berhasil dihapus.
+    """
+    session = SessionLocal()
+    try:
+        count = session.query(Transaksi).filter(Transaksi.sumber_file == filename).delete()
+        session.commit()
+        return count
+    except Exception as e:
+        session.rollback()
+        raise e
+    finally:
+        session.close()
+

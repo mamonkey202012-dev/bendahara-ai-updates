@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2 } from 'lucide-react';
+import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2, Trash2 } from 'lucide-react';
 import SummaryCards from '../../components/SummaryCards';
 import FilterToolbar from '../../components/FilterToolbar';
 import TableTransaksi from './TableTransaksi';
 import DocumentHistory from './DocumentHistory';
 import DirectUploadSection from './DirectUploadSection';
+import { clearAllTransactions } from './uploadApi';
 
 export default function HasilUploadPage({
   summary,
@@ -15,6 +16,25 @@ export default function HasilUploadPage({
   const [activeTab, setActiveTab] = useState('table'); // 'table' | 'history' | 'info'
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('id:asc');
+  const [isClearing, setIsClearing] = useState(false);
+
+  const handleClearAll = async () => {
+    const confirmed = window.confirm(
+      "⚠️ PERINGATAN PENGHAPUSAN DATABASE:\n\nApakah Anda yakin ingin MENGHAPUS SELURUH data transaksi di database SQLite?\n\nTindakan ini akan mengosongkan tabel belanja agar Anda dapat mengunggah ulang dokumen PDF yang bersih."
+    );
+    if (!confirmed) return;
+
+    setIsClearing(true);
+    try {
+      const res = await clearAllTransactions();
+      alert(`✅ Berhasil! Seluruh data (${res.deleted_count || 0} baris) telah dikosongkan dari SQLite.`);
+      if (onRefreshData) onRefreshData();
+    } catch (err) {
+      alert("Gagal mengosongkan database: " + err.message);
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   // Filter & Sorting Logic for Transactions
   const filteredTransactions = useMemo(() => {
@@ -119,75 +139,105 @@ export default function HasilUploadPage({
       <div className="no-print" style={{
         display: 'flex',
         alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
         gap: '8px',
         borderBottom: '1px solid var(--border-subtle)',
         marginBottom: '20px'
       }}>
-        <button
-          onClick={() => setActiveTab('table')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '12px 18px',
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'table' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-            color: activeTab === 'table' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-            fontSize: '14px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            transition: 'var(--transition)'
-          }}
-        >
-          <Table size={16} />
-          <span>Tabel Baris Belanja ({transactions.length})</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => setActiveTab('table')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 18px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'table' ? '2px solid var(--accent-primary)' : '2px solid transparent',
+              color: activeTab === 'table' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              transition: 'var(--transition)'
+            }}
+          >
+            <Table size={16} />
+            <span>Tabel Baris Belanja ({transactions.length})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab('history')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '12px 18px',
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'history' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-            color: activeTab === 'history' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-            fontSize: '14px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            transition: 'var(--transition)'
-          }}
-        >
-          <FileText size={16} />
-          <span>Riwayat Dokumen Terproses ({files?.length || 0})</span>
-        </button>
+          <button
+            onClick={() => setActiveTab('history')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 18px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'history' ? '2px solid var(--accent-primary)' : '2px solid transparent',
+              color: activeTab === 'history' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              transition: 'var(--transition)'
+            }}
+          >
+            <FileText size={16} />
+            <span>Riwayat Dokumen Terproses ({files?.length || 0})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab('info')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '12px 18px',
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'info' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-            color: activeTab === 'info' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-            fontSize: '14px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            transition: 'var(--transition)'
-          }}
-        >
-          <Bot size={16} />
-          <span>Integrasi Bot Telegram & SQLite</span>
-        </button>
+          <button
+            onClick={() => setActiveTab('info')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 18px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'info' ? '2px solid var(--accent-primary)' : '2px solid transparent',
+              color: activeTab === 'info' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              transition: 'var(--transition)'
+            }}
+          >
+            <Bot size={16} />
+            <span>Integrasi Bot Telegram & SQLite</span>
+          </button>
+        </div>
+
+        {transactions.length > 0 && (
+          <button
+            onClick={handleClearAll}
+            disabled={isClearing}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              marginBottom: '6px',
+              borderRadius: 'var(--radius-sm)',
+              fontSize: '12.5px',
+              fontWeight: 600,
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              color: '#ef4444',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              cursor: isClearing ? 'not-allowed' : 'pointer',
+              transition: 'var(--transition)'
+            }}
+            title="Hapus seluruh transaksi dari database SQLite"
+          >
+            <Trash2 size={14} />
+            <span>{isClearing ? 'Mengosongkan...' : 'Kosongkan Seluruh Database'}</span>
+          </button>
+        )}
       </div>
 
       {/* Tab 1: Table View */}
@@ -212,7 +262,7 @@ export default function HasilUploadPage({
       {/* Tab 2: Document History View */}
       {activeTab === 'history' && (
         <div className="animate-fade-in">
-          <DocumentHistory files={files} />
+          <DocumentHistory files={files} onFileDeleted={onRefreshData} />
         </div>
       )}
 
