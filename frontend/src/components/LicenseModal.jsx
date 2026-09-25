@@ -148,16 +148,16 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
         {/* Status Box if Activated */}
         {isActivated ? (
           <div style={{
-            background: 'rgba(16, 185, 129, 0.08)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
+            background: licenseStatus?.is_dev ? 'rgba(99, 102, 241, 0.1)' : 'rgba(16, 185, 129, 0.08)',
+            border: licenseStatus?.is_dev ? '1px solid rgba(99, 102, 241, 0.3)' : '1px solid rgba(16, 185, 129, 0.25)',
             borderRadius: '12px',
             padding: '16px',
             marginBottom: '20px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-              <Sparkles size={16} color="#10b981" />
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#10b981' }}>
-                Status: TERVERIFIKASI & AKTIF
+              <Sparkles size={16} color={licenseStatus?.is_dev ? '#818cf8' : '#10b981'} />
+              <span style={{ fontSize: '14px', fontWeight: 700, color: licenseStatus?.is_dev ? '#818cf8' : '#10b981' }}>
+                {licenseStatus?.is_dev ? 'Status: MODE PENGEMBANG / DEVELOPER (AKSES PENUH)' : 'Status: TERVERIFIKASI & AKTIF'}
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>

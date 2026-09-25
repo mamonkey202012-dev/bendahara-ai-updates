@@ -93,6 +93,10 @@ npm run dev
 ```
 Akses di browser: `http://localhost:5173` (Frontend) & `http://localhost:5000` (Backend API).
 
+> [!NOTE]
+> **✨ Bebas Lisensi untuk Pemilik (Developer Bypass):**
+> Pada komputer Anda sebagai Pemilik/Pengembang, sistem otomatis mendeteksi lingkungan kerja dan mengaktifkan **Mode Pengembang (Akses Penuh Tanpa Batas & Seumur Hidup)**. Anda **tidak perlu** memasukkan kunci lisensi apa pun.
+
 ---
 
 ### 3. Cara Membuat Kunci Lisensi untuk Klien Baru

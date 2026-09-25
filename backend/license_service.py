@@ -169,11 +169,54 @@ def save_license_key(key: str) -> bool:
         return False
 
 
+def is_developer_environment() -> bool:
+    """
+    Mendeteksi apakah sistem sedang berjalan di komputer Pemilik / Developer.
+    Kriteria Pemilik/Developer:
+    1. Terdapat folder rahasia 'license_manager' di root proyek (folder ini otomatis dibuang saat ekspor paket klien).
+    2. Atau terdapat variabel lingkungan BENDAHARA_DEV_MODE=true / DEV_MODE=true.
+    3. Atau terdapat folder .git di root proyek.
+    Jika True, pemilik tidak perlu memasukkan lisensi (Akses Penuh Tanpa Batas).
+    """
+    root_dir = os.path.dirname(BACKEND_DIR)
+
+    # 1. Cek folder rahasia license_manager
+    dev_folder = os.path.join(root_dir, "license_manager")
+    if os.path.exists(dev_folder) and os.path.isdir(dev_folder):
+        return True
+
+    # 2. Cek variabel lingkungan DEV_MODE
+    dev_env = os.getenv("BENDAHARA_DEV_MODE", os.getenv("DEV_MODE", "")).lower()
+    if dev_env in ("1", "true", "yes", "on"):
+        return True
+
+    # 3. Cek folder repositori Git
+    git_folder = os.path.join(root_dir, ".git")
+    if os.path.exists(git_folder) and os.path.isdir(git_folder):
+        return True
+
+    return False
+
+
 def check_license_status() -> dict:
     """
     Memeriksa status aktivasi aplikasi saat ini.
     """
     machine_id = get_current_machine_id()
+
+    # Pemilik / Developer Otomatis Teraktivasi Penuh
+    if is_developer_environment():
+        return {
+            "activated": True,
+            "machine_id": machine_id,
+            "client_name": "Pemilik / Developer (Akses Penuh)",
+            "expires_at": "Seumur Hidup (Developer Mode)",
+            "days_left": 99999,
+            "is_permanent": True,
+            "is_dev": True,
+            "message": "Mode Pengembang Aktif — Akses penuh tanpa batas lisensi untuk Pemilik."
+        }
+
     stored_key = get_stored_license_key()
 
     if not stored_key:
@@ -184,6 +227,7 @@ def check_license_status() -> dict:
             "expires_at": "",
             "days_left": 0,
             "is_permanent": False,
+            "is_dev": False,
             "message": "Aplikasi belum diaktivasi. Masukkan Kunci Lisensi resmi."
         }
 
@@ -195,6 +239,7 @@ def check_license_status() -> dict:
         "expires_at": verification.get("expires_at", ""),
         "days_left": verification.get("days_left", 0),
         "is_permanent": verification.get("is_permanent", False),
+        "is_dev": False,
         "message": verification.get("message", "")
     }
 
