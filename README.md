@@ -44,22 +44,23 @@ cd app-bendahara-ai
 
 ---
 
-### 2. Untuk KLIEN / SEKOLAH (Paket Siap Pakai ZIP)
+### 2. Untuk KLIEN / SEKOLAH (Paket Siap Pakai)
 
 > [!IMPORTANT]
 > **Klien TIDAK PERLU / TIDAK BOLEH mendownload dari GitHub**, karena repositori GitHub berisi modul rahasia pembuat lisensi (`license_manager/`) dan kode mentah.
 
 **Alur Distribusi & Download untuk Klien:**
-1. **Pemilik Menyiapkan File**:
-   - Pemilik menjalankan file `EKSPOR_PAKET_KLIEN.bat`.
-   - File arsip **`BendaharaAI_SiapPakai.zip`** otomatis terbentuk.
+1. **Pemilik Menyiapkan File Siap Pakai**:
+   - **🌟 Opsi Terbaik (100% Tanpa Instalasi Apapun)**: Klik ganda file `BUAT_PAKET_EXE_KLIEN.bat`. Otomatis membuat arsip **`BendaharaAI_SiapPakai_Portable.zip`**. Pada paket ini klien **sama sekali tidak perlu instal Python maupun Node.js**, tinggal klik langsung jalan!
+   - **Opsi Standar (Script Python)**: Klik ganda file `EKSPOR_PAKET_KLIEN.bat`. Membuat arsip `BendaharaAI_SiapPakai.zip`.
 2. **Pemilik Mengunggah ke Cloud Storage**:
-   - Unggah file `BendaharaAI_SiapPakai.zip` ke **Google Drive / MediaFire / Dropbox / OneDrive**.
+   - Unggah file ZIP hasil ekspor ke **Google Drive / MediaFire / Dropbox / OneDrive**.
    - Dapatkan link unduhan publik (contoh: link Google Drive).
-3. **Klien Mendownload File**:
+3. **Klien Mendownload & Membuka**:
    - Klien membuka link download yang diberikan oleh Pemilik/Developer.
-   - Klien klik tombol **Download / Unduh** file `BendaharaAI_SiapPakai.zip`.
+   - Klien klik tombol **Download / Unduh** file ZIP.
    - Klien mengekstrak file ZIP tersebut ke folder di komputernya (contoh: `D:\BendaharaAI`).
+   - Klien cukup klik ganda **`KLIK_UNTUK_MEMBUKA_APLIKASI.bat`** (atau `BendaharaAI.exe`). Aplikasi langsung terbuka di browser!
 
 ---
 
