@@ -33,6 +33,14 @@ build/
 backend/downloads/*.pdf
 !backend/downloads/.gitkeep
 
+# License key & Backups
+backend/license.key
+license.key
+backup/
+DIST_PAKET_KLIEN/
+*.zip
+
 # IDE & OS
 .DS_Store
 Thumbs.db
+

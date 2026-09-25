@@ -1,47 +1,149 @@
-"""
-Backend License Service - Menghubungkan Backend API dengan Mesin Validasi Lisensi.
-"""
 import os
 import sys
 import logging
+import hmac
+import hashlib
+import json
+import base64
+import platform
+import subprocess
+from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-# Direktori backend & root
+# Direktori backend & path penyimpanan lisensi
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_DIR = os.path.dirname(BACKEND_DIR)
 LICENSE_FILE_PATH = os.path.join(BACKEND_DIR, "license.key")
 
-# Tambahkan root directory ke sys.path agar license_manager dapat diimpor
-for p in [ROOT_DIR, os.path.join(ROOT_DIR, "license_manager")]:
-    if p not in sys.path:
-        sys.path.insert(0, p)
+# Master Signature Secret
+DEFAULT_MASTER_SECRET = "BENDAHARA_AI_SUPER_SECRET_KEY_PRO_2026_MASTER_SIGNATURE_99"
 
-try:
-    from license_manager.license_engine import (
-        get_hardware_machine_id,
-        verify_license_key,
-        generate_license_key
-    )
-except ImportError:
-    # Fallback jika folder license_manager tidak disertakan di paket produksi biner
-    try:
-        from license_engine import (
-            get_hardware_machine_id,
-            verify_license_key,
-            generate_license_key
-        )
-    except ImportError:
-        logger.error("Modul license_engine tidak ditemukan!")
+
+def get_master_secret() -> str:
+    return os.getenv("BENDAHARA_MASTER_SECRET", DEFAULT_MASTER_SECRET)
 
 
 def get_current_machine_id() -> str:
-    """Mengembalikan Machine ID hardware saat ini."""
+    """
+    Mendeteksi Hardware Machine ID komputer saat ini.
+    Berfungsi di Windows dan Linux secara konsisten.
+    """
+    raw_identifiers = []
+    raw_identifiers.append(platform.node())
+    raw_identifiers.append(platform.machine())
+
+    if sys.platform == "win32":
+        try:
+            bios_cmd = "wmic bios get serialnumber"
+            res = subprocess.check_output(bios_cmd, shell=True, stderr=subprocess.DEVNULL).decode().strip()
+            lines = [l.strip() for l in res.split("\n") if l.strip() and "SerialNumber" not in l]
+            if lines and lines[0] and lines[0].lower() != "to be filled by o.e.m.":
+                raw_identifiers.append(lines[0])
+        except Exception:
+            pass
+
+        try:
+            uuid_cmd = "wmic csproduct get uuid"
+            res = subprocess.check_output(uuid_cmd, shell=True, stderr=subprocess.DEVNULL).decode().strip()
+            lines = [l.strip() for l in res.split("\n") if l.strip() and "UUID" not in l]
+            if lines and lines[0]:
+                raw_identifiers.append(lines[0])
+        except Exception:
+            pass
+    elif sys.platform.startswith("linux"):
+        for path in ["/etc/machine-id", "/var/lib/dbus/machine-id"]:
+            if os.path.exists(path):
+                try:
+                    with open(path, "r") as f:
+                        raw_identifiers.append(f.read().strip())
+                        break
+                except Exception:
+                    pass
+
+    seed = "_".join(raw_identifiers) if raw_identifiers else platform.node() + "_BND_ID"
+    hash_digest = hashlib.sha256(seed.encode("utf-8")).hexdigest().upper()
+    return f"BND-{hash_digest[0:4]}-{hash_digest[4:8]}-{hash_digest[8:12]}"
+
+
+def verify_license_key(license_key: str, current_machine_id: str = None) -> dict:
+    """
+    Memverifikasi keabsahan Kunci Lisensi terhadap mesin ini.
+    """
+    if not license_key or not isinstance(license_key, str):
+        return {"valid": False, "message": "Kunci lisensi kosong"}
+
+    clean_key = license_key.strip()
+    if not clean_key.startswith("LIC-") or "." not in clean_key:
+        return {"valid": False, "message": "Format kunci lisensi tidak valid"}
+
     try:
-        return get_hardware_machine_id()
+        secret = get_master_secret()
+        parts = clean_key[4:].split(".")
+        if len(parts) != 2:
+            return {"valid": False, "message": "Struktur lisensi tidak valid"}
+
+        payload_b64, signature = parts[0], parts[1]
+
+        # 1. Validasi Tanda Tangan HMAC-SHA256
+        expected_signature = hmac.new(secret.encode(), payload_b64.encode(), hashlib.sha256).hexdigest()[:16].upper()
+        if not hmac.compare_digest(signature.upper(), expected_signature):
+            return {"valid": False, "message": "Kunci lisensi palsu atau tidak sah"}
+
+        # 2. Decode Payload
+        pad_len = 4 - (len(payload_b64) % 4)
+        if pad_len < 4:
+            payload_b64 += "=" * pad_len
+        payload_json = base64.urlsafe_b64decode(payload_b64.encode()).decode()
+        payload = json.loads(payload_json)
+
+        target_machine = payload.get("m", "")
+        client_name = payload.get("c", "Pengguna Resmi")
+        expiry_str = payload.get("e", "PERMANENT")
+
+        # 3. Validasi Hardware Machine ID
+        machine_now = (current_machine_id or get_current_machine_id()).strip().upper()
+        if target_machine.upper() != machine_now:
+            return {
+                "valid": False,
+                "message": f"Kunci lisensi ini terdaftar untuk mesin ({target_machine}), bukan komputer ini ({machine_now})"
+            }
+
+        # 4. Validasi Masa Berlaku
+        if expiry_str == "PERMANENT":
+            return {
+                "valid": True,
+                "client_name": client_name,
+                "expires_at": "Seumur Hidup (Permanen)",
+                "is_permanent": True,
+                "days_left": 99999,
+                "message": f"Lisensi Aktif Permanen untuk: {client_name}"
+            }
+
+        exp_dt = datetime.strptime(expiry_str, "%Y-%m-%d")
+        now_dt = datetime.now()
+        days_left = (exp_dt - now_dt).days
+
+        if days_left < 0:
+            return {
+                "valid": False,
+                "client_name": client_name,
+                "expires_at": expiry_str,
+                "is_permanent": False,
+                "days_left": 0,
+                "message": f"Masa berlaku lisensi telah habis pada tanggal {expiry_str}"
+            }
+
+        return {
+            "valid": True,
+            "client_name": client_name,
+            "expires_at": expiry_str,
+            "is_permanent": False,
+            "days_left": max(0, days_left),
+            "message": f"Lisensi Aktif s.d {expiry_str} ({days_left} hari tersisa) untuk: {client_name}"
+        }
+
     except Exception as e:
-        logger.error(f"Gagal mendeteksi Machine ID: {e}")
-        return "BND-UNKNOWN-HOST"
+        return {"valid": False, "message": f"Gagal memverifikasi lisensi: {str(e)}"}
 
 
 def get_stored_license_key() -> str:
