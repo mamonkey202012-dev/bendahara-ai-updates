@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  bendahara-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bendahara_ai
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend/bendahara.db:/app/backend/bendahara.db
+      - ./backend/laporan/laporan_referensi.db:/app/backend/laporan/laporan_referensi.db
+      - ./backend/downloads:/app/backend/downloads
+    env_file:
+      - ./backend/.env

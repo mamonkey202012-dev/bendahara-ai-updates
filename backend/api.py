@@ -101,14 +101,37 @@ def index():
     """
 
 
+APP_VERSION = "2.1.0"
+
 @app.route("/api/health", methods=["GET"])
 def health_check():
     """Pemeriksaan status server API dan daftar modul aktif."""
     return jsonify({
         "status": "healthy",
         "service": "Bendahara AI REST API",
-        "version": "2.0.0",
+        "version": APP_VERSION,
         "modules": ["upload", "laporan"]
+    })
+
+
+@app.route("/api/version", methods=["GET"])
+def version_check():
+    """Memeriksa versi aplikasi dan panduan pembaruan sistem."""
+    return jsonify({
+        "current_version": APP_VERSION,
+        "app_name": "Bendahara AI Pro",
+        "release_channel": "stable",
+        "latest_version": APP_VERSION,
+        "update_available": False,
+        "last_checked": "2026-09-26",
+        "update_command": "git pull && pip install -r backend/requirements.txt && cd frontend && npm install && npm run build",
+        "docker_update_command": "docker compose pull && docker compose up -d --build",
+        "features": [
+            "Sinkronisasi otomatis Belanja Modal (BHM) ke Form Usul KIB",
+            "Ekspor Laporan BKU, SPJ Kontrol, Pajak, dan KIB ke Excel & PDF",
+            "Dukungan Server Lintas OS (Windows, Linux, Docker)",
+            "Pemeriksaan Update Otomatis Terpadu"
+        ]
     })
 
 

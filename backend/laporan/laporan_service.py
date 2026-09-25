@@ -264,28 +264,29 @@ def get_spj_kontrol(no_bukti, tahun=None):
         session.close()
 
 
-def save_spj_kontrol(no_bukti, data, tahun=None):
+def save_spj_kontrol(no_bukti, data=None, tahun=None):
     """
     Menyimpan atau memperbarui data kontrol rekanan/vendor & status kelengkapan SPJ.
     Memisahkan data per Tahun Anggaran agar nomor bukti yang sama di tahun berbeda tidak saling menimpa.
     """
+    data = data or {}
+    thn = str(tahun or data.get("tahun") or "").strip()
+    nb_clean = str(no_bukti or data.get("no_bukti") or "").strip()
+
+    if "::" in nb_clean:
+        parts = nb_clean.split("::", 1)
+        thn = thn or parts[0]
+        nb_clean = parts[1]
+
+    if not thn:
+        thn = "2026"
+
+    if not nb_clean:
+        return {"success": False, "error": "Nomor Bukti wajib diisi."}
+
+    vkey = f"{thn}::{nb_clean}"
     session = SessionLocal()
     try:
-        nb_clean = (no_bukti or data.get("no_bukti", "")).strip()
-        if not nb_clean:
-            return {"success": False, "error": "Nomor Bukti wajib diisi."}
-
-        thn = str(tahun or data.get("tahun") or "").strip()
-        if "::" in nb_clean:
-            parts = nb_clean.split("::", 1)
-            thn = thn or parts[0]
-            nb_clean = parts[1]
-
-        if not thn:
-            thn = "2026"
-
-        vkey = f"{thn}::{nb_clean}"
-
         # Cari berdasarkan voucher_key atau kombinasi (tahun, no_bukti)
         record = session.query(SPJKontrol).filter(
             or_(
@@ -367,7 +368,7 @@ def save_spj_kontrol(no_bukti, data, tahun=None):
         return {"success": True, "data": record.to_dict()}
     except Exception as e:
         session.rollback()
-        logger.error(f"Gagal menyimpan SPJ Kontrol untuk {no_bukti} ({thn}): {e}")
+        logger.error(f"Gagal menyimpan SPJ Kontrol untuk {nb_clean or no_bukti} ({thn}): {e}")
         return {"success": False, "error": str(e)}
     finally:
         session.close()
@@ -785,19 +786,20 @@ def sync_kib_from_bhm(tahun=None):
 
         created_count = 0
         for tx in transactions:
-            kode = (tx.kode_rekening or "").strip()
-            nb = (tx.no_bukti or "").strip()
+            kode = str(tx.kode_rekening or "").strip()
+            nb = str(tx.no_bukti or "").strip()
+            uraian = str(tx.uraian or "").lower()
             is_bhm = (
                 kode in bhm_refs or
                 kode.startswith("5.2") or
-                "modal" in (tx.uraian or "").lower() or
-                "peralatan" in (tx.uraian or "").lower() or
-                "mesin" in (tx.uraian or "").lower()
+                "modal" in uraian or
+                "peralatan" in uraian or
+                "mesin" in uraian
             )
 
             if is_bhm and nb not in existing_nb:
                 # Format tanggal BKU YYYY-MM-DD -> DD-Mon-YY
-                tgl_str = tx.tanggal or ""
+                tgl_str = str(tx.tanggal or "")
                 bulan_num = "all"
                 if tgl_str and len(tgl_str) >= 7:
                     parts = tgl_str.split("-")
@@ -808,25 +810,27 @@ def sync_kib_from_bhm(tahun=None):
                 if bulan_num.isdigit() and int(bulan_num) > 6:
                     tahap_val = "Dana BOSNAS Tahap 2"
 
+                nilai_pengeluaran = float(getattr(tx, "pengeluaran", 0.0) or 0.0)
+
                 new_kib = UsulKIB(
                     tahun=thn,
                     bulan=bulan_num,
                     tahap=tahap_val,
                     no_bukti=nb,
-                    nama_barang=tx.uraian or "Belanja Modal / Aset",
+                    nama_barang=str(tx.uraian or "Belanja Modal / Aset"),
                     merk_type="Standar Pabrik",
                     bahan="Elektronik / Logam",
-                    tgl_pembelian=tx.tanggal or "",
+                    tgl_pembelian=tgl_str,
                     asal_usul="Dana BOSNAS Tahap 1",
                     jumlah_unit=1,
-                    harga_unit=float(tx.pengeluaran or 0.0),
-                    jumlah_harga=float(tx.pengeluaran or 0.0),
+                    harga_unit=nilai_pengeluaran,
+                    jumlah_harga=nilai_pengeluaran,
                     foto_barang="",
                     nama_kepsek="Mustasiuddin, S.Pd",
                     nip_kepsek="198008102005021004",
                     nama_penyimpan="Tika Nofela, S.Pd",
                     nip_penyimpan="1993112122020122020",
-                    tgl_dokumen=tx.tanggal or ""
+                    tgl_dokumen=tgl_str
                 )
                 ref_session.add(new_kib)
                 existing_nb.add(nb)
