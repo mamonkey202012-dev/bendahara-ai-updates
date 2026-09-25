@@ -5,23 +5,61 @@ Aplikasi modern pengelolaan Kas Buku Kas Umum (BKU), Laporan Pertanggungjawaban 
 ---
 
 ## 📑 Daftar Isi
-1. [👑 Panduan untuk PEMILIK / DEVELOPER](#-bagian-1-panduan-untuk-pemilik--developer)
+1. [📥 Cara Mendownload / Distribusi Aplikasi](#-cara-mendownload--distribusi-aplikasi)
+   - [Untuk Pemilik / Developer (Git Clone)](#1-untuk-pemilik--developer-source-code-penuh)
+   - [Untuk Klien / Sekolah (Paket ZIP Siap Pakai)](#2-untuk-klien--sekolah-paket-siap-pakai-zip)
+2. [👑 Panduan untuk PEMILIK / DEVELOPER](#-bagian-1-panduan-untuk-pemilik--developer)
    - [Persiapan Lingkungan](#1-persiapan-lingkungan-development)
    - [Menjalankan Aplikasi (Mode Dev)](#2-menjalankan-aplikasi-mode-developer)
    - [Cara Membuat Kunci Lisensi Klien](#3-cara-membuat-kunci-lisensi-untuk-klien-baru)
    - [Cara Membuat Paket Distribusi Klien](#4-cara-membuat-paket-distribusi-siap-kirim-ke-klien)
-2. [🏫 Panduan untuk KLIEN / PENGGUNA AKHIR](#-bagian-2-panduan-untuk-klien--pengguna-akhir-sekolahbendahara)
+3. [🏫 Panduan untuk KLIEN / PENGGUNA AKHIR](#-bagian-2-panduan-untuk-klien--pengguna-akhir-sekolahbendahara)
    - [Persyaratan Perangkat](#1-persyaratan-perangkat-klien)
    - [Instalasi Pertama Kali](#2-instalasi-pertama-kali-hanya-1x)
    - [Menjalankan Aplikasi Sehari-hari](#3-menjalankan-aplikasi-sehari-hari)
    - [Cara Aktivasi Lisensi Aplikasi](#4-cara-aktivasi-lisensi-aplikasi)
    - [Pencadangan Data & Perbaikan Darurat](#5-pencadangan-data--pemulihan-darurat)
-3. [🌐 Panduan Deployment Server (Produksi)](#-bagian-3-panduan-deployment-server-opsional)
+4. [🌐 Panduan Deployment Server (Produksi)](#-bagian-3-panduan-deployment-server-opsional)
    - [Opsi Docker (Lintas OS)](#opsi-1-docker--docker-compose-rekomendasi)
    - [Opsi Linux Server (Systemd + Gunicorn)](#opsi-2-linux-server-ubuntudebian)
    - [Opsi Windows Server](#opsi-3-windows-server)
-4. [🤖 Konfigurasi Bot Telegram (Opsional)](#-bagian-4-konfigurasi-bot-telegram-opsional)
-5. [📂 Struktur Direktori Proyek](#-bagian-5-struktur-direktori-proyek)
+5. [🤖 Konfigurasi Bot Telegram (Opsional)](#-bagian-4-konfigurasi-bot-telegram-opsional)
+6. [📂 Struktur Direktori Proyek](#-bagian-5-struktur-direktori-proyek)
+
+---
+
+## 📥 CARA MENDOWNLOAD / DISTRIBUSI APLIKASI
+
+Cara memperoleh atau mendownload aplikasi ini dibedakan sesuai peran pengguna:
+
+### 1. Untuk PEMILIK / DEVELOPER (Source Code Penuh)
+Jika Anda ingin mendownload seluruh kode sumber proyek dari repositori Git/GitHub:
+```bash
+# Clone repositori ke komputer lokal Anda
+git clone https://github.com/mamonkey202012-dev/app-bendahara-ai.git
+
+# Masuk ke direktori proyek
+cd app-bendahara-ai
+```
+
+---
+
+### 2. Untuk KLIEN / SEKOLAH (Paket Siap Pakai ZIP)
+
+> [!IMPORTANT]
+> **Klien TIDAK PERLU / TIDAK BOLEH mendownload dari GitHub**, karena repositori GitHub berisi modul rahasia pembuat lisensi (`license_manager/`) dan kode mentah.
+
+**Alur Distribusi & Download untuk Klien:**
+1. **Pemilik Menyiapkan File**:
+   - Pemilik menjalankan file `EKSPOR_PAKET_KLIEN.bat`.
+   - File arsip **`BendaharaAI_SiapPakai.zip`** otomatis terbentuk.
+2. **Pemilik Mengunggah ke Cloud Storage**:
+   - Unggah file `BendaharaAI_SiapPakai.zip` ke **Google Drive / MediaFire / Dropbox / OneDrive**.
+   - Dapatkan link unduhan publik (contoh: link Google Drive).
+3. **Klien Mendownload File**:
+   - Klien membuka link download yang diberikan oleh Pemilik/Developer.
+   - Klien klik tombol **Download / Unduh** file `BendaharaAI_SiapPakai.zip`.
+   - Klien mengekstrak file ZIP tersebut ke folder di komputernya (contoh: `D:\BendaharaAI`).
 
 ---
 
@@ -92,7 +130,7 @@ Anda tidak perlu menyalin folder manual atau khawatir file rahasia ikut terkirim
    - Membersihkan cache Python (`__pycache__`), log, dan database transaksi lama.
    - **Menghapus folder `license_manager/` dan `.git`** secara aman agar sistem lisensi terlindungi.
    - Mengompres seluruh paket menjadi file siap kirim: **`BendaharaAI_SiapPakai.zip`**.
-3. **Kirimkan file `BendaharaAI_SiapPakai.zip`** tersebut ke Klien Anda.
+3. **Kirimkan file `BendaharaAI_SiapPakai.zip`** tersebut ke Klien Anda (atau unggah ke Google Drive).
 
 ---
 
