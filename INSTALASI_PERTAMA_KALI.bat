@@ -15,17 +15,25 @@ echo [1/3] Menginstal pustaka Python Backend...
 pip install -r backend\requirements.txt
 
 echo.
-echo [2/3] Menyiapkan file konfigurasi...
+echo [2/2] Menyiapkan file konfigurasi...
 if not exist "backend\.env" (
-    copy "backend\.env.example" "backend\.env" >nul
-    echo File konfigurasi backend\.env berhasil dibuat otomatis.
+    if exist "backend\.env.example" (
+        copy "backend\.env.example" "backend\.env" >nul
+        echo File konfigurasi backend\.env berhasil dibuat otomatis.
+    )
 )
 
-echo.
-echo [3/3] Menginstal pustaka Frontend Dashboard...
-cd frontend
-call npm install
-cd ..
+REM Build frontend jika dalam lingkungan developer dan dist belum ada
+if not exist "frontend\dist\index.html" (
+    if exist "frontend\package.json" (
+        echo.
+        echo [Tambahan] Membangun antarmuka dashboard visual...
+        cd frontend
+        call npm install
+        call npm run build
+        cd ..
+    )
+)
 
 echo.
 echo =========================================================

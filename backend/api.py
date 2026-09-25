@@ -1,7 +1,7 @@
 import os
 import sys
 import logging
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
 # Tambahkan path backend ke sys.path
@@ -15,7 +15,14 @@ from license_service import check_license_status, activate_system
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
 
-app = Flask(__name__)
+# Path ke bundle frontend hasil build (HTML/CSS/JS statis)
+FRONTEND_DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "dist")
+
+if os.path.exists(FRONTEND_DIST) and os.path.exists(os.path.join(FRONTEND_DIST, "index.html")):
+    app = Flask(__name__, static_folder=FRONTEND_DIST, static_url_path="")
+else:
+    app = Flask(__name__)
+
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 # Inisialisasi Database SQLite Utama (Transaksi BKU)
@@ -26,80 +33,41 @@ init_laporan_db()
 
 # ==============================================================================
 # Registrasi Blueprint Modular
-# Setiap modul/halaman baru (misal: laporan, anggaran) cukup didaftarkan di sini
-# tanpa perlu merombak modul yang sudah ada.
 # ==============================================================================
 app.register_blueprint(upload_bp, url_prefix="/api")
 app.register_blueprint(laporan_bp, url_prefix="/api")
 
 
-@app.route("/", methods=["GET"])
-def index():
-    """Rute selamat datang & pengalihan langsung ke antarmuka Frontend Vite."""
-    return """
-    <!DOCTYPE html>
-    <html lang="id">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Bendahara AI - Backend API</title>
-        <meta http-equiv="refresh" content="2; url=http://localhost:5173">
-        <style>
-            body {
-                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-                background: #0b0f19;
-                color: #f8fafc;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                height: 100vh;
-                margin: 0;
-            }
-            .card {
-                background: rgba(17, 24, 39, 0.85);
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                border-radius: 16px;
-                padding: 32px 40px;
-                text-align: center;
-                max-width: 480px;
-                box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-            }
-            h1 { font-size: 24px; margin-bottom: 8px; color: #6366f1; }
-            p { color: #94a3b8; font-size: 14px; line-height: 1.6; }
-            .btn {
-                display: inline-block;
-                margin-top: 20px;
-                padding: 12px 24px;
-                background: linear-gradient(135deg, #6366f1, #8b5cf6);
-                color: #ffffff;
-                text-decoration: none;
-                border-radius: 8px;
-                font-weight: 600;
-                font-size: 15px;
-                transition: opacity 0.2s;
-            }
-            .btn:hover { opacity: 0.9; }
-            .badge {
-                display: inline-block;
-                margin-top: 16px;
-                font-size: 12px;
-                color: #10b981;
-                background: rgba(16, 185, 129, 0.1);
-                padding: 4px 12px;
-                border-radius: 9999px;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="card">
-            <h1>Bendahara AI API</h1>
-            <p>Server Backend API berjalan normal di port 5000.<br>Antarmuka visual laptop (Frontend) berada di port 5173.</p>
-            <a href="http://localhost:5173" class="btn">Buka Tampilan Frontend (Port 5173) &rarr;</a>
-            <div><span class="badge">&bull; Mengalihkan otomatis dalam 2 detik...</span></div>
-        </div>
-    </body>
-    </html>
-    """
+# Sajikan Frontend Dashboard Statis (Tidak membutuhkan Node.js di sisi Klien)
+if os.path.exists(FRONTEND_DIST) and os.path.exists(os.path.join(FRONTEND_DIST, "index.html")):
+    @app.route("/", defaults={"path": ""})
+    @app.route("/<path:path>")
+    def serve_frontend(path):
+        """Menyajikan halaman UI React secara langsung tanpa perlu Node.js."""
+        if path != "" and os.path.exists(os.path.join(FRONTEND_DIST, path)):
+            return send_from_directory(FRONTEND_DIST, path)
+        return send_from_directory(FRONTEND_DIST, "index.html")
+else:
+    @app.route("/", methods=["GET"])
+    def index():
+        """Rute selamat datang & pengalihan langsung ke antarmuka Frontend Vite."""
+        return """
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Bendahara AI - Backend API</title>
+            <meta http-equiv="refresh" content="2; url=http://localhost:5173">
+        </head>
+        <body style="background:#0b0f19;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;">
+            <div style="text-align:center;">
+                <h2>Backend API Berjalan Normal</h2>
+                <p>Mengalihkan ke Web Dashboard (http://localhost:5173)...</p>
+            </div>
+        </body>
+        </html>
+        """
 
 
 APP_VERSION = "2.1.0"

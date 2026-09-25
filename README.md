@@ -145,9 +145,9 @@ Bagian ini adalah panduan yang dapat Anda bagikan langsung kepada **Klien/Penggu
 ### 1. Persyaratan Perangkat Klien
 - Komputer / Laptop dengan **Windows 10 / 11** (atau Linux).
 - Telah terpasang:
-  - **Python 3.10 ke atas** ([Unduh Python](https://www.python.org/downloads/)) — *Centang opsi "Add Python to PATH"*.
-  - **Node.js 18 ke atas** ([Unduh Node.js](https://nodejs.org/)).
+  - **Python 3.10 ke atas** ([Unduh Python](https://www.python.org/downloads/)) — *Wajib centang opsi "Add Python to PATH" saat instalasi*.
 - Browser modern (Google Chrome, Microsoft Edge, atau Mozilla Firefox).
+- *(Catatan: Klien **TIDAK PERLU** menginstal Node.js / NPM karena dashboard visual sudah dikompilasi siap saji).*
 
 ---
 
@@ -167,25 +167,25 @@ Setiap kali Anda ingin menggunakan aplikasi:
    ```cmd
    JALANKAN_APLIKASI.bat
    ```
-2. Aplikasi akan otomatis mengaktifkan server di latar belakang dan **membuka browser ke alamat `http://localhost:5173`**.
+2. Aplikasi akan otomatis mengaktifkan server di latar belakang dan **membuka browser ke alamat `http://localhost:5000`**.
 3. Jika selesai bekerja, Anda cukup menutup jendela launcher atau browser.
 
 ---
 
-### 4. Cara Aktivasi Lisensi Aplikasi
-Saat pertama kali membuka aplikasi, sistem akan meminta aktivasi lisensi resmi:
+### 4. Cara Aktivasi Lisensi Aplikasi (Hanya 1x di Awal)
+Aktivasi lisensi resmi ini **hanya perlu dilakukan 1 KALI SAJA** saat pertama kali aplikasi dipasang:
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Klien as 🏫 Klien (Sekolah)
     actor Pemilik as 👑 Pemilik (Developer)
-    Klien->>Klien: Buka Aplikasi & Salin "Kode Mesin" (BND-XXXX)
+    Klien->>Klien: Buka Aplikasi (Pertama Kali) & Salin "Kode Mesin" (BND-XXXX)
     Klien->>Pemilik: Kirim Kode Mesin via WhatsApp / Email
     Pemilik->>Pemilik: Jalankan BUAT_LISENSI.bat & Masukkan Data
     Pemilik->>Klien: Kirim "Kunci Lisensi" (LIC-XXXX)
     Klien->>Klien: Tempel Kunci Lisensi di Aplikasi & Klik "Aktivasi"
-    Klien-->>Klien: 🎉 Aplikasi Teraktivasi & Siap Digunakan!
+    Klien-->>Klien: 🎉 Sukses! Tersimpan di license.key (Tidak perlu aktivasi lagi)
 ```
 
 1. Buka menu **Pengaturan / Lisensi** di Dashboard.
@@ -193,7 +193,7 @@ sequenceDiagram
 3. Kirim kode tersebut ke Pengembang/Penyedia Aplikasi.
 4. Anda akan menerima **Kunci Lisensi** (contoh: `LIC-xxxx.xxxx`).
 5. Tempelkan Kunci Lisensi pada kolom aktivasi, lalu klik **Aktivasi Sekarang**.
-6. Aplikasi aktif sepenuhnya sesuai paket masa berlaku yang Anda pilih.
+6. Kunci tersimpan otomatis ke file sistem. **Setiap kali membuka aplikasi berikutnya, aplikasi langsung aktif otomatis tanpa meminta lisensi lagi.**
 
 ---
 
