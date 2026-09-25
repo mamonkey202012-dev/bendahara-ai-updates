@@ -8,6 +8,7 @@ import base64
 import platform
 import subprocess
 from datetime import datetime
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ def get_current_machine_id() -> str:
     return f"BND-{hash_digest[0:4]}-{hash_digest[4:8]}-{hash_digest[8:12]}"
 
 
-def verify_license_key(license_key: str, current_machine_id: str = None) -> dict:
+def verify_license_key(license_key: str, current_machine_id: Optional[str] = None) -> dict:
     """
     Memverifikasi keabsahan Kunci Lisensi terhadap mesin ini.
     """
