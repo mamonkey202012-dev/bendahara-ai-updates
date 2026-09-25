@@ -3,15 +3,17 @@ from datetime import datetime
 from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, Text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-# Path database SQLite
+# Path database SQLite (Mendukung kustomisasi path / URL database melalui environment variable)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "bendahara.db")
-DATABASE_URL = f"sqlite:///{DB_PATH}"
+DEFAULT_DB_PATH = os.path.join(BASE_DIR, "bendahara.db")
+DATABASE_PATH = os.getenv("BENDAHARA_DB_PATH", DEFAULT_DB_PATH)
+DATABASE_URL = os.getenv("BENDAHARA_DATABASE_URL") or os.getenv("DATABASE_URL") or f"sqlite:///{DATABASE_PATH}"
 
 # Inisialisasi engine SQLAlchemy
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},
+    connect_args=connect_args,
     echo=False
 )
 

@@ -8,11 +8,12 @@ logger = logging.getLogger(__name__)
 
 # Direktori database khusus modul laporan & referensi
 LAPORAN_DIR = os.path.dirname(os.path.abspath(__file__))
-# Database SQLite TERPISAH dari bendahara.db
-LAPORAN_DB_PATH = os.path.join(LAPORAN_DIR, "laporan_referensi.db")
-DATABASE_URL = f"sqlite:///{LAPORAN_DB_PATH}"
+DEFAULT_LAPORAN_DB_PATH = os.path.join(LAPORAN_DIR, "laporan_referensi.db")
+LAPORAN_DB_PATH = os.getenv("LAPORAN_DB_PATH", DEFAULT_LAPORAN_DB_PATH)
+DATABASE_URL = os.getenv("LAPORAN_DATABASE_URL") or f"sqlite:///{LAPORAN_DB_PATH}"
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
