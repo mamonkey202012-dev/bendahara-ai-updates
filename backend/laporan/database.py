@@ -1,0 +1,263 @@
+import os
+import logging
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, DateTime, Text
+from sqlalchemy.orm import declarative_base, sessionmaker
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+# Direktori database khusus modul laporan & referensi
+LAPORAN_DIR = os.path.dirname(os.path.abspath(__file__))
+# Database SQLite TERPISAH dari bendahara.db
+LAPORAN_DB_PATH = os.path.join(LAPORAN_DIR, "laporan_referensi.db")
+DATABASE_URL = f"sqlite:///{LAPORAN_DB_PATH}"
+
+engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+
+class ReferensiRekening(Base):
+    """
+    Model Database untuk Tabel Kode Referensi Rekening Belanja.
+    Menyimpan aturan pajak (PPN, PPh 21, PPh 23, PPh 4), SSPD, dan Blok Belanja (BHP, BBJ, BJJ).
+    Database ini berdiri sendiri dan terpisah dari transaksi utama (bendahara.db).
+    """
+    __tablename__ = "referensi_kode_rekening"
+
+    id = Column(Integer, primary_key=True, index=True)
+    kode_rekening = Column(String(50), unique=True, index=True, nullable=False)
+    rincian_objek = Column(String(255), nullable=False)
+    ppn = Column(Boolean, default=False)
+    pph21 = Column(Boolean, default=False)
+    pph23 = Column(Boolean, default=False)
+    pph4 = Column(Boolean, default=False)
+    sspd = Column(Boolean, default=False)
+    blok_belanja = Column(String(20), default="bbj")  # bhp, bbj, bjj, bhm, dll.
+    sub_kategori = Column(String(50), nullable=True)  # peralatan_mesin, aset_gedung, honorarium, outsourcing, pemasangan, pemeliharaan_mesin, pemeliharaan_gedung, atk_cetak, dll.
+    keterangan = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "kode_rekening": self.kode_rekening,
+            "rincian_objek": self.rincian_objek,
+            "ppn": bool(self.ppn),
+            "pph21": bool(self.pph21),
+            "pph23": bool(self.pph23),
+            "pph4": bool(self.pph4),
+            "sspd": bool(self.sspd),
+            "blok_belanja": (self.blok_belanja or "").lower(),
+            "sub_kategori": self.sub_kategori or "",
+            "keterangan": self.keterangan or "",
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class SPJKontrol(Base):
+    """
+    Model Database untuk mencatat status kontrol kelengkapan dan data rekanan/vendor SPJ per No Bukti & Tahun Anggaran.
+    Mendukung multi-tahun dengan voucher_key unik (tahun::no_bukti) agar nomor bukti antar tahun tidak tertumpuk/bertabrakan.
+    """
+    __tablename__ = "spj_kontrol"
+
+    id = Column(Integer, primary_key=True, index=True)
+    voucher_key = Column(String(100), unique=True, index=True, nullable=True)  # Format: "2026::BNU01"
+    tahun = Column(String(10), default="2026", index=True)
+    no_bukti = Column(String(50), index=True, nullable=False)
+    nama_vendor = Column(String(255), nullable=True)
+    alamat_vendor = Column(String(255), nullable=True)
+    npwp_vendor = Column(String(50), nullable=True)
+    status_kelengkapan = Column(String(50), default="perlu_vendor")  # siap_cetak, perlu_vendor, belum_ada_referensi
+    catatan = Column(String(255), nullable=True)
+
+    # Kolom Tambahan Khusus Blok Belanja BBJ (Jasa, Honorarium, Outsourcing)
+    nama_kepsek = Column(String(100), nullable=True)
+    nip_kepsek = Column(String(50), nullable=True)
+    nama_bendahara = Column(String(100), nullable=True)
+    nip_bendahara = Column(String(50), nullable=True)
+    jabatan_pekerja = Column(String(150), nullable=True)
+    vol_pekerja = Column(String(20), default="1")
+    satuan_pekerja = Column(String(30), default="Per Bulan")
+
+    # Kolom Tambahan Khusus Perjalanan Dinas / Transportasi
+    nama_pelaku = Column(String(100), nullable=True)
+    nip_pelaku = Column(String(50), nullable=True)
+    pangkat_gol = Column(String(100), nullable=True)
+    jabatan_pelaku = Column(String(100), nullable=True)
+    maksud_perjadin = Column(String(255), nullable=True)
+    tempat_tujuan = Column(String(150), nullable=True)
+    jabatan_tujuan = Column(String(150), nullable=True)
+    nama_pejabat_tujuan = Column(String(100), nullable=True)
+    nip_pejabat_tujuan = Column(String(50), nullable=True)
+    trips_json = Column(String(2000), nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        thn = self.tahun or "2026"
+        vkey = self.voucher_key or f"{thn}::{self.no_bukti}"
+        return {
+            "id": self.id,
+            "voucher_key": vkey,
+            "tahun": thn,
+            "no_bukti": self.no_bukti,
+            "nama_vendor": self.nama_vendor or "",
+            "alamat_vendor": self.alamat_vendor or "",
+            "npwp_vendor": self.npwp_vendor or "",
+            "status_kelengkapan": self.status_kelengkapan or "perlu_vendor",
+            "catatan": self.catatan or "",
+            "nama_kepsek": self.nama_kepsek or "",
+            "nip_kepsek": self.nip_kepsek or "",
+            "nama_bendahara": self.nama_bendahara or "",
+            "nip_bendahara": self.nip_bendahara or "",
+            "jabatan_pekerja": self.jabatan_pekerja or "",
+            "vol_pekerja": self.vol_pekerja or "1",
+            "satuan_pekerja": self.satuan_pekerja or "Per Bulan",
+            # Transport / Perjadin fields
+            "nama_pelaku": self.nama_pelaku or self.nama_vendor or "",
+            "nip_pelaku": self.nip_pelaku or "",
+            "pangkat_gol": self.pangkat_gol or "",
+            "jabatan_pelaku": self.jabatan_pelaku or "",
+            "maksud_perjadin": self.maksud_perjadin or "",
+            "tempat_tujuan": self.tempat_tujuan or "",
+            "jabatan_tujuan": self.jabatan_tujuan or "",
+            "nama_pejabat_tujuan": self.nama_pejabat_tujuan or "",
+            "nip_pejabat_tujuan": self.nip_pejabat_tujuan or "",
+            "trips_json": self.trips_json or "",
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class UsulKIB(Base):
+    """
+    Model Database untuk Daftar Usulan Belanja Barang/Aset (KIB).
+    Menyimpan rincian aset (nama barang, merk/type, bahan, tanggal pembelian,
+    asal usul, jumlah unit, harga/unit, jumlah harga, foto barang, pejabat penandatangan).
+    """
+    __tablename__ = "usul_kib"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tahun = Column(String(10), default="2026", index=True)
+    bulan = Column(String(10), default="all", index=True)  # "01".."12" or "all"
+    tahap = Column(String(50), default="Dana BOSNAS Tahap 1")
+    no_bukti = Column(String(50), nullable=True, index=True)
+    nama_barang = Column(String(255), nullable=False)
+    merk_type = Column(String(150), nullable=True)
+    bahan = Column(String(100), nullable=True)
+    tgl_pembelian = Column(String(50), nullable=True)
+    asal_usul = Column(String(100), default="Dana BOSNAS Tahap 1")
+    jumlah_unit = Column(Integer, default=1)
+    harga_unit = Column(Float, default=0.0)
+    jumlah_harga = Column(Float, default=0.0)
+    foto_barang = Column(Text, nullable=True)  # Base64 data / URL
+
+    # Pejabat Penandatangan
+    nama_kepsek = Column(String(100), nullable=True)
+    nip_kepsek = Column(String(50), nullable=True)
+    nama_penyimpan = Column(String(100), nullable=True)
+    nip_penyimpan = Column(String(50), nullable=True)
+    tgl_dokumen = Column(String(50), nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        jml = int(self.jumlah_unit or 1)
+        hrg = float(self.harga_unit or 0.0)
+        tot = float(self.jumlah_harga or (jml * hrg))
+        return {
+            "id": self.id,
+            "tahun": self.tahun or "2026",
+            "bulan": self.bulan or "all",
+            "tahap": self.tahap or "Dana BOSNAS Tahap 1",
+            "no_bukti": self.no_bukti or "",
+            "nama_barang": self.nama_barang or "",
+            "merk_type": self.merk_type or "",
+            "bahan": self.bahan or "",
+            "tgl_pembelian": self.tgl_pembelian or "",
+            "asal_usul": self.asal_usul or "Dana BOSNAS Tahap 1",
+            "jumlah_unit": jml,
+            "harga_unit": hrg,
+            "jumlah_harga": tot,
+            "foto_barang": self.foto_barang or "",
+            "nama_kepsek": self.nama_kepsek or "",
+            "nip_kepsek": self.nip_kepsek or "",
+            "nama_penyimpan": self.nama_penyimpan or "",
+            "nip_penyimpan": self.nip_penyimpan or "",
+            "tgl_dokumen": self.tgl_dokumen or "",
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+
+def init_laporan_db():
+    """
+    Inisialisasi tabel di laporan_referensi.db dan lakukan auto-seed
+    data referensi dari dokumen BKU (97 item) serta sampel SPJ kontrol.
+    Serta menjalankan migrasi kolom tahun & voucher_key, field BBJ, dan field Transport untuk mendukung multi-tahun.
+    """
+    os.makedirs(LAPORAN_DIR, exist_ok=True)
+    Base.metadata.create_all(bind=engine)
+
+    # Migrasi skema spj_kontrol: tambah kolom tahun, voucher_key, field BBJ & Transport bila belum ada
+    with engine.connect() as conn:
+        cursor = conn.exec_driver_sql("PRAGMA table_info(spj_kontrol)")
+        cols = [row[1] for row in cursor.fetchall()]
+        if cols and "tahun" not in cols:
+            conn.exec_driver_sql("ALTER TABLE spj_kontrol ADD COLUMN tahun VARCHAR(10) DEFAULT '2026'")
+            conn.commit()
+        if cols and "voucher_key" not in cols:
+            conn.exec_driver_sql("ALTER TABLE spj_kontrol ADD COLUMN voucher_key VARCHAR(100)")
+            conn.commit()
+
+        # Tambah kolom dinamis pejabat & pekerja BBJ & Transport
+        dynamic_cols = [
+            ("nama_kepsek", "VARCHAR(100)"),
+            ("nip_kepsek", "VARCHAR(50)"),
+            ("nama_bendahara", "VARCHAR(100)"),
+            ("nip_bendahara", "VARCHAR(50)"),
+            ("jabatan_pekerja", "VARCHAR(150)"),
+            ("vol_pekerja", "VARCHAR(20) DEFAULT '1'"),
+            ("satuan_pekerja", "VARCHAR(30) DEFAULT 'Per Bulan'"),
+            # Transport
+            ("nama_pelaku", "VARCHAR(100)"),
+            ("nip_pelaku", "VARCHAR(50)"),
+            ("pangkat_gol", "VARCHAR(100)"),
+            ("jabatan_pelaku", "VARCHAR(100)"),
+            ("maksud_perjadin", "VARCHAR(255)"),
+            ("tempat_tujuan", "VARCHAR(150)"),
+            ("jabatan_tujuan", "VARCHAR(150)"),
+            ("nama_pejabat_tujuan", "VARCHAR(100)"),
+            ("nip_pejabat_tujuan", "VARCHAR(50)"),
+            ("trips_json", "VARCHAR(2000)"),
+        ]
+        for col_name, col_def in dynamic_cols:
+            if cols and col_name not in cols:
+                conn.exec_driver_sql(f"ALTER TABLE spj_kontrol ADD COLUMN {col_name} {col_def}")
+                conn.commit()
+
+        # Update voucher_key untuk data lama
+        conn.exec_driver_sql("UPDATE spj_kontrol SET voucher_key = COALESCE(tahun, '2026') || '::' || no_bukti WHERE voucher_key IS NULL OR voucher_key = ''")
+        conn.commit()
+
+        # Hapus unique constraint lama pada no_bukti agar nomor bukti sama antar tahun berbeda tidak crash/tertumpuk
+        conn.exec_driver_sql("DROP INDEX IF EXISTS ix_spj_kontrol_no_bukti")
+        conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_spj_kontrol_no_bukti ON spj_kontrol(no_bukti)")
+        conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS uq_spj_kontrol_vkey ON spj_kontrol(voucher_key)")
+        conn.commit()
+
+    logger.info(f"Database referensi terpisah 'laporan_referensi.db' berhasil disiapkan di {LAPORAN_DB_PATH}")
+
+    # Auto-seed bila kosong
+    from laporan.seed_data import seed_referensi_rekening, seed_sample_spj_kontrol
+    seed_referensi_rekening()
+    seed_sample_spj_kontrol()
+

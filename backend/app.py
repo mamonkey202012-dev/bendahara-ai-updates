@@ -2,15 +2,23 @@ import os
 import sys
 import logging
 
+# Direktori dasar & sys.path agar impor modul backend selalu valid dari mana saja
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+DOWNLOAD_DIR = os.path.join(BASE_DIR, "downloads")
+os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+
 # Konfigurasi encoding stdout/stderr agar aman di Windows console (mencegah charmap UnicodeEncodeError)
 if hasattr(sys.stdout, "reconfigure"):
     try:
-        sys.stdout.reconfigure(encoding="utf-8")
+        getattr(sys.stdout, "reconfigure")(encoding="utf-8")
     except Exception:
         pass
 if hasattr(sys.stderr, "reconfigure"):
     try:
-        sys.stderr.reconfigure(encoding="utf-8")
+        getattr(sys.stderr, "reconfigure")(encoding="utf-8")
     except Exception:
         pass
 
@@ -27,11 +35,6 @@ from telegram.ext import (
 from database import init_db
 from services.db_service import get_summary, get_recent_transactions
 from upload.upload_service import process_uploaded_pdf
-
-# Direktori dasar
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DOWNLOAD_DIR = os.path.join(BASE_DIR, "downloads")
-os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
 # Load file .env (prioritas: .env di folder yang sama, lalu .env.example sebagai fallback)
 env_file = os.path.join(BASE_DIR, ".env")
@@ -53,6 +56,9 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
     Handler perintah /start.
     """
+    if not update.message:
+        return
+
     welcome_text = (
         "👋 *Halo! Saya Bot Bendahara AI* 🤖\n\n"
         "Silakan kirimkan dokumen `.pdf` Buku Kas Umum (BKU) atau Buku Kas Pembantu langsung ke chat ini.\n\n"
@@ -65,6 +71,9 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
     Handler perintah /help.
     """
+    if not update.message:
+        return
+
     help_text = (
         "📖 *Panduan Penggunaan Bendahara AI:*\n\n"
         "1. Kirim file dokumen berformat PDF (Buku Kas Umum / Buku Kas Pembantu).\n"
@@ -92,6 +101,9 @@ async def rekap_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
     Handler perintah /rekap untuk melihat ringkasan keuangan Buku Kas Umum (BKU).
     """
+    if not update.message:
+        return
+
     try:
         summary = get_summary()
         text = (
@@ -114,6 +126,9 @@ async def riwayat_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     Handler perintah /riwayat untuk melihat beberapa transaksi terakhir sesuai struktur tabel BKU.
     Menampilkan 8 kolom: Tanggal, Kode Kegiatan, Kode Rekening, No Bukti, Uraian, Penerimaan, Pengeluaran, Saldo.
     """
+    if not update.message:
+        return
+
     try:
         rows = get_recent_transactions(limit=5)
         if not rows:
@@ -156,7 +171,14 @@ async def handle_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
     Handler dokumen PDF yang diunggah pengguna.
     """
+    if not update.message:
+        return
+
     document = update.message.document
+    if not document:
+        await update.message.reply_text("⚠️ Mohon kirimkan file dokumen PDF.")
+        return
+
     filename = document.file_name or "document.pdf"
 
     if not filename.lower().endswith(".pdf"):

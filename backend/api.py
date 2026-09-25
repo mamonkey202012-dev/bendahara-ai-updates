@@ -9,6 +9,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from database import init_db
 from upload import upload_bp
+from laporan import laporan_bp, init_laporan_db
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
@@ -16,8 +17,11 @@ logger = logging.getLogger("BendaharaAPI")
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-# Inisialisasi Database SQLite
+# Inisialisasi Database SQLite Utama (Transaksi BKU)
 init_db()
+
+# Inisialisasi Database SQLite Terpisah (Kode Referensi & Laporan)
+init_laporan_db()
 
 # ==============================================================================
 # Registrasi Blueprint Modular
@@ -25,6 +29,7 @@ init_db()
 # tanpa perlu merombak modul yang sudah ada.
 # ==============================================================================
 app.register_blueprint(upload_bp, url_prefix="/api")
+app.register_blueprint(laporan_bp, url_prefix="/api")
 
 
 @app.route("/", methods=["GET"])
@@ -103,7 +108,7 @@ def health_check():
         "status": "healthy",
         "service": "Bendahara AI REST API",
         "version": "2.0.0",
-        "modules": ["upload"]
+        "modules": ["upload", "laporan"]
     })
 
 

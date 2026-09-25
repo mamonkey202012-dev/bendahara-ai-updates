@@ -59,7 +59,22 @@ export default function TableTransaksi({ transactions, totalAll }) {
                   #{idx + 1}
                 </td>
                 <td style={{ padding: '13px 16px', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {item.tanggal || '-'}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>{item.tanggal || '-'}</span>
+                    {(item.tahun || (item.tanggal && item.tanggal.match(/\b(20\d{2}|19\d{2})\b/)?.[1])) && (
+                      <span style={{
+                        fontSize: '10px',
+                        fontWeight: 700,
+                        padding: '1px 5px',
+                        borderRadius: '4px',
+                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                        color: '#a5b4fc',
+                        border: '1px solid rgba(99, 102, 241, 0.25)'
+                      }}>
+                        {item.tahun || item.tanggal.match(/\b(20\d{2}|19\d{2})\b/)[1]}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td style={{ padding: '13px 16px' }}>
                   {item.kode_kegiatan ? (

@@ -22,16 +22,32 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 
+import re
+
+def extract_tahun(tanggal_str) -> str:
+    """
+    Mengekstrak 4-digit tahun anggaran dari format tanggal (contoh: '03-06-2026' -> '2026', '2024-05-12' -> '2024').
+    Fallback ke tahun saat ini jika tanggal tidak valid atau tidak memuat tahun.
+    """
+    if not tanggal_str:
+        return str(datetime.now().year)
+    match = re.search(r'\b(20\d{2}|19\d{2})\b', str(tanggal_str))
+    if match:
+        return match.group(1)
+    return str(datetime.now().year)
+
+
 class Transaksi(Base):
     """
     Model tabel transaksi kas (Buku Kas Umum / BKU).
-    Mencakup 8 kolom utama transaksi:
-    tanggal, kode_kegiatan, kode_rekening, no_bukti, uraian, penerimaan, pengeluaran, saldo.
+    Mencakup kolom utama transaksi:
+    tanggal, tahun, kode_kegiatan, kode_rekening, no_bukti, uraian, penerimaan, pengeluaran, saldo.
     """
     __tablename__ = "transaksi"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     tanggal = Column(String(50), nullable=True, index=True)
+    tahun = Column(String(10), nullable=True, index=True)  # Tahun Anggaran (misal: "2024", "2025", "2026")
     kode_kegiatan = Column(String(100), nullable=True)
     kode_rekening = Column(String(100), nullable=True)
     no_bukti = Column(String(100), nullable=True)
@@ -43,9 +59,11 @@ class Transaksi(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     def to_dict(self):
+        thn = self.tahun or extract_tahun(self.tanggal)
         return {
             "id": self.id,
             "tanggal": self.tanggal,
+            "tahun": thn,
             "kode_kegiatan": self.kode_kegiatan,
             "kode_rekening": self.kode_rekening,
             "no_bukti": self.no_bukti,
@@ -61,7 +79,7 @@ class Transaksi(Base):
 def init_db():
     """
     Membuat semua tabel di database SQLite jika belum ada,
-    serta memastikan kolom baru seperti 'kode_rekening' tersedia jika tabel sudah ada sebelumnya.
+    serta memastikan kolom baru seperti 'kode_rekening' dan 'tahun' tersedia jika tabel sudah ada sebelumnya.
     """
     Base.metadata.create_all(bind=engine)
     with engine.connect() as conn:
@@ -70,7 +88,18 @@ def init_db():
         if columns and "kode_rekening" not in columns:
             conn.exec_driver_sql("ALTER TABLE transaksi ADD COLUMN kode_rekening VARCHAR(100)")
             conn.commit()
-    print("Database SQLite 'bendahara.db' berhasil diinisialisasi.")
+        if columns and "tahun" not in columns:
+            conn.exec_driver_sql("ALTER TABLE transaksi ADD COLUMN tahun VARCHAR(10)")
+            conn.commit()
+            
+        # Backfill kolom tahun jika masih kosong dari string tanggal
+        cursor = conn.exec_driver_sql("SELECT id, tanggal FROM transaksi WHERE tahun IS NULL OR tahun = ''")
+        rows = cursor.fetchall()
+        for r_id, r_tgl in rows:
+            thn = extract_tahun(r_tgl)
+            conn.exec_driver_sql("UPDATE transaksi SET tahun = ? WHERE id = ?", (thn, r_id))
+        conn.commit()
+    print("Database SQLite 'bendahara.db' berhasil diinisialisasi dan dimigrasi.")
 
 
 def get_db_session():

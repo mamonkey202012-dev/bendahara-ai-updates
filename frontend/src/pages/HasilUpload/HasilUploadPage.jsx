@@ -16,6 +16,7 @@ export default function HasilUploadPage({
   const [activeTab, setActiveTab] = useState('table'); // 'table' | 'history' | 'info'
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('id:asc');
+  const [selectedTahun, setSelectedTahun] = useState('all');
   const [isClearing, setIsClearing] = useState(false);
 
   const handleClearAll = async () => {
@@ -36,9 +37,34 @@ export default function HasilUploadPage({
     }
   };
 
-  // Filter & Sorting Logic for Transactions
+  // Deteksi seluruh tahun anggaran yang ada di dataset
+  const availableYears = useMemo(() => {
+    if (summary?.available_years && summary.available_years.length > 0) {
+      return summary.available_years;
+    }
+    const setYears = new Set();
+    (transactions || []).forEach(t => {
+      if (t.tahun) {
+        setYears.add(String(t.tahun));
+      } else if (t.tanggal) {
+        const m = String(t.tanggal).match(/\b(20\d{2}|19\d{2})\b/);
+        if (m) setYears.add(m[1]);
+      }
+    });
+    return Array.from(setYears).sort().reverse();
+  }, [summary, transactions]);
+
+  // Filter & Sorting Logic for Transactions (mencegah data bertumpuk dan mendukung filter tahun)
   const filteredTransactions = useMemo(() => {
     let list = [...(transactions || [])];
+
+    // Filter Berdasarkan Tahun Anggaran
+    if (selectedTahun !== 'all') {
+      list = list.filter(t => {
+        const yr = String(t.tahun || (t.tanggal && String(t.tanggal).match(/\b(20\d{2}|19\d{2})\b/)?.[1]) || '');
+        return yr === selectedTahun;
+      });
+    }
 
     // Search Term Filter
     if (searchTerm.trim() !== '') {
@@ -69,7 +95,28 @@ export default function HasilUploadPage({
     });
 
     return list;
-  }, [transactions, searchTerm, sortOption]);
+  }, [transactions, selectedTahun, searchTerm, sortOption]);
+
+  // Ringkasan Finansial yang dinamis sesuai tahun anggaran aktif
+  const activeSummary = useMemo(() => {
+    if (selectedTahun === 'all') {
+      return summary;
+    }
+    const totalPengeluaran = filteredTransactions.reduce((acc, t) => acc + (t.pengeluaran || 0), 0);
+    const totalPenerimaan = filteredTransactions.reduce((acc, t) => acc + (t.penerimaan || 0), 0);
+    const totalTransaksi = filteredTransactions.length;
+    const saldoAkhir = totalPenerimaan - totalPengeluaran;
+    const rataRata = totalTransaksi > 0 ? totalPengeluaran / totalTransaksi : 0;
+    return {
+      total_transaksi: totalTransaksi,
+      total_pengeluaran: totalPengeluaran,
+      total_penerimaan: totalPenerimaan,
+      saldo_akhir: saldoAkhir,
+      rata_rata_pengeluaran: rataRata,
+      available_years: availableYears,
+      selected_tahun: selectedTahun
+    };
+  }, [summary, selectedTahun, filteredTransactions, availableYears]);
 
   return (
     <div className="container animate-fade-in" style={{ padding: '28px 24px 48px' }}>
@@ -101,7 +148,7 @@ export default function HasilUploadPage({
             Rincian Belanja & Pengeluaran Kas
           </h1>
           <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Menampilkan baris belanja operasional riil yang tersimpan di database SQLite (baris saldo dan setor tunai otomatis dibersihkan).
+            Menampilkan baris belanja operasional riil yang tersimpan di database SQLite (terisolasi per tahun anggaran agar tidak saling menimpa).
           </p>
         </div>
 
@@ -120,13 +167,16 @@ export default function HasilUploadPage({
             color: '#a5b4fc'
           }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--income)' }} />
-            <span>Total: {transactions.length} Baris Belanja Tercatat</span>
+            <span>
+              {selectedTahun !== 'all' ? `Tahun ${selectedTahun}: ` : 'Total: '}
+              {filteredTransactions.length} Baris Belanja Tercatat
+            </span>
           </div>
         </div>
       </div>
 
       {/* 4 KPI Financial Cards */}
-      <SummaryCards summary={summary} />
+      <SummaryCards summary={activeSummary} />
 
       {/* Direct Upload Form & Sync Section */}
       <div className="no-print">
@@ -248,6 +298,9 @@ export default function HasilUploadPage({
             setSearchTerm={setSearchTerm}
             sortOption={sortOption}
             setSortOption={setSortOption}
+            selectedTahun={selectedTahun}
+            setSelectedTahun={setSelectedTahun}
+            availableYears={availableYears}
             totalShown={filteredTransactions.length}
             totalAll={transactions.length}
           />

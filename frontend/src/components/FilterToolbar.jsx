@@ -1,11 +1,14 @@
 import React from 'react';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { Search, X, SlidersHorizontal, Calendar } from 'lucide-react';
 
 export default function FilterToolbar({
   searchTerm,
   setSearchTerm,
   sortOption,
   setSortOption,
+  selectedTahun = 'all',
+  setSelectedTahun = () => {},
+  availableYears = [],
   totalShown,
   totalAll
 }) {
@@ -16,11 +19,11 @@ export default function FilterToolbar({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: '16px',
+      gap: '14px',
       flexWrap: 'wrap'
     }}>
       {/* Search Input */}
-      <div style={{ position: 'relative', flex: 1, minWidth: '280px' }}>
+      <div style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
         <Search size={16} style={{
           position: 'absolute',
           left: '14px',
@@ -65,41 +68,71 @@ export default function FilterToolbar({
         )}
       </div>
 
-      {/* Sort Options */}
+      {/* Filter Options: Tahun Anggaran & Sort */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        {/* Tahun Anggaran Filter */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '13px' }}>
+          <Calendar size={15} style={{ color: selectedTahun && selectedTahun !== 'all' ? 'var(--accent-primary)' : 'var(--text-muted)' }} />
+          <span>Tahun:</span>
+          <select
+            value={selectedTahun || 'all'}
+            onChange={(e) => setSelectedTahun(e.target.value)}
+            style={{
+              padding: '9px 12px',
+              backgroundColor: 'var(--bg-secondary)',
+              border: selectedTahun && selectedTahun !== 'all' ? '1px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-md)',
+              color: selectedTahun && selectedTahun !== 'all' ? 'var(--accent-primary)' : 'var(--text-primary)',
+              fontSize: '13px',
+              fontWeight: 600,
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+              outline: 'none',
+              transition: 'var(--transition)'
+            }}
+          >
+            <option value="all">Semua Tahun</option>
+            {availableYears.map(yr => (
+              <option key={yr} value={yr}>Tahun {yr}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Sort Options */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '13px' }}>
           <SlidersHorizontal size={15} />
           <span>Urutkan:</span>
+          <select
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value)}
+            style={{
+              padding: '9px 12px',
+              backgroundColor: 'var(--bg-secondary)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-md)',
+              color: 'var(--text-primary)',
+              fontSize: '13px',
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+              outline: 'none'
+            }}
+          >
+            <option value="id:asc">Urutan Dokumen</option>
+            <option value="tanggal:asc">Tanggal (Terlama)</option>
+            <option value="tanggal:desc">Tanggal (Terbaru)</option>
+            <option value="pengeluaran:desc">Pengeluaran Terbesar</option>
+            <option value="pengeluaran:asc">Pengeluaran Terkecil</option>
+          </select>
         </div>
-        <select
-          value={sortOption}
-          onChange={(e) => setSortOption(e.target.value)}
-          style={{
-            padding: '9px 14px',
-            backgroundColor: 'var(--bg-secondary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-md)',
-            color: 'var(--text-primary)',
-            fontSize: '13px',
-            fontFamily: 'inherit',
-            cursor: 'pointer',
-            outline: 'none'
-          }}
-        >
-          <option value="id:asc">Urutan Asli Dokumen</option>
-          <option value="tanggal:asc">Tanggal (Terlama)</option>
-          <option value="tanggal:desc">Tanggal (Terbaru)</option>
-          <option value="pengeluaran:desc">Pengeluaran Terbesar</option>
-          <option value="pengeluaran:asc">Pengeluaran Terkecil</option>
-        </select>
 
         <span style={{
-          fontSize: '12.5px',
+          fontSize: '12px',
           color: 'var(--text-secondary)',
           fontWeight: 500,
-          marginLeft: '4px'
+          marginLeft: '2px',
+          whiteSpace: 'nowrap'
         }}>
-          Menampilkan <b>{totalShown}</b> dari {totalAll} baris belanja
+          <b>{totalShown}</b> dari {totalAll} baris
         </span>
       </div>
     </div>

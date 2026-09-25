@@ -79,9 +79,10 @@ export const FALLBACK_DATA = {
   ]
 };
 
-export async function fetchSummary() {
+export async function fetchSummary(tahun = null) {
   try {
-    const res = await fetch(`${API_BASE}/summary`);
+    const q = tahun && tahun !== 'all' ? `?tahun=${encodeURIComponent(tahun)}` : '';
+    const res = await fetch(`${API_BASE}/summary${q}`);
     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
     const data = await res.json();
     return data.data;
@@ -91,9 +92,10 @@ export async function fetchSummary() {
   }
 }
 
-export async function fetchTransactions() {
+export async function fetchTransactions(tahun = null) {
   try {
-    const res = await fetch(`${API_BASE}/transactions`);
+    const q = tahun && tahun !== 'all' ? `?tahun=${encodeURIComponent(tahun)}` : '';
+    const res = await fetch(`${API_BASE}/transactions${q}`);
     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
     const data = await res.json();
     return data.data || [];

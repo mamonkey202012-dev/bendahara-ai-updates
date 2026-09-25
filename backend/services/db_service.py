@@ -5,7 +5,7 @@ from sqlalchemy import func
 
 # Pastikan direktori root proyek terdaftar di sys.path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from database import SessionLocal, Transaksi
+from database import SessionLocal, Transaksi, extract_tahun
 
 
 def clean_currency_to_float(value) -> float:
@@ -59,9 +59,10 @@ def save_transactions(transactions_data: list, source_filename: str = "") -> dic
     """
     Menyimpan daftar transaksi ke dalam database SQLite.
     - Mengabaikan baris yang memuat saldo, setor tunai, atau bank.
-    - Deduplikasi otomatis: jika baris transaksi sudah ada di database,
+    - Multi-tahun: mengekstrak tahun anggaran dari tanggal secara presisi.
+    - Deduplikasi otomatis: jika baris transaksi sudah ada di database pada tahun yang sama,
       data diperbaiki/diperbarui (tidak tertumpuk).
-    - Jika ada baris transaksi baru, ditambahkan ke kolom baris terbaru.
+    - Jika ada baris transaksi baru, ditambahkan ke baris terbaru.
     Mengembalikan dict berisi jumlah baris baru dan baris yang diperbarui.
     """
     if not transactions_data:
@@ -86,6 +87,7 @@ def save_transactions(transactions_data: list, source_filename: str = "") -> dic
                 continue
 
             tanggal = str(item.get("tanggal") or "").strip()
+            tahun = str(item.get("tahun") or "").strip() or extract_tahun(tanggal)
             kode_kegiatan = str(item.get("kode_kegiatan") or "").strip()
             kode_rekening = str(item.get("kode_rekening") or "").strip()
             no_bukti = str(item.get("no_bukti") or "").strip()
@@ -93,9 +95,10 @@ def save_transactions(transactions_data: list, source_filename: str = "") -> dic
             penerimaan = clean_currency_to_float(item.get("penerimaan"))
             saldo = clean_currency_to_float(item.get("saldo"))
 
-            # Cari apakah transaksi yang sama sudah ada di database (agar tidak tertumpuk)
+            # Cari apakah transaksi yang sama sudah ada di database (agar tidak tertumpuk antar tahun atau baris)
             existing = session.query(Transaksi).filter_by(
                 tanggal=tanggal,
+                tahun=tahun,
                 kode_rekening=kode_rekening,
                 no_bukti=no_bukti,
                 uraian=uraian,
@@ -114,6 +117,7 @@ def save_transactions(transactions_data: list, source_filename: str = "") -> dic
                 # Tambahkan data baru ke baris terbaru
                 transaksi = Transaksi(
                     tanggal=tanggal,
+                    tahun=tahun,
                     kode_kegiatan=kode_kegiatan,
                     kode_rekening=kode_rekening,
                     no_bukti=no_bukti,
@@ -139,7 +143,7 @@ def save_transactions(transactions_data: list, source_filename: str = "") -> dic
         session.close()
 
 
-def get_summary() -> dict:
+def get_summary(tahun=None) -> dict:
     """
     Mengembalikan dictionary ringkasan data transaksi kas:
     - total_transaksi: int
@@ -147,12 +151,23 @@ def get_summary() -> dict:
     - total_pengeluaran: float
     - saldo_akhir: float
     - rata_rata_pengeluaran: float
+    - available_years: list of distinct years
+    - selected_tahun: str
+    Mendukung filter tahun anggaran.
     """
     session = SessionLocal()
     try:
-        total_pengeluaran = session.query(func.coalesce(func.sum(Transaksi.pengeluaran), 0.0)).scalar() or 0.0
-        total_penerimaan = session.query(func.coalesce(func.sum(Transaksi.penerimaan), 0.0)).scalar() or 0.0
-        total_transaksi = session.query(func.count(Transaksi.id)).scalar() or 0
+        # Dapatkan seluruh tahun anggaran yang tersedia di database
+        year_rows = session.query(Transaksi.tahun).filter(Transaksi.tahun != None, Transaksi.tahun != "").distinct().all()
+        available_years = sorted(list(set(row[0] for row in year_rows if row[0])), reverse=True)
+
+        query = session.query(Transaksi)
+        if tahun and str(tahun).lower() != "all" and str(tahun).lower() != "semua":
+            query = query.filter(Transaksi.tahun == str(tahun).strip())
+
+        total_pengeluaran = query.with_entities(func.coalesce(func.sum(Transaksi.pengeluaran), 0.0)).scalar() or 0.0
+        total_penerimaan = query.with_entities(func.coalesce(func.sum(Transaksi.penerimaan), 0.0)).scalar() or 0.0
+        total_transaksi = query.with_entities(func.count(Transaksi.id)).scalar() or 0
         saldo_akhir = float(total_penerimaan) - float(total_pengeluaran)
         rata_rata = (float(total_pengeluaran) / total_transaksi) if total_transaksi > 0 else 0.0
 
@@ -161,42 +176,40 @@ def get_summary() -> dict:
             "total_penerimaan": float(total_penerimaan),
             "total_pengeluaran": float(total_pengeluaran),
             "saldo_akhir": float(saldo_akhir),
-            "rata_rata_pengeluaran": float(rata_rata)
+            "rata_rata_pengeluaran": float(rata_rata),
+            "available_years": available_years,
+            "selected_tahun": str(tahun).strip() if (tahun and str(tahun).lower() != "all") else "all"
         }
     finally:
         session.close()
 
 
-def get_recent_transactions(limit: int = 5) -> list:
+def get_recent_transactions(limit: int = 5, tahun=None) -> list:
     """
     Mengambil data transaksi terbaru dari database sebanyak limit (default: 5).
-    Mengembalikan daftar dictionary transaksi.
     """
     session = SessionLocal()
     try:
-        rows = (
-            session.query(Transaksi)
-            .order_by(Transaksi.id.desc())
-            .limit(limit)
-            .all()
-        )
+        query = session.query(Transaksi)
+        if tahun and str(tahun).lower() != "all" and str(tahun).lower() != "semua":
+            query = query.filter(Transaksi.tahun == str(tahun).strip())
+        rows = query.order_by(Transaksi.id.desc()).limit(limit).all()
         return [row.to_dict() for row in rows]
     finally:
         session.close()
 
 
-def get_all_transactions() -> list:
+def get_all_transactions(tahun=None) -> list:
     """
-    Mengambil seluruh daftar transaksi dari database, diurutkan berdasarkan ID.
-    Mengembalikan daftar dictionary transaksi.
+    Mengambil daftar transaksi dari database, diurutkan berdasarkan ID.
+    Mendukung filter tahun anggaran.
     """
     session = SessionLocal()
     try:
-        rows = (
-            session.query(Transaksi)
-            .order_by(Transaksi.id.asc())
-            .all()
-        )
+        query = session.query(Transaksi)
+        if tahun and str(tahun).lower() != "all" and str(tahun).lower() != "semua":
+            query = query.filter(Transaksi.tahun == str(tahun).strip())
+        rows = query.order_by(Transaksi.id.asc()).all()
         return [row.to_dict() for row in rows]
     finally:
         session.close()

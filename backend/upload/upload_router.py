@@ -54,13 +54,20 @@ def route_upload_pdf():
 
 @upload_bp.route("/transactions", methods=["GET"])
 def route_get_transactions():
-    """Mengembalikan seluruh daftar transaksi belanja yang tercatat di database."""
+    """
+    Mengembalikan daftar transaksi belanja yang tercatat di database.
+    Mendukung query parameter 'tahun' (misal: ?tahun=2026 atau ?tahun=all).
+    """
+    tahun = request.args.get("tahun", None)
     try:
-        transactions = get_all_transactions()
+        transactions = get_all_transactions(tahun=tahun)
+        sum_data = get_summary(tahun=tahun)
         return jsonify({
             "success": True,
             "count": len(transactions),
-            "data": transactions
+            "data": transactions,
+            "available_years": sum_data.get("available_years", []),
+            "selected_tahun": sum_data.get("selected_tahun", "all")
         })
     except Exception as e:
         logger.error(f"Error fetching transactions: {e}")
@@ -69,9 +76,13 @@ def route_get_transactions():
 
 @upload_bp.route("/summary", methods=["GET"])
 def route_get_summary():
-    """Mengembalikan ringkasan total pengeluaran dan jumlah transaksi belanja."""
+    """
+    Mengembalikan ringkasan total pengeluaran dan jumlah transaksi belanja.
+    Mendukung query parameter 'tahun' (misal: ?tahun=2026 atau ?tahun=all).
+    """
+    tahun = request.args.get("tahun", None)
     try:
-        summary = get_summary()
+        summary = get_summary(tahun=tahun)
         return jsonify({
             "success": True,
             "data": summary
