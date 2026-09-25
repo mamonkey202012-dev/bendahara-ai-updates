@@ -257,7 +257,13 @@ def init_laporan_db():
     logger.info(f"Database referensi terpisah 'laporan_referensi.db' berhasil disiapkan di {LAPORAN_DB_PATH}")
 
     # Auto-seed bila kosong
-    from laporan.seed_data import seed_referensi_rekening, seed_sample_spj_kontrol
+    try:
+        from .seed_data import seed_referensi_rekening, seed_sample_spj_kontrol
+    except ImportError:
+        try:
+            from laporan.seed_data import seed_referensi_rekening, seed_sample_spj_kontrol
+        except ImportError:
+            from backend.laporan.seed_data import seed_referensi_rekening, seed_sample_spj_kontrol
     seed_referensi_rekening()
     seed_sample_spj_kontrol()
 

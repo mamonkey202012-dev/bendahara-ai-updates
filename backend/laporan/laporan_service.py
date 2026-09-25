@@ -1,7 +1,21 @@
 import logging
 from sqlalchemy import or_, and_
-from laporan.database import SessionLocal, ReferensiRekening, SPJKontrol, UsulKIB
-from database import SessionLocal as MainSessionLocal, Transaksi, extract_tahun
+try:
+    from .database import SessionLocal, ReferensiRekening, SPJKontrol, UsulKIB
+except ImportError:
+    try:
+        from laporan.database import SessionLocal, ReferensiRekening, SPJKontrol, UsulKIB
+    except ImportError:
+        from backend.laporan.database import SessionLocal, ReferensiRekening, SPJKontrol, UsulKIB
+
+try:
+    from database import SessionLocal as MainSessionLocal, Transaksi, extract_tahun
+except ImportError:
+    try:
+        from backend.database import SessionLocal as MainSessionLocal, Transaksi, extract_tahun
+    except ImportError:
+        from ..database import SessionLocal as MainSessionLocal, Transaksi, extract_tahun
+
 
 logger = logging.getLogger(__name__)
 

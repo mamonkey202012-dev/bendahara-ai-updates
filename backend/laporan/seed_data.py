@@ -3,7 +3,14 @@ Data Awal (Seeding) untuk Kode Referensi Rekening Belanja.
 Diekstrak secara lengkap (97 item) dari dokumen tabel referensi pajak & blok belanja BKU.
 """
 import logging
-from laporan.database import SessionLocal, ReferensiRekening, SPJKontrol
+try:
+    from .database import SessionLocal, ReferensiRekening, SPJKontrol
+except ImportError:
+    try:
+        from laporan.database import SessionLocal, ReferensiRekening, SPJKontrol
+    except ImportError:
+        from backend.laporan.database import SessionLocal, ReferensiRekening, SPJKontrol
+
 
 logger = logging.getLogger(__name__)
 

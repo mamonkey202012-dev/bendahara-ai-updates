@@ -1,19 +1,52 @@
 import logging
 from flask import Blueprint, request, jsonify
-from laporan.laporan_service import (
-    get_all_referensi,
-    get_referensi_by_id,
-    create_referensi,
-    update_referensi,
-    delete_referensi,
-    get_laporan_rekap,
-    get_spj_kontrol,
-    save_spj_kontrol,
-    get_usul_kib_list,
-    save_usul_kib_item,
-    delete_usul_kib_item,
-    sync_kib_from_bhm
-)
+try:
+    from .laporan_service import (
+        get_all_referensi,
+        get_referensi_by_id,
+        create_referensi,
+        update_referensi,
+        delete_referensi,
+        get_laporan_rekap,
+        get_spj_kontrol,
+        save_spj_kontrol,
+        get_usul_kib_list,
+        save_usul_kib_item,
+        delete_usul_kib_item,
+        sync_kib_from_bhm
+    )
+except ImportError:
+    try:
+        from laporan.laporan_service import (
+            get_all_referensi,
+            get_referensi_by_id,
+            create_referensi,
+            update_referensi,
+            delete_referensi,
+            get_laporan_rekap,
+            get_spj_kontrol,
+            save_spj_kontrol,
+            get_usul_kib_list,
+            save_usul_kib_item,
+            delete_usul_kib_item,
+            sync_kib_from_bhm
+        )
+    except ImportError:
+        from backend.laporan.laporan_service import (
+            get_all_referensi,
+            get_referensi_by_id,
+            create_referensi,
+            update_referensi,
+            delete_referensi,
+            get_laporan_rekap,
+            get_spj_kontrol,
+            save_spj_kontrol,
+            get_usul_kib_list,
+            save_usul_kib_item,
+            delete_usul_kib_item,
+            sync_kib_from_bhm
+        )
+
 
 logger = logging.getLogger(__name__)
 
