@@ -38,7 +38,9 @@ backend/license.key
 license.key
 backup/
 DIST_PAKET_KLIEN/
+DIST_PAKET_EXE_KLIEN/
 *.zip
+*.spec
 
 # IDE & OS
 .DS_Store
