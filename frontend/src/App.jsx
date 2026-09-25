@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
+import LicenseModal from './components/LicenseModal';
 import HasilUploadPage from './pages/HasilUpload/HasilUploadPage';
 import LaporanPage from './pages/Laporan/LaporanPage';
 import { fetchSummary, fetchTransactions, fetchFiles } from './services/api';
@@ -18,6 +19,30 @@ export default function App() {
   const [transactions, setTransactions] = useState([]);
   const [files, setFiles] = useState([]);
   const [toast, setToast] = useState(null);
+
+  // License state
+  const [isLicensed, setIsLicensed] = useState(true); // Default true until checked
+  const [showLicenseModal, setShowLicenseModal] = useState(false);
+
+  // Check license
+  const checkLicense = useCallback(async () => {
+    try {
+      const res = await fetch('/api/license/status');
+      if (res.ok) {
+        const data = await res.json();
+        setIsLicensed(Boolean(data.activated));
+        if (!data.activated) {
+          setShowLicenseModal(true);
+        }
+      }
+    } catch (e) {
+      console.warn("Gagal memeriksa status lisensi:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkLicense();
+  }, [checkLicense]);
 
   // Sync HTML data-theme attribute
   useEffect(() => {
@@ -82,8 +107,15 @@ export default function App() {
 
   const handleRefresh = async () => {
     showToast("Memperbarui data...");
-    await loadData();
+    await Promise.all([loadData(), checkLicense()]);
     showToast("✅ Seluruh data berhasil disinkronkan!");
+  };
+
+  const handleActivationSuccess = () => {
+    setIsLicensed(true);
+    setShowLicenseModal(false);
+    showToast("🎉 Aplikasi Berhasil Diaktivasi!");
+    loadData();
   };
 
   return (
@@ -99,6 +131,13 @@ export default function App() {
         toggleTheme={toggleTheme}
         activePage={activePage}
         onNavigate={handleNavigate}
+      />
+
+      {/* License Modal Gate */}
+      <LicenseModal
+        isOpen={showLicenseModal || !isLicensed}
+        onClose={() => setShowLicenseModal(false)}
+        onActivationSuccess={handleActivationSuccess}
       />
 
       {/* Main Content: Dynamic Switch between Kas & Laporan (/laporan) */}

@@ -1,7 +1,7 @@
 import os
 import sys
 import logging
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 # Tambahkan path backend ke sys.path
@@ -10,6 +10,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from database import init_db
 from upload import upload_bp
 from laporan import laporan_bp, init_laporan_db
+from license_service import check_license_status, activate_system
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
@@ -135,7 +136,25 @@ def version_check():
     })
 
 
+@app.route("/api/license/status", methods=["GET"])
+def license_status_route():
+    """Mengembalikan status lisensi dan Machine ID perangkat."""
+    return jsonify(check_license_status())
+
+
+@app.route("/api/license/activate", methods=["POST"])
+def license_activate_route():
+    """Menerima dan memvalidasi Kunci Lisensi baru."""
+    data = request.get_json() or {}
+    key = data.get("license_key", "").strip()
+    if not key:
+        return jsonify({"success": False, "message": "Kunci lisensi tidak boleh kosong."}), 400
+    res = activate_system(key)
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
     print(f"[*] Server API Bendahara AI berjalan di http://localhost:{port}")
     app.run(host="0.0.0.0", port=port, debug=False)
+
