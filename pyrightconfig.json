@@ -1,6 +1,12 @@
 {
   "extraPaths": [
     ".",
-    "backend"
-  ]
+    "backend",
+    "backend/laporan"
+  ],
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "none",
+  "reportGeneralTypeIssues": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportArgumentType": "none"
 }

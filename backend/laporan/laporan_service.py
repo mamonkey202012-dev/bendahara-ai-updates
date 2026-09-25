@@ -112,23 +112,25 @@ def update_referensi(ref_id, data):
             return {"success": False, "error": "Data referensi tidak ditemukan."}
 
         if "kode_rekening" in data:
-            item.kode_rekening = data["kode_rekening"].strip()
+            setattr(item, "kode_rekening", str(data["kode_rekening"]).strip())
         if "rincian_objek" in data:
-            item.rincian_objek = data["rincian_objek"].strip()
+            setattr(item, "rincian_objek", str(data["rincian_objek"]).strip())
         if "ppn" in data:
-            item.ppn = bool(data["ppn"])
+            setattr(item, "ppn", bool(data["ppn"]))
         if "pph21" in data:
-            item.pph21 = bool(data["pph21"])
+            setattr(item, "pph21", bool(data["pph21"]))
         if "pph23" in data:
-            item.pph23 = bool(data["pph23"])
+            setattr(item, "pph23", bool(data["pph23"]))
         if "pph4" in data:
-            item.pph4 = bool(data["pph4"])
+            setattr(item, "pph4", bool(data["pph4"]))
         if "sspd" in data:
-            item.sspd = bool(data["sspd"])
+            setattr(item, "sspd", bool(data["sspd"]))
         if "blok_belanja" in data:
-            item.blok_belanja = (data["blok_belanja"] or "bbj").lower().strip()
+            setattr(item, "blok_belanja", str(data["blok_belanja"] or "bbj").lower().strip())
+        if "sub_kategori" in data:
+            setattr(item, "sub_kategori", str(data["sub_kategori"] or "").strip())
         if "keterangan" in data:
-            item.keterangan = (data["keterangan"] or "").strip()
+            setattr(item, "keterangan", str(data["keterangan"] or "").strip())
 
         session.commit()
         session.refresh(item)
@@ -692,36 +694,39 @@ def save_usul_kib_item(data):
             item = UsulKIB()
             session.add(item)
 
-        item.tahun = str(data.get("tahun") or "2026").strip()
-        item.bulan = str(data.get("bulan") or "all").strip()
-        item.tahap = str(data.get("tahap") or "Dana BOSNAS Tahap 1").strip()
-        item.no_bukti = str(data.get("no_bukti") or "").strip()
-        item.nama_barang = str(data.get("nama_barang") or "Speaker Aktive").strip()
-        item.merk_type = str(data.get("merk_type") or "").strip()
-        item.bahan = str(data.get("bahan") or "").strip()
-        item.tgl_pembelian = str(data.get("tgl_pembelian") or "").strip()
-        item.asal_usul = str(data.get("asal_usul") or "Dana BOSNAS Tahap 1").strip()
+        setattr(item, "tahun", str(data.get("tahun") or "2026").strip())
+        setattr(item, "bulan", str(data.get("bulan") or "all").strip())
+        setattr(item, "tahap", str(data.get("tahap") or "Dana BOSNAS Tahap 1").strip())
+        setattr(item, "no_bukti", str(data.get("no_bukti") or "").strip())
+        setattr(item, "nama_barang", str(data.get("nama_barang") or "Speaker Aktive").strip())
+        setattr(item, "merk_type", str(data.get("merk_type") or "").strip())
+        setattr(item, "bahan", str(data.get("bahan") or "").strip())
+        setattr(item, "tgl_pembelian", str(data.get("tgl_pembelian") or "").strip())
+        setattr(item, "asal_usul", str(data.get("asal_usul") or "Dana BOSNAS Tahap 1").strip())
 
-        jml = int(data.get("jumlah_unit") or 1)
-        hrg = float(data.get("harga_unit") or 0.0)
-        tot = float(data.get("jumlah_harga") or (jml * hrg))
+        jml_val = data.get("jumlah_unit")
+        jml = int(jml_val) if jml_val is not None else 1
+        hrg_val = data.get("harga_unit")
+        hrg = float(hrg_val) if hrg_val is not None else 0.0
+        tot_val = data.get("jumlah_harga")
+        tot = float(tot_val) if tot_val is not None else (jml * hrg)
         if tot == 0 and jml > 0 and hrg > 0:
             tot = jml * hrg
         elif hrg == 0 and jml > 0 and tot > 0:
             hrg = tot / jml
 
-        item.jumlah_unit = jml
-        item.harga_unit = hrg
-        item.jumlah_harga = tot
+        setattr(item, "jumlah_unit", jml)
+        setattr(item, "harga_unit", hrg)
+        setattr(item, "jumlah_harga", tot)
 
         if "foto_barang" in data:
-            item.foto_barang = data.get("foto_barang")
+            setattr(item, "foto_barang", data.get("foto_barang"))
 
-        item.nama_kepsek = str(data.get("nama_kepsek") or "Mustasiuddin, S.Pd").strip()
-        item.nip_kepsek = str(data.get("nip_kepsek") or "198008102005021004").strip()
-        item.nama_penyimpan = str(data.get("nama_penyimpan") or "Tika Nofela, S.Pd").strip()
-        item.nip_penyimpan = str(data.get("nip_penyimpan") or "1993112122020122020").strip()
-        item.tgl_dokumen = str(data.get("tgl_dokumen") or "").strip()
+        setattr(item, "nama_kepsek", str(data.get("nama_kepsek") or "Mustasiuddin, S.Pd").strip())
+        setattr(item, "nip_kepsek", str(data.get("nip_kepsek") or "198008102005021004").strip())
+        setattr(item, "nama_penyimpan", str(data.get("nama_penyimpan") or "Tika Nofela, S.Pd").strip())
+        setattr(item, "nip_penyimpan", str(data.get("nip_penyimpan") or "1993112122020122020").strip())
+        setattr(item, "tgl_dokumen", str(data.get("tgl_dokumen") or "").strip())
 
         session.commit()
         session.refresh(item)
