@@ -41,20 +41,22 @@ class ReferensiRekening(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     def to_dict(self):
+        c_at = getattr(self, "created_at", None)
+        u_at = getattr(self, "updated_at", None)
         return {
-            "id": self.id,
-            "kode_rekening": self.kode_rekening,
-            "rincian_objek": self.rincian_objek,
-            "ppn": bool(self.ppn),
-            "pph21": bool(self.pph21),
-            "pph23": bool(self.pph23),
-            "pph4": bool(self.pph4),
-            "sspd": bool(self.sspd),
-            "blok_belanja": (self.blok_belanja or "").lower(),
-            "sub_kategori": self.sub_kategori or "",
-            "keterangan": self.keterangan or "",
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "id": getattr(self, "id", None),
+            "kode_rekening": str(getattr(self, "kode_rekening", "") or ""),
+            "rincian_objek": str(getattr(self, "rincian_objek", "") or ""),
+            "ppn": bool(getattr(self, "ppn", False)),
+            "pph21": bool(getattr(self, "pph21", False)),
+            "pph23": bool(getattr(self, "pph23", False)),
+            "pph4": bool(getattr(self, "pph4", False)),
+            "sspd": bool(getattr(self, "sspd", False)),
+            "blok_belanja": str(getattr(self, "blok_belanja", "") or "").lower(),
+            "sub_kategori": str(getattr(self, "sub_kategori", "") or ""),
+            "keterangan": str(getattr(self, "keterangan", "") or ""),
+            "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else None,
+            "updated_at": u_at.isoformat() if hasattr(u_at, "isoformat") else None,
         }
 
 
@@ -100,38 +102,41 @@ class SPJKontrol(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     def to_dict(self):
-        thn = self.tahun or "2026"
-        vkey = self.voucher_key or f"{thn}::{self.no_bukti}"
+        thn = str(getattr(self, "tahun", None) or "2026")
+        no_b = str(getattr(self, "no_bukti", None) or "")
+        vkey = str(getattr(self, "voucher_key", None) or f"{thn}::{no_b}")
+        c_at = getattr(self, "created_at", None)
+        u_at = getattr(self, "updated_at", None)
         return {
-            "id": self.id,
+            "id": getattr(self, "id", None),
             "voucher_key": vkey,
             "tahun": thn,
-            "no_bukti": self.no_bukti,
-            "nama_vendor": self.nama_vendor or "",
-            "alamat_vendor": self.alamat_vendor or "",
-            "npwp_vendor": self.npwp_vendor or "",
-            "status_kelengkapan": self.status_kelengkapan or "perlu_vendor",
-            "catatan": self.catatan or "",
-            "nama_kepsek": self.nama_kepsek or "",
-            "nip_kepsek": self.nip_kepsek or "",
-            "nama_bendahara": self.nama_bendahara or "",
-            "nip_bendahara": self.nip_bendahara or "",
-            "jabatan_pekerja": self.jabatan_pekerja or "",
-            "vol_pekerja": self.vol_pekerja or "1",
-            "satuan_pekerja": self.satuan_pekerja or "Per Bulan",
+            "no_bukti": no_b,
+            "nama_vendor": str(getattr(self, "nama_vendor", None) or ""),
+            "alamat_vendor": str(getattr(self, "alamat_vendor", None) or ""),
+            "npwp_vendor": str(getattr(self, "npwp_vendor", None) or ""),
+            "status_kelengkapan": str(getattr(self, "status_kelengkapan", None) or "perlu_vendor"),
+            "catatan": str(getattr(self, "catatan", None) or ""),
+            "nama_kepsek": str(getattr(self, "nama_kepsek", None) or ""),
+            "nip_kepsek": str(getattr(self, "nip_kepsek", None) or ""),
+            "nama_bendahara": str(getattr(self, "nama_bendahara", None) or ""),
+            "nip_bendahara": str(getattr(self, "nip_bendahara", None) or ""),
+            "jabatan_pekerja": str(getattr(self, "jabatan_pekerja", None) or ""),
+            "vol_pekerja": str(getattr(self, "vol_pekerja", None) or "1"),
+            "satuan_pekerja": str(getattr(self, "satuan_pekerja", None) or "Per Bulan"),
             # Transport / Perjadin fields
-            "nama_pelaku": self.nama_pelaku or self.nama_vendor or "",
-            "nip_pelaku": self.nip_pelaku or "",
-            "pangkat_gol": self.pangkat_gol or "",
-            "jabatan_pelaku": self.jabatan_pelaku or "",
-            "maksud_perjadin": self.maksud_perjadin or "",
-            "tempat_tujuan": self.tempat_tujuan or "",
-            "jabatan_tujuan": self.jabatan_tujuan or "",
-            "nama_pejabat_tujuan": self.nama_pejabat_tujuan or "",
-            "nip_pejabat_tujuan": self.nip_pejabat_tujuan or "",
-            "trips_json": self.trips_json or "",
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "nama_pelaku": str(getattr(self, "nama_pelaku", None) or getattr(self, "nama_vendor", None) or ""),
+            "nip_pelaku": str(getattr(self, "nip_pelaku", None) or ""),
+            "pangkat_gol": str(getattr(self, "pangkat_gol", None) or ""),
+            "jabatan_pelaku": str(getattr(self, "jabatan_pelaku", None) or ""),
+            "maksud_perjadin": str(getattr(self, "maksud_perjadin", None) or ""),
+            "tempat_tujuan": str(getattr(self, "tempat_tujuan", None) or ""),
+            "jabatan_tujuan": str(getattr(self, "jabatan_tujuan", None) or ""),
+            "nama_pejabat_tujuan": str(getattr(self, "nama_pejabat_tujuan", None) or ""),
+            "nip_pejabat_tujuan": str(getattr(self, "nip_pejabat_tujuan", None) or ""),
+            "trips_json": str(getattr(self, "trips_json", None) or ""),
+            "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else None,
+            "updated_at": u_at.isoformat() if hasattr(u_at, "isoformat") else None,
         }
 
 
@@ -169,33 +174,37 @@ class UsulKIB(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     def to_dict(self):
-        jml = int(self.jumlah_unit or 1)
-        hrg = float(self.harga_unit or 0.0)
-        tot = float(self.jumlah_harga or (jml * hrg))
+        jml_raw = getattr(self, "jumlah_unit", 1)
+        jml = int(jml_raw) if jml_raw is not None else 1
+        hrg_raw = getattr(self, "harga_unit", 0.0)
+        hrg = float(hrg_raw) if hrg_raw is not None else 0.0
+        tot_raw = getattr(self, "jumlah_harga", None)
+        tot = float(tot_raw) if tot_raw is not None else float(jml * hrg)
+        c_at = getattr(self, "created_at", None)
+        u_at = getattr(self, "updated_at", None)
         return {
-            "id": self.id,
-            "tahun": self.tahun or "2026",
-            "bulan": self.bulan or "all",
-            "tahap": self.tahap or "Dana BOSNAS Tahap 1",
-            "no_bukti": self.no_bukti or "",
-            "nama_barang": self.nama_barang or "",
-            "merk_type": self.merk_type or "",
-            "bahan": self.bahan or "",
-            "tgl_pembelian": self.tgl_pembelian or "",
-            "asal_usul": self.asal_usul or "Dana BOSNAS Tahap 1",
+            "id": getattr(self, "id", None),
+            "tahun": str(getattr(self, "tahun", None) or "2026"),
+            "bulan": str(getattr(self, "bulan", None) or "all"),
+            "tahap": str(getattr(self, "tahap", None) or "Dana BOSNAS Tahap 1"),
+            "no_bukti": str(getattr(self, "no_bukti", None) or ""),
+            "nama_barang": str(getattr(self, "nama_barang", None) or ""),
+            "merk_type": str(getattr(self, "merk_type", None) or ""),
+            "bahan": str(getattr(self, "bahan", None) or ""),
+            "tgl_pembelian": str(getattr(self, "tgl_pembelian", None) or ""),
+            "asal_usul": str(getattr(self, "asal_usul", None) or "Dana BOSNAS Tahap 1"),
             "jumlah_unit": jml,
             "harga_unit": hrg,
             "jumlah_harga": tot,
-            "foto_barang": self.foto_barang or "",
-            "nama_kepsek": self.nama_kepsek or "",
-            "nip_kepsek": self.nip_kepsek or "",
-            "nama_penyimpan": self.nama_penyimpan or "",
-            "nip_penyimpan": self.nip_penyimpan or "",
-            "tgl_dokumen": self.tgl_dokumen or "",
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "foto_barang": str(getattr(self, "foto_barang", None) or ""),
+            "nama_kepsek": str(getattr(self, "nama_kepsek", None) or ""),
+            "nip_kepsek": str(getattr(self, "nip_kepsek", None) or ""),
+            "nama_penyimpan": str(getattr(self, "nama_penyimpan", None) or ""),
+            "nip_penyimpan": str(getattr(self, "nip_penyimpan", None) or ""),
+            "tgl_dokumen": str(getattr(self, "tgl_dokumen", None) or ""),
+            "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else None,
+            "updated_at": u_at.isoformat() if hasattr(u_at, "isoformat") else None,
         }
-
 
 
 def init_laporan_db():
@@ -266,4 +275,3 @@ def init_laporan_db():
             from backend.laporan.seed_data import seed_referensi_rekening, seed_sample_spj_kontrol
     seed_referensi_rekening()
     seed_sample_spj_kontrol()
-
