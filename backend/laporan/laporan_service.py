@@ -298,68 +298,69 @@ def save_spj_kontrol(no_bukti, data, tahun=None):
             record = SPJKontrol(voucher_key=vkey, tahun=thn, no_bukti=nb_clean)
             session.add(record)
         else:
-            record.voucher_key = vkey
-            record.tahun = thn
-            record.no_bukti = nb_clean
+            setattr(record, "voucher_key", vkey)
+            setattr(record, "tahun", thn)
+            setattr(record, "no_bukti", nb_clean)
 
         if "nama_vendor" in data:
-            record.nama_vendor = (data["nama_vendor"] or "").strip()
+            setattr(record, "nama_vendor", (data["nama_vendor"] or "").strip())
         if "alamat_vendor" in data:
-            record.alamat_vendor = (data["alamat_vendor"] or "").strip()
+            setattr(record, "alamat_vendor", (data["alamat_vendor"] or "").strip())
         if "npwp_vendor" in data:
-            record.npwp_vendor = (data["npwp_vendor"] or "").strip()
+            setattr(record, "npwp_vendor", (data["npwp_vendor"] or "").strip())
         if "catatan" in data:
-            record.catatan = (data["catatan"] or "").strip()
+            setattr(record, "catatan", (data["catatan"] or "").strip())
 
         # Data Dinamis Pejabat & Pekerja SPJ Jasa (Khusus Blok Belanja BBJ)
         if "nama_kepsek" in data:
-            record.nama_kepsek = (data["nama_kepsek"] or "").strip()
+            setattr(record, "nama_kepsek", (data["nama_kepsek"] or "").strip())
         if "nip_kepsek" in data:
-            record.nip_kepsek = (data["nip_kepsek"] or "").strip()
+            setattr(record, "nip_kepsek", (data["nip_kepsek"] or "").strip())
         if "nama_bendahara" in data:
-            record.nama_bendahara = (data["nama_bendahara"] or "").strip()
+            setattr(record, "nama_bendahara", (data["nama_bendahara"] or "").strip())
         if "nip_bendahara" in data:
-            record.nip_bendahara = (data["nip_bendahara"] or "").strip()
+            setattr(record, "nip_bendahara", (data["nip_bendahara"] or "").strip())
         if "jabatan_pekerja" in data:
-            record.jabatan_pekerja = (data["jabatan_pekerja"] or "").strip()
+            setattr(record, "jabatan_pekerja", (data["jabatan_pekerja"] or "").strip())
         if "vol_pekerja" in data:
-            record.vol_pekerja = str(data["vol_pekerja"] or "1").strip()
+            setattr(record, "vol_pekerja", str(data["vol_pekerja"] or "1").strip())
         if "satuan_pekerja" in data:
-            record.satuan_pekerja = (data["satuan_pekerja"] or "Per Bulan").strip()
+            setattr(record, "satuan_pekerja", (data["satuan_pekerja"] or "Per Bulan").strip())
 
         # Data Dinamis Perjalanan Dinas (Khusus Belanja Transportasi)
         if "nama_pelaku" in data:
-            record.nama_pelaku = (data["nama_pelaku"] or "").strip()
-            if not record.nama_vendor:
-                record.nama_vendor = record.nama_pelaku
+            nama_pelaku_val = (data["nama_pelaku"] or "").strip()
+            setattr(record, "nama_pelaku", nama_pelaku_val)
+            if not getattr(record, "nama_vendor", None):
+                setattr(record, "nama_vendor", nama_pelaku_val)
         if "nip_pelaku" in data:
-            record.nip_pelaku = (data["nip_pelaku"] or "").strip()
+            setattr(record, "nip_pelaku", (data["nip_pelaku"] or "").strip())
         if "pangkat_gol" in data:
-            record.pangkat_gol = (data["pangkat_gol"] or "").strip()
+            setattr(record, "pangkat_gol", (data["pangkat_gol"] or "").strip())
         if "jabatan_pelaku" in data:
-            record.jabatan_pelaku = (data["jabatan_pelaku"] or "").strip()
+            setattr(record, "jabatan_pelaku", (data["jabatan_pelaku"] or "").strip())
         if "maksud_perjadin" in data:
-            record.maksud_perjadin = (data["maksud_perjadin"] or "").strip()
+            setattr(record, "maksud_perjadin", (data["maksud_perjadin"] or "").strip())
         if "tempat_tujuan" in data:
-            record.tempat_tujuan = (data["tempat_tujuan"] or "").strip()
+            setattr(record, "tempat_tujuan", (data["tempat_tujuan"] or "").strip())
         if "jabatan_tujuan" in data:
-            record.jabatan_tujuan = (data["jabatan_tujuan"] or "").strip()
+            setattr(record, "jabatan_tujuan", (data["jabatan_tujuan"] or "").strip())
         if "nama_pejabat_tujuan" in data:
-            record.nama_pejabat_tujuan = (data["nama_pejabat_tujuan"] or "").strip()
+            setattr(record, "nama_pejabat_tujuan", (data["nama_pejabat_tujuan"] or "").strip())
         if "nip_pejabat_tujuan" in data:
-            record.nip_pejabat_tujuan = (data["nip_pejabat_tujuan"] or "").strip()
+            setattr(record, "nip_pejabat_tujuan", (data["nip_pejabat_tujuan"] or "").strip())
         if "trips_json" in data:
-            record.trips_json = str(data["trips_json"] or "").strip()
+            setattr(record, "trips_json", str(data["trips_json"] or "").strip())
 
         # Update status kelengkapan jika disertakan
         if "status_kelengkapan" in data and data["status_kelengkapan"]:
-            record.status_kelengkapan = data["status_kelengkapan"]
+            setattr(record, "status_kelengkapan", data["status_kelengkapan"])
         else:
             # Otomatis jika nama vendor terisi -> 'siap_cetak', jika kosong -> 'perlu_vendor'
-            if record.nama_vendor or record.nama_pelaku:
-                record.status_kelengkapan = "siap_cetak"
+            if getattr(record, "nama_vendor", None) or getattr(record, "nama_pelaku", None):
+                setattr(record, "status_kelengkapan", "siap_cetak")
             else:
-                record.status_kelengkapan = "perlu_vendor"
+                setattr(record, "status_kelengkapan", "perlu_vendor")
 
         session.commit()
         session.refresh(record)
