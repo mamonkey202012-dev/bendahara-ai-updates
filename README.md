@@ -1,245 +1,201 @@
-# 💼 Bendahara AI Pro — Sistem Kas, BKU & SPJ Digital Terpadu
+# 💼 Bendahara AI Pro — Developer & Owner Guide
 
-Aplikasi modern pengelolaan Kas Buku Kas Umum (BKU), Laporan Pertanggungjawaban (SPJ Kontrol), Pajak Daerah/Nasional, dan Form Usul KIB (Kartu Inventaris Barang) berbasis AI dengan Web Dashboard interaktif dan Bot Telegram.
+Sistem Manajemen Keuangan Terpadu untuk Buku Kas Umum (BKU), Laporan Pertanggungjawaban (SPJ Kontrol), Pajak Daerah/Nasional, dan Usulan Kartu Inventaris Barang (KIB) berbasis AI.
+
+Dokumentasi ini disusun khusus untuk **Developer / Pemilik Repositori** yang mengelola kode sumber, melakukan pengembangan (*development*), mengontrol lisensi klien, dan menerbitkan paket rilis.
 
 ---
 
 ## 📑 Daftar Isi
-1. [📥 Cara Mendownload / Distribusi Aplikasi](#-cara-mendownload--distribusi-aplikasi)
-   - [Untuk Pemilik / Developer (Git Clone)](#1-untuk-pemilik--developer-source-code-penuh)
-   - [Untuk Klien / Sekolah (Paket ZIP Siap Pakai)](#2-untuk-klien--sekolah-paket-siap-pakai-zip)
-2. [👑 Panduan untuk PEMILIK / DEVELOPER](#-bagian-1-panduan-untuk-pemilik--developer)
-   - [Persiapan Lingkungan](#1-persiapan-lingkungan-development)
-   - [Menjalankan Aplikasi (Mode Dev)](#2-menjalankan-aplikasi-mode-developer)
-   - [Cara Membuat Kunci Lisensi Klien](#3-cara-membuat-kunci-lisensi-untuk-klien-baru)
-   - [Cara Membuat Paket Distribusi Klien](#4-cara-membuat-paket-distribusi-siap-kirim-ke-klien)
-3. [🏫 Panduan untuk KLIEN / PENGGUNA AKHIR](#-bagian-2-panduan-untuk-klien--pengguna-akhir-sekolahbendahara)
-   - [Persyaratan Perangkat](#1-persyaratan-perangkat-klien)
-   - [Instalasi Pertama Kali](#2-instalasi-pertama-kali-hanya-1x)
-   - [Menjalankan Aplikasi Sehari-hari](#3-menjalankan-aplikasi-sehari-hari)
-   - [Cara Aktivasi Lisensi Aplikasi](#4-cara-aktivasi-lisensi-aplikasi)
-   - [Pencadangan Data & Perbaikan Darurat](#5-pencadangan-data--pemulihan-darurat)
-4. [🌐 Panduan Deployment Server (Produksi)](#-bagian-3-panduan-deployment-server-opsional)
-   - [Opsi Docker (Lintas OS)](#opsi-1-docker--docker-compose-rekomendasi)
-   - [Opsi Linux Server (Systemd + Gunicorn)](#opsi-2-linux-server-ubuntudebian)
-   - [Opsi Windows Server](#opsi-3-windows-server)
-5. [🤖 Konfigurasi Bot Telegram (Opsional)](#-bagian-4-konfigurasi-bot-telegram-opsional)
-6. [📂 Struktur Direktori Proyek](#-bagian-5-struktur-direktori-proyek)
+1. [Prasyarat Sistem](#-1-prasyarat-sistem)
+2. [Instalasi & Setup Awal](#-2-instalasi--setup-awal)
+3. [Menjalankan Aplikasi (Mode Development)](#-3-menjalankan-aplikasi-mode-development)
+4. [Manajemen Lisensi Klien (HMAC Security)](#-4-manajemen-lisensi-klien-hmac-security)
+5. [Menerbitkan Paket Rilis Klien (Distribusi)](#-5-menerbitkan-paket-rilis-klien-distribusi)
+6. [Deployment Server / Produksi (Opsional)](#-6-deployment-server--produksi-opsional)
+7. [Manajemen Database & Pencadangan](#-7-manajemen-database--pencadangan)
+8. [Struktur Direktori Proyek](#-8-struktur-direktori-proyek)
 
 ---
 
-## 📥 CARA MENDOWNLOAD / DISTRIBUSI APLIKASI
+## 💻 1. Prasyarat Sistem
 
-Cara memperoleh atau mendownload aplikasi ini dibedakan sesuai peran pengguna:
+Sebelum memulai instalasi, pastikan lingkungan kerja telah terpasang:
 
-### 1. Untuk PEMILIK / DEVELOPER (Source Code Penuh)
-Jika Anda ingin mendownload seluruh kode sumber proyek dari repositori Git/GitHub:
-```bash
-# Clone repositori ke komputer lokal Anda
-git clone https://github.com/mamonkey202012-dev/app-bendahara-ai.git
-
-# Masuk ke direktori proyek
-cd app-bendahara-ai
-```
-
----
-
-### 2. Untuk KLIEN / SEKOLAH (Paket Siap Pakai)
+| Perangkat Lunak | Versi Minimal | Fungsi |
+| :--- | :--- | :--- |
+| **Git** | Versi terbaru | Manajemen versi & clone repositori |
+| **Python** | 3.10 ke atas | Runtime backend REST API, database, & bot |
+| **Node.js & NPM** | Node.js 18+ (LTS) | Tooling build & hot-reload frontend (Vite + React) |
 
 > [!IMPORTANT]
-> **Klien TIDAK PERLU / TIDAK BOLEH mendownload dari GitHub**, karena repositori GitHub berisi modul rahasia pembuat lisensi (`license_manager/`) dan kode mentah.
-
-**Alur Distribusi & Download untuk Klien:**
-1. **Pemilik Menyiapkan File Siap Pakai**:
-   - **🌟 Opsi Terbaik (100% Tanpa Instalasi Apapun)**: Klik ganda file `BUAT_PAKET_EXE_KLIEN.bat`. Otomatis membuat arsip **`BendaharaAI_SiapPakai_Portable.zip`**. Pada paket ini klien **sama sekali tidak perlu instal Python maupun Node.js**, tinggal klik langsung jalan!
-   - **Opsi Standar (Script Python)**: Klik ganda file `EKSPOR_PAKET_KLIEN.bat`. Membuat arsip `BendaharaAI_SiapPakai.zip`.
-2. **Pemilik Mengunggah ke Cloud Storage**:
-   - Unggah file ZIP hasil ekspor ke **Google Drive / MediaFire / Dropbox / OneDrive**.
-   - Dapatkan link unduhan publik (contoh: link Google Drive).
-3. **Klien Mendownload & Membuka**:
-   - Klien membuka link download yang diberikan oleh Pemilik/Developer.
-   - Klien klik tombol **Download / Unduh** file ZIP.
-   - Klien mengekstrak file ZIP tersebut ke folder di komputernya (contoh: `D:\BendaharaAI`).
-   - Klien cukup klik ganda **`KLIK_UNTUK_MEMBUKA_APLIKASI.bat`** (atau `BendaharaAI.exe`). Aplikasi langsung terbuka di browser!
+> Saat menginstal Python di Windows, pastikan opsi **"Add Python to PATH"** dicentang.
 
 ---
 
-## 👑 BAGIAN 1: Panduan untuk PEMILIK / DEVELOPER
+## 🚀 2. Instalasi & Setup Awal
 
-Bagian ini ditujukan untuk **Anda sebagai Pemilik/Pengembang** yang mengelola kode sumber, membuat lisensi, dan menyiapkan paket rilis untuk klien.
+Ikuti langkah-langkah berikut secara berurutan untuk menyiapkan seluruh lingkungan kerja:
 
-### 1. Persiapan Lingkungan Development
-Pastikan komputer Anda telah terpasang:
-- **Python 3.10+** (Centang *"Add Python to PATH"* saat instalasi)
-- **Node.js 18+** (Disarankan LTS)
-- **Git**
-
-Clone atau buka folder proyek ini:
+### Langkah 1: Clone Repositori
 ```bash
+git clone https://github.com/mamonkey202012-dev/app-bendahara-ai.git
 cd app-bendahara-ai
 ```
 
-### 2. Menjalankan Aplikasi (Mode Developer)
-Untuk memulai server backend dan antarmuka frontend:
-```bash
-# Terminal 1 - Backend API & Database
-cd backend
-pip install -r requirements.txt
-python api.py
+### Langkah 2: Setup Lingkungan Backend (Python)
+Sangat disarankan menggunakan virtual environment (*venv*) agar dependensi terisolasi:
 
-# Terminal 2 - Frontend UI (Hot-reload)
-cd frontend
-npm install
-npm run dev
+```bash
+# 1. Masuk ke direktori backend
+cd backend
+
+# 2. Buat dan aktifkan virtual environment (Opsional tapi disarankan)
+# Windows:
+python -m venv venv
+venv\Scripts\activate
+# Linux/macOS:
+# python3 -m venv venv && source venv/bin/activate
+
+# 3. Instal semua dependensi pustaka
+pip install -r requirements.txt
+
+# 4. Salin file konfigurasi environment
+copy .env.example .env   # (Windows)
+# cp .env.example .env   # (Linux/macOS)
 ```
-Akses di browser: `http://localhost:5173` (Frontend) & `http://localhost:5000` (Backend API).
 
 > [!NOTE]
-> **✨ Bebas Lisensi untuk Pemilik (Developer Bypass):**
-> Pada komputer Anda sebagai Pemilik/Pengembang, sistem otomatis mendeteksi lingkungan kerja dan mengaktifkan **Mode Pengembang (Akses Penuh Tanpa Batas & Seumur Hidup)**. Anda **tidak perlu** memasukkan kunci lisensi apa pun.
+> Buka file `backend/.env` untuk menyesuaikan port, token Telegram (jika menggunakan bot), atau path kustom database.
+
+### Langkah 3: Setup Lingkungan Frontend (Node.js)
+```bash
+# Dari root proyek, masuk ke direktori frontend
+cd ../frontend
+
+# Instal seluruh dependensi JavaScript
+npm install
+
+# Buat build statis awal (untuk integrasi server backend)
+npm run build
+```
+
+Setelah langkah ini selesai, seluruh basis data SQLite (`bendahara.db`) dan dependensi telah siap digunakan.
 
 ---
 
-### 3. Cara Membuat Kunci Lisensi untuk Klien Baru
+## 🛠️ 3. Menjalankan Aplikasi (Mode Development)
 
-Aplikasi dilengkapi modul keamanan terenkripsi **HMAC-SHA256** yang mengunci aplikasi ke ID Hardware mesin klien (Motherboard/BIOS/CPU).
+Tersedia beberapa cara untuk menjalankan aplikasi sesuai kebutuhan pengujian:
+
+### Opsi A: Mode Fullstack Dev (Disarankan saat Coding)
+Gunakan dua terminal terpisah agar frontend mendukung *Hot Module Replacement (HMR)*:
+
+- **Terminal 1 (Backend API - Port 5000):**
+  ```bash
+  cd backend
+  python api.py
+  ```
+- **Terminal 2 (Frontend React Vite - Port 5173):**
+  ```bash
+  cd frontend
+  npm run dev
+  ```
+*Buka browser di `http://localhost:5173` untuk melihat perubahan UI secara instan.*
+
+### Opsi B: Mode Standalone Terintegrasi (Single Port)
+Frontend statis yang telah dibuild akan disajikan langsung oleh server backend Python (Waitress/Flask):
+```bash
+# Dari root proyek (atau klik ganda JALANKAN_APLIKASI.bat di Windows)
+python launcher.py
+```
+*Aplikasi otomatis terbuka di browser pada `http://localhost:5000`.*
+
+### Opsi C: Menjalankan Bot Telegram (Opsional)
+Jika ingin mengaktifkan layanan bot Telegram:
+```bash
+cd backend
+python app.py
+```
+
+> [!TIP]
+> **Developer License Bypass:** Pada mesin Anda sebagai pemilik repositori (adanya folder `license_manager/` dan konfigurasi dev), sistem keamanan otomatis mengaktifkan status **Developer Mode (Akses Penuh & Permanen)** tanpa perlu memasukkan serial lisensi.
+
+---
+
+## 🔐 4. Manajemen Lisensi Klien (HMAC Security)
+
+Aplikasi diproteksi dengan sistem kriptografi **HMAC-SHA256** yang mengunci lisensi ke Machine ID (Hardware UUID / Motherboard) perangkat klien.
 
 > [!CAUTION]
-> **PENTING:** Folder `license_manager/` bersifat **RAHASIA** milik Anda sendiri dan **JANGAN PERNAH** dibagikan/dikirim ke klien.
+> Folder `license_manager/` bersifat **RAHASIA** milik Anda sendiri dan **JANGAN PERNAH** dikirimkan kepada klien/publik.
 
-#### Langkah Pembuatan Lisensi:
-1. Minta klien mengirimkan **Kode Mesin Klien** dari komputer mereka (contoh: `BND-882A-91FC-102C`).
-2. Di folder proyek Anda, klik ganda file:
-   ```cmd
-   license_manager\BUAT_LISENSI.bat
-   ```
+### Alur Penerbitan Lisensi Klien:
+1. Klien membuka aplikasi pada komputernya, membuka menu **Pengaturan / Lisensi**, lalu menyalin **Kode Mesin** (contoh: `BND-A82F-9C10-33EE`).
+2. Di komputer Anda, buka generator lisensi:
+   - **Mode GUI/Batch:** Klik ganda `license_manager\BUAT_LISENSI.bat`
+   - **Mode CLI:**
+     ```bash
+     python license_manager/generate_cli.py
+     ```
 3. Masukkan data:
-   - **Kode Mesin Klien** (tempelkan kode yang dikirim klien)
-   - **Nama Sekolah / Klien** (contoh: `SMP Negeri 1 Surabaya`)
-   - **Masa Berlaku** (Pilih: `1 Tahun`, `2 Tahun`, atau `Permanen`)
-4. Kunci Lisensi otomatis ter-generate dan **tersalin ke Clipboard** Anda (contoh: `LIC-eyJjIjoi...29A1`).
-5. Kirim Kunci Lisensi tersebut ke Klien via WhatsApp/Email.
+   - **Machine ID**: Tempelkan kode mesin dari klien
+   - **Client Name**: Nama instansi/sekolah (contoh: `SMP Negeri 1 Surabaya`)
+   - **Validity**: Durasi (`1 Tahun`, `2 Tahun`, atau `Permanen`)
+4. Salin **Kunci Lisensi** yang dihasilkan (`LIC-eyJjIjoi...`), lalu kirimkan ke klien untuk diaktivasi pada dashboard mereka.
 
 ---
 
-### 4. Cara Membuat Paket Distribusi Siap Kirim ke Klien
+## 📦 5. Menerbitkan Paket Rilis Klien (Distribusi)
 
-Anda tidak perlu menyalin folder manual atau khawatir file rahasia ikut terkirim. Cukup gunakan skrip ekspor otomatis:
+Saat mendistribusikan aplikasi ke sekolah atau klien akhir, Anda tidak perlu membagikan seluruh source code mentah. Gunakan skrip otomatis berikut dari root proyek:
 
-1. Klik ganda file:
-   ```cmd
-   EKSPOR_PAKET_KLIEN.bat
-   ```
-2. Skrip otomatis bekerja:
-   - Membangun (*build*) antarmuka frontend produksi yang optimal.
-   - Membersihkan cache Python (`__pycache__`), log, dan database transaksi lama.
-   - **Menghapus folder `license_manager/` dan `.git`** secara aman agar sistem lisensi terlindungi.
-   - Mengompres seluruh paket menjadi file siap kirim: **`BendaharaAI_SiapPakai.zip`**.
-3. **Kirimkan file `BendaharaAI_SiapPakai.zip`** tersebut ke Klien Anda (atau unggah ke Google Drive).
+### 🌟 Pilihan 1: Paket Portable EXE (100% Bebas Instalasi)
+- **Skrip:** `BUAT_PAKET_EXE_KLIEN.bat`
+- **Hasil:** File `BendaharaAI_SiapPakai_Portable.zip`
+- **Keunggulan:** Klien **TIDAK PERLU** menginstal Python maupun Node.js. Cukup ekstrak ZIP dan klik `BendaharaAI.exe`, aplikasi langsung berjalan.
 
----
+### Pilihan 2: Paket Standar Script
+- **Skrip:** `EKSPOR_PAKET_KLIEN.bat`
+- **Hasil:** File `BendaharaAI_SiapPakai.zip`
+- **Karakteristik:** Membutuhkan Python 3.10+ pada komputer klien (disediakan `INSTALASI_PERTAMA_KALI.bat`).
 
-## 🏫 BAGIAN 2: Panduan untuk KLIEN / PENGGUNA AKHIR (Sekolah/Bendahara)
-
-Bagian ini adalah panduan yang dapat Anda bagikan langsung kepada **Klien/Pengguna Sekolah**.
-
-### 1. Persyaratan Perangkat Klien
-- Komputer / Laptop dengan **Windows 10 / 11** (atau Linux).
-- Telah terpasang:
-  - **Python 3.10 ke atas** ([Unduh Python](https://www.python.org/downloads/)) — *Wajib centang opsi "Add Python to PATH" saat instalasi*.
-- Browser modern (Google Chrome, Microsoft Edge, atau Mozilla Firefox).
-- *(Catatan: Klien **TIDAK PERLU** menginstal Node.js / NPM karena dashboard visual sudah dikompilasi siap saji).*
+> [!NOTE]
+> Kedua skrip ekspor di atas secara otomatis melakukan:
+> - Kompilasi build frontend produksi (`npm run build`).
+> - Pembersihan cache (`__pycache__`, file log, dan database transaksi lama).
+> - **Penghapusan folder `license_manager/` dan riwayat `.git`** demi menjaga keamanan lisensi.
 
 ---
 
-### 2. Instalasi Pertama Kali (Hanya 1x)
-1. Ekstrak file **`BendaharaAI_SiapPakai.zip`** ke folder komputer Anda (misal di `D:\BendaharaAI` atau `C:\BendaharaAI`).
-2. Masuk ke folder hasil ekstrak, lalu **klik ganda (double click)** file:
-   ```cmd
-   INSTALASI_PERTAMA_KALI.bat
-   ```
-3. Tunggu hingga proses instalasi komponen selesai 100% dan muncul pesan konfirmasi sukses.
+## 🌐 6. Deployment Server / Produksi (Opsional)
 
----
+Jika aplikasi akan di-deploy pada VPS atau server lokal (LAN) sekolah:
 
-### 3. Menjalankan Aplikasi Sehari-hari
-Setiap kali Anda ingin menggunakan aplikasi:
-1. **Klik ganda** file:
-   ```cmd
-   JALANKAN_APLIKASI.bat
-   ```
-2. Aplikasi akan otomatis mengaktifkan server di latar belakang dan **membuka browser ke alamat `http://localhost:5000`**.
-3. Jika selesai bekerja, Anda cukup menutup jendela launcher atau browser.
-
----
-
-### 4. Cara Aktivasi Lisensi Aplikasi (Hanya 1x di Awal)
-Aktivasi lisensi resmi ini **hanya perlu dilakukan 1 KALI SAJA** saat pertama kali aplikasi dipasang:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Klien as 🏫 Klien (Sekolah)
-    actor Pemilik as 👑 Pemilik (Developer)
-    Klien->>Klien: Buka Aplikasi (Pertama Kali) & Salin "Kode Mesin" (BND-XXXX)
-    Klien->>Pemilik: Kirim Kode Mesin via WhatsApp / Email
-    Pemilik->>Pemilik: Jalankan BUAT_LISENSI.bat & Masukkan Data
-    Pemilik->>Klien: Kirim "Kunci Lisensi" (LIC-XXXX)
-    Klien->>Klien: Tempel Kunci Lisensi di Aplikasi & Klik "Aktivasi"
-    Klien-->>Klien: 🎉 Sukses! Tersimpan di license.key (Tidak perlu aktivasi lagi)
-```
-
-1. Buka menu **Pengaturan / Lisensi** di Dashboard.
-2. Salin **Kode Mesin Komputer** Anda (contoh: `BND-882A-91FC-102C`).
-3. Kirim kode tersebut ke Pengembang/Penyedia Aplikasi.
-4. Anda akan menerima **Kunci Lisensi** (contoh: `LIC-xxxx.xxxx`).
-5. Tempelkan Kunci Lisensi pada kolom aktivasi, lalu klik **Aktivasi Sekarang**.
-6. Kunci tersimpan otomatis ke file sistem. **Setiap kali membuka aplikasi berikutnya, aplikasi langsung aktif otomatis tanpa meminta lisensi lagi.**
-
----
-
-### 5. Pencadangan Data & Pemulihan Darurat
-
-| Fitur | File Eksekusi | Keterangan |
-| :--- | :--- | :--- |
-| **💾 Backup Database** | `BACKUP_DATABASE.bat` | Mencadangkan seluruh transaksi BKU, referensi rekening, dan pengaturan ke folder `backup/backup_tanggal_jam`. Lakukan secara berkala! |
-| **🛡️ Pulihkan Aplikasi** | `PULIHKAN_APLIKASI_DARI_CRASH.bat` | Memperbaiki file sistem secara instan jika ada error/gangguan tanpa menghilangkan data transaksi kas Anda. |
-
----
-
-## 🌐 BAGIAN 3: Panduan Deployment Server (Opsional)
-
-Jika ingin menjalankan aplikasi ini di server terpusat/VPS agar bisa diakses oleh banyak pengguna melalui jaringan LAN atau Internet:
-
-### OPSI 1: Docker & Docker Compose (Rekomendasi)
-Paling praktis karena semua dependensi (Python, Node.js, SQLite, Gunicorn) sudah terisolasi otomatis.
-
+### Opsi 1: Docker & Docker Compose (Rekomendasi)
 ```bash
-# 1. Salin konfigurasi environment
-cp backend/.env.example backend/.env
+# 1. Pastikan file backend/.env telah dikonfigurasi
+copy backend\.env.example backend\.env
 
-# 2. Build dan jalankan container
+# 2. Build dan jalankan container di background
 docker compose up -d --build
 ```
-Aplikasi berjalan stabil pada port `5000`.
+*Aplikasi berjalan pada port `5000`.*
 
----
-
-### OPSI 2: Linux Server (Ubuntu/Debian)
-1. **Jalankan Skrip:**
+### Opsi 2: Linux Server (Ubuntu/Debian via Systemd)
+1. Berikan izin eksekusi skrip:
    ```bash
    chmod +x start_linux.sh
    ./start_linux.sh
    ```
-2. **Jadikan Layanan Otomatis (Systemd Service):**
-   Buat file `/etc/systemd/system/bendahara.service`:
+2. Buat service Systemd pada `/etc/systemd/system/bendahara.service`:
    ```ini
    [Unit]
    Description=Bendahara AI Production Service
    After=network.target
 
    [Service]
-   User=root
+   User=www-data
    WorkingDirectory=/var/www/app-bendahara-ai/backend
    ExecStart=/usr/local/bin/gunicorn --workers 3 --bind 0.0.0.0:5000 api:app
    Restart=always
@@ -249,7 +205,7 @@ Aplikasi berjalan stabil pada port `5000`.
    [Install]
    WantedBy=multi-user.target
    ```
-   Aktifkan service:
+3. Aktifkan service:
    ```bash
    sudo systemctl daemon-reload
    sudo systemctl enable --now bendahara.service
@@ -257,53 +213,48 @@ Aplikasi berjalan stabil pada port `5000`.
 
 ---
 
-### OPSI 3: Windows Server
-Cukup jalankan file `start_windows.bat` atau konfigurasikan `JALANKAN_APLIKASI.bat` di Task Scheduler Windows saat sistem startup.
+## 💾 7. Manajemen Database & Pencadangan
+
+Data keuangan disimpan menggunakan **SQLite** pada direktori backend:
+- `backend/bendahara.db`: Menyimpan entri BKU, saldo, pajak, dan usulan KIB.
+- `backend/laporan_referensi.db`: Menyimpan referensi kode rekening belanja dan konfigurasi SPJ.
+
+### Pencadangan Instan:
+- Jalankan skrip `BACKUP_DATABASE.bat` untuk mencadangkan database secara otomatis ke dalam folder `backup/backup_YYYYMMDD_HHMMSS/`.
+- Jika terjadi kerusakan file akibat pemadaman listrik/crash mendadak, jalankan `PULIHKAN_APLIKASI_DARI_CRASH.bat`.
 
 ---
 
-## 🤖 BAGIAN 4: Konfigurasi Bot Telegram (Opsional)
-
-Aplikasi memiliki asisten AI yang dapat menerima input transaksi dan kueri BKU langsung melalui Telegram.
-
-1. Buka Telegram dan buat bot baru melalui `@BotFather`.
-2. Dapatkan **Bot Token**.
-3. Buka file `backend/.env` dan isi token Anda:
-   ```env
-   TELEGRAM_BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRstuVWXyz
-   ADMIN_CHAT_ID=123456789
-   ```
-4. Saat `JALANKAN_APLIKASI.bat` atau Docker dijalankan, bot Telegram akan otomatis aktif melayani instruksi keuangan Anda.
-
----
-
-## 📂 BAGIAN 5: Struktur Direktori Proyek
+## 📂 8. Struktur Direktori Proyek
 
 ```text
 app-bendahara-ai/
-├── backend/                       # REST API Flask, SQLite & Bot Telegram
-│   ├── api.py                    # Entrypoint REST API Backend
-│   ├── app.py                    # Layanan Bot Telegram
-│   ├── database.py               # Schema Database SQLite & Transaksi BKU
-│   ├── license_service.py        # Verifikator Kriptografi Lisensi Klien
-│   ├── laporan/                  # Modul Export Excel/PDF, Rekening & KIB
-│   └── requirements.txt          # Dependensi Pustaka Python
-├── frontend/                      # Web Dashboard React + Vite + Tailwind/CSS
-│   ├── src/                      # Komponen, Halaman Kas, Pajak & Laporan
-│   └── package.json              # Dependensi Frontend
-├── license_manager/               # [KHUSUS DEVELOPER] Generator Lisensi HMAC
-│   ├── BUAT_LISENSI.bat          # Launcher GUI Generator Kunci Klien
-│   └── generate_cli.py           # Engine Pembuat Kunci Lisensi
-├── BACKUP_DATABASE.bat           # Skrip Pencadangan Data 1-Klik
-├── EKSPOR_PAKET_KLIEN.bat        # Skrip Pembuat Paket ZIP Distribusi Klien
-├── INSTALASI_PERTAMA_KALI.bat    # Skrip Setup Dependensi Awal Klien
-├── JALANKAN_APLIKASI.bat         # Launcher Utama Aplikasi
-├── PULIHKAN_APLIKASI_DARI_CRASH.bat # Skrip Perbaikan Cepat Sistem
-├── Dockerfile                    # Image Builder Multi-stage
-├── docker-compose.yml             # Orchestrator Container
-├── start_windows.bat             # Launcher Alternatif Windows
-├── start_linux.sh                # Launcher Alternatif Linux
-└── README.md                     # Dokumentasi Lengkap Proyek
+├── backend/                       # REST API Flask, ORM SQLite & Bot Telegram
+│   ├── api.py                    # Entrypoint REST API Backend & Endpoint Web
+│   ├── app.py                    # Service Bot Telegram
+│   ├── database.py               # Definisi Model SQLAlchemy & Migrasi Skema
+│   ├── license_service.py        # Validasi Kriptografi Lisensi & Machine ID
+│   ├── laporan/                  # Generator Laporan Excel, PDF & Form KIB
+│   ├── services/                 # Business Logic (DB Service, Pajak, BKU)
+│   ├── upload/                   # Parser Dokumen (PDF, Excel SPJ)
+│   ├── requirements.txt          # Daftar Dependensi Pustaka Python
+│   └── .env.example              # Template Variabel Lingkungan
+├── frontend/                      # Web Dashboard Modern (React + Vite)
+│   ├── src/                      # Komponen UI, Manajemen Kas & Dashboard
+│   ├── package.json              # Dependensi NPM & Build Scripts
+│   └── dist/                     # Direktori Hasil Kompilasi Produksi
+├── license_manager/               # [KHUSUS OWNER] Generator Kunci Lisensi HMAC
+│   ├── BUAT_LISENSI.bat          # Launcher GUI Pembuat Lisensi
+│   └── generate_cli.py           # Core Script Generator Lisensi
+├── BUAT_PAKET_EXE_KLIEN.bat       # Builder Paket Portable Standalone (.exe)
+├── EKSPOR_PAKET_KLIEN.bat         # Builder Paket Distribusi Standar (.zip)
+├── BACKUP_DATABASE.bat           # Skrip Backup Otomatis Database
+├── JALANKAN_APLIKASI.bat         # Launcher Utama Aplikasi (Produksi Lokal)
+├── PULIHKAN_APLIKASI_DARI_CRASH.bat # Skrip Pemulihan Cepat dari Crash
+├── Dockerfile                    # Multi-stage Container Builder
+├── docker-compose.yml             # Orchestration Deployment Docker
+├── launcher.py                   # Server Gateway & Auto-open Browser
+└── README.md                     # Dokumentasi Resmi Developer
 ```
 
 ---
