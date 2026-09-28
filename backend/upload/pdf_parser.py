@@ -296,11 +296,11 @@ def parse_bku_via_ocr(file_path: str) -> list:
                 # Kumpulkan item teks beserta koordinat pusat (cx, cy)
                 items = []
                 for box, text, score in ocr_res:
-                    t_str = text.strip()
+                    t_str = str(text).strip()
                     if not t_str:
                         continue
-                    cx = (box[0][0] + box[1][0]) / 2
-                    cy = (box[0][1] + box[2][1]) / 2
+                    cx = (float(box[0][0]) + float(box[1][0])) / 2
+                    cy = (float(box[0][1]) + float(box[2][1])) / 2
                     items.append({"x": cx, "y": cy, "text": t_str})
 
                 items.sort(key=lambda it: it["y"])

@@ -1,7 +1,8 @@
 import os
+from typing import Optional
 from datetime import datetime
-from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, Text
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy import create_engine, Integer, String, Float, DateTime, Text
+from sqlalchemy.orm import declarative_base, sessionmaker, Mapped, mapped_column
 
 # Path database SQLite (Mendukung kustomisasi path / URL database melalui environment variable)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -47,18 +48,18 @@ class Transaksi(Base):
     """
     __tablename__ = "transaksi"
 
-    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    tanggal = Column(String(50), nullable=True, index=True)
-    tahun = Column(String(10), nullable=True, index=True)  # Tahun Anggaran (misal: "2024", "2025", "2026")
-    kode_kegiatan = Column(String(100), nullable=True)
-    kode_rekening = Column(String(100), nullable=True)
-    no_bukti = Column(String(100), nullable=True)
-    uraian = Column(Text, nullable=True)
-    penerimaan = Column(Float, default=0.0)
-    pengeluaran = Column(Float, default=0.0)
-    saldo = Column(Float, default=0.0)
-    sumber_file = Column(String(255), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
+    tanggal: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
+    tahun: Mapped[Optional[str]] = mapped_column(String(10), nullable=True, index=True)  # Tahun Anggaran (misal: "2024", "2025", "2026")
+    kode_kegiatan: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    kode_rekening: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    no_bukti: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    uraian: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    penerimaan: Mapped[Optional[float]] = mapped_column(Float, default=0.0)
+    pengeluaran: Mapped[Optional[float]] = mapped_column(Float, default=0.0)
+    saldo: Mapped[Optional[float]] = mapped_column(Float, default=0.0)
+    sumber_file: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.utcnow)
 
     def to_dict(self):
         thn = self.tahun or extract_tahun(self.tanggal)

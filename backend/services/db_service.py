@@ -107,7 +107,8 @@ def save_transactions(transactions_data: list, source_filename: str = "") -> dic
 
             if existing:
                 # Perbaiki data jika sudah ada
-                existing.kode_kegiatan = kode_kegiatan or existing.kode_kegiatan
+                if kode_kegiatan:
+                    existing.kode_kegiatan = kode_kegiatan
                 existing.penerimaan = penerimaan
                 existing.saldo = saldo
                 if source_filename:
@@ -215,7 +216,7 @@ def get_all_transactions(tahun=None) -> list:
         session.close()
 
 
-def export_to_frontend_data(output_path: str = None) -> str:
+def export_to_frontend_data(output_path: str | None = None) -> str:
     """
     Mengekspor seluruh data transaksi dan ringkasan ke file JavaScript 'data.js'
     untuk digunakan langsung oleh frontend HTML tanpa kendala CORS/server.
