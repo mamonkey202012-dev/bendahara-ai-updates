@@ -252,7 +252,9 @@ app-bendahara-ai/
 ├── JALANKAN_APLIKASI.bat         # Launcher Utama Aplikasi (Produksi Lokal)
 ├── PULIHKAN_APLIKASI_DARI_CRASH.bat # Skrip Pemulihan Cepat dari Crash
 ├── Dockerfile                    # Multi-stage Container Builder
+├── .dockerignore                 # Aturan Pengecualian Build Kontainer
 ├── docker-compose.yml             # Orchestration Deployment Docker
+├── docker-entrypoint.sh          # Skrip Inisialisasi Kontainer & Autostart Bot
 ├── launcher.py                   # Server Gateway & Auto-open Browser
 └── README.md                     # Dokumentasi Resmi Developer
 ```

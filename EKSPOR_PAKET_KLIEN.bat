@@ -23,7 +23,9 @@ REM 2. Salin File Utama
 echo [1/5] Menyalin file root & launcher...
 copy "app.py" "%OUTPUT_DIR%\" >nul
 copy "Dockerfile" "%OUTPUT_DIR%\" >nul
+copy ".dockerignore" "%OUTPUT_DIR%\" >nul
 copy "docker-compose.yml" "%OUTPUT_DIR%\" >nul
+copy "docker-entrypoint.sh" "%OUTPUT_DIR%\" >nul
 copy "README.md" "%OUTPUT_DIR%\" >nul
 copy "start_windows.bat" "%OUTPUT_DIR%\" >nul
 copy "start_linux.sh" "%OUTPUT_DIR%\" >nul

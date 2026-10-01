@@ -10,8 +10,13 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      - ./backend/bendahara.db:/app/backend/bendahara.db
-      - ./backend/laporan/laporan_referensi.db:/app/backend/laporan/laporan_referensi.db
+      # Penyimpanan persisten database SQLite (mencegah bug direktori palsu)
+      - ./data:/app/data
+      # Penyimpanan file unduhan dan laporan PDF/Excel
       - ./backend/downloads:/app/backend/downloads
+    environment:
+      - BENDAHARA_DB_PATH=/app/data/bendahara.db
+      - LAPORAN_DB_PATH=/app/data/laporan_referensi.db
     env_file:
-      - ./backend/.env
+      - path: ./backend/.env
+        required: false

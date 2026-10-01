@@ -1,0 +1,53 @@
+# ==============================================================================
+# Docker Ignore Rules - Bendahara AI Pro
+# ==============================================================================
+
+# Version Control & IDE
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+
+# Keamanan Lisensi & Konfigurasi Rahasia
+license_manager/
+backend/license.key
+backend/.env
+*.env.backup
+*.env.production
+
+# Dependensi & Artefak Build Frontend
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python Runtime & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.pytest_cache/
+venv/
+.venv/
+ENV/
+
+# Database SQLite & File Sementara
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+backend/laporan/*.db
+backend/laporan/*.db-wal
+backend/laporan/*.db-shm
+data/
+backup/
+backend/downloads/*
+!backend/downloads/.gitkeep
+
+# Paket Rilis Distribusi & Build PyInstaller
+build/
+dist/
+DIST_PAKET_*/
+BendaharaAI_SiapPakai*.zip
+*.exe

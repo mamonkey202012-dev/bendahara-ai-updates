@@ -17,6 +17,8 @@ mkdir "%BACKUP_DIR%"
 echo Sedang mencadangkan database dan file konfigurasi...
 if exist "backend\bendahara.db" copy "backend\bendahara.db" "%BACKUP_DIR%\" >nul
 if exist "backend\laporan\laporan_referensi.db" copy "backend\laporan\laporan_referensi.db" "%BACKUP_DIR%\" >nul
+if exist "data\bendahara.db" copy "data\bendahara.db" "%BACKUP_DIR%\" >nul
+if exist "data\laporan_referensi.db" copy "data\laporan_referensi.db" "%BACKUP_DIR%\" >nul
 if exist "backend\.env" copy "backend\.env" "%BACKUP_DIR%\" >nul
 
 echo.
