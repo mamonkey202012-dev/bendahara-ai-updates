@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal } from 'lucide-react';
+import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key } from 'lucide-react';
 
-export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate }) {
+export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [versionInfo, setVersionInfo] = useState(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -242,6 +242,29 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
             >
               <RefreshCw size={13} />
               <span>Muat Ulang</span>
+            </button>
+
+            {/* Lisensi / Client Manager Button */}
+            <button
+              type="button"
+              onClick={onOpenLicense}
+              className="btn btn-secondary"
+              title="Status Lisensi, Pembuat Kunci Klien & Unduh Paket"
+              style={{
+                padding: '6px 12px',
+                fontSize: '12px',
+                borderRadius: '8px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(99, 102, 241, 0.12)',
+                color: '#a5b4fc',
+                border: '1px solid rgba(99, 102, 241, 0.3)',
+                fontWeight: 600
+              }}
+            >
+              <Key size={13} color="#818cf8" />
+              <span>Lisensi</span>
             </button>
 
             {/* Cetak Button */}

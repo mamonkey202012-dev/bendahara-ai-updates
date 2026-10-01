@@ -7,7 +7,7 @@ import json
 import base64
 import platform
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -269,3 +269,61 @@ def activate_system(license_key: str) -> dict:
             "success": False,
             "message": "Gagal menyimpan file lisensi ke sistem."
         }
+
+
+def generate_client_license(machine_id: str, client_name: str, days_valid: int = 365) -> dict:
+    """
+    Membuat Kunci Lisensi Kriptografis resmi untuk klien/sekolah.
+    Dibatasi ketat hanya dapat dieksekusi di komputer Pemilik / Developer.
+    """
+    if not is_developer_environment():
+        return {
+            "success": False,
+            "message": "Akses Ditolak: Pembuatan lisensi hanya diizinkan untuk Pemilik / Developer."
+        }
+
+    clean_machine = (machine_id or "").strip().upper()
+    clean_name = (client_name or "").strip()
+
+    if not clean_machine:
+        return {"success": False, "message": "Kode / ID Mesin Klien tidak boleh kosong."}
+    if not clean_name:
+        return {"success": False, "message": "Nama Klien / Instansi Sekolah tidak boleh kosong."}
+
+    secret = get_master_secret()
+
+    if days_valid > 0:
+        exp_dt = datetime.now() + timedelta(days=days_valid)
+        expiry_date = exp_dt.strftime("%Y-%m-%d")
+        durasi_label = f"{days_valid} Hari (s.d {expiry_date})"
+    else:
+        expiry_date = "PERMANENT"
+        durasi_label = "Seumur Hidup (Permanen / Lifetime)"
+
+    payload = {
+        "m": clean_machine,
+        "c": clean_name,
+        "e": expiry_date,
+        "v": "2.0"
+    }
+
+    payload_json = json.dumps(payload, separators=(',', ':'), sort_keys=True)
+    payload_b64 = base64.urlsafe_b64encode(payload_json.encode()).decode().rstrip("=")
+
+    # Tandatangani menggunakan HMAC-SHA256
+    signature = hmac.new(secret.encode(), payload_b64.encode(), hashlib.sha256).hexdigest()[:16].upper()
+
+    license_key = f"LIC-{payload_b64}.{signature}"
+
+    return {
+        "success": True,
+        "license_key": license_key,
+        "client_name": clean_name,
+        "machine_id": clean_machine,
+        "expires_at": expiry_date,
+        "durasi_label": durasi_label,
+        "days_valid": days_valid,
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "message": f"Kunci Lisensi berhasil diterbitkan untuk {clean_name}!"
+    }
+

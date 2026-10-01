@@ -1,7 +1,7 @@
 import os
 import sys
 import logging
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, send_file
 from flask_cors import CORS
 
 # Tambahkan path backend ke sys.path
@@ -10,7 +10,8 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from database import init_db
 from upload import upload_bp
 from laporan import laporan_bp, init_laporan_db
-from license_service import check_license_status, activate_system
+from license_service import check_license_status, activate_system, generate_client_license, is_developer_environment
+from export_service import create_clean_client_zip, OUTPUT_ZIP_PATH
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
@@ -119,6 +120,68 @@ def license_activate_route():
         return jsonify({"success": False, "message": "Kunci lisensi tidak boleh kosong."}), 400
     res = activate_system(key)
     return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.route("/api/license/generate", methods=["POST"])
+def license_generate_route():
+    """Membuat Kunci Lisensi baru (Hanya untuk Pemilik / Developer)."""
+    if not is_developer_environment():
+        return jsonify({"success": False, "message": "Akses Ditolak: Fitur ini hanya untuk Pemilik Aplikasi."}), 403
+
+    data = request.get_json() or {}
+    machine_id = data.get("machine_id", "").strip()
+    client_name = data.get("client_name", "").strip()
+    try:
+        days_valid = int(data.get("days_valid", 365))
+    except (ValueError, TypeError):
+        days_valid = 365
+
+    res = generate_client_license(machine_id, client_name, days_valid)
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.route("/api/export/build-client-package", methods=["POST"])
+def export_build_client_package_route():
+    """Membuat arsip ZIP paket klien bersih (Bebas license_manager & .git)."""
+    if not is_developer_environment():
+        return jsonify({"success": False, "message": "Akses Ditolak: Fitur ini hanya untuk Pemilik Aplikasi."}), 403
+
+    try:
+        res = create_clean_client_zip()
+        return jsonify(res), 200
+    except Exception as e:
+        logger.error(f"Gagal membuat paket klien: {e}")
+        return jsonify({"success": False, "message": f"Gagal membuat paket klien: {str(e)}"}), 500
+
+
+@app.route("/api/export/download-client-package", methods=["GET"])
+def export_download_client_package_route():
+    """Mengunduh file arsip paket klien."""
+    if not is_developer_environment():
+        return jsonify({"success": False, "message": "Akses Ditolak"}), 403
+
+    pkg_type = request.args.get("type", "standard")
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    if pkg_type == "portable":
+        zip_path = os.path.join(root_dir, "BendaharaAI_SiapPakai_Portable.zip")
+    else:
+        zip_path = OUTPUT_ZIP_PATH
+
+    if not os.path.exists(zip_path):
+        if pkg_type == "standard":
+            try:
+                create_clean_client_zip()
+            except Exception as e:
+                return jsonify({"success": False, "message": f"Gagal membuat arsip: {e}"}), 500
+        else:
+            return jsonify({
+                "success": False,
+                "message": "Paket Portable belum dibuat. Silakan klik ganda 'BUAT_PAKET_EXE_KLIEN.bat' terlebih dahulu."
+            }), 404
+
+    return send_file(zip_path, as_attachment=True, download_name=os.path.basename(zip_path))
+
 
 
 if __name__ == "__main__":

@@ -131,6 +131,7 @@ export default function App() {
         toggleTheme={toggleTheme}
         activePage={activePage}
         onNavigate={handleNavigate}
+        onOpenLicense={() => setShowLicenseModal(true)}
       />
 
       {/* License Modal Gate */}
