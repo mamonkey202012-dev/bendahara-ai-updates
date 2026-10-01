@@ -230,12 +230,11 @@ def main():
     # Inisialisasi database SQLite (bendahara.db)
     init_db()
 
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    if not token or token == "YOUR_TELEGRAM_BOT_TOKEN_HERE":
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token or token.lower() in ("your_telegram_bot_token_here", "none", ""):
         print("\n" + "=" * 60)
-        print("PERINGATAN: TELEGRAM_BOT_TOKEN belum diatur!")
-        print("Silakan atur token bot Anda di file '.env':")
-        print("TELEGRAM_BOT_TOKEN=token_bot_anda_dari_BotFather")
+        print("INFO: TELEGRAM_BOT_TOKEN belum diatur atau masih default.")
+        print("Bot Telegram dilewati. Server Web API tetap berjalan normal.")
         print("=" * 60 + "\n")
         return
 

@@ -16,6 +16,8 @@ from backend.services.db_service import (
     get_recent_transactions,
     get_all_transactions,
     export_to_frontend_data,
+    clear_all_transactions,
+    delete_transactions_by_file,
 )
 
 __all__ = [
@@ -25,4 +27,6 @@ __all__ = [
     "get_recent_transactions",
     "get_all_transactions",
     "export_to_frontend_data",
+    "clear_all_transactions",
+    "delete_transactions_by_file",
 ]

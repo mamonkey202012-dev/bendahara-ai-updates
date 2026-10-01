@@ -4,8 +4,10 @@ import logging
 from flask import Flask, jsonify, request, send_from_directory, send_file
 from flask_cors import CORS
 
-# Tambahkan path backend ke sys.path
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# Pastikan direktori backend berada di urutan teratas sys.path
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
 
 from database import init_db
 from upload import upload_bp
