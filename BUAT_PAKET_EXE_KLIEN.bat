@@ -28,13 +28,26 @@ cd ..
 REM 3. Kompilasi Python ke Standalone Executable
 echo.
 echo [2/4] Mengompilasi aplikasi ke Standalone Executable (PyInstaller)...
-pyinstaller --noconfirm --onedir --console --name "BendaharaAI" ^
+python -m PyInstaller --noconfirm --onedir --console --name "BendaharaAI" ^
     --add-data "frontend\dist;frontend\dist" ^
-    --add-data "backend\laporan;backend\laporan" ^
+    --hidden-import "backend" ^
+    --hidden-import "backend.api" ^
+    --hidden-import "backend.app" ^
+    --hidden-import "backend.database" ^
+    --hidden-import "backend.license_service" ^
+    --hidden-import "backend.services.db_service" ^
+    --hidden-import "backend.upload.upload_router" ^
+    --hidden-import "backend.upload.upload_service" ^
+    --hidden-import "backend.laporan.database" ^
+    --hidden-import "backend.laporan.laporan_router" ^
+    --hidden-import "backend.laporan.laporan_service" ^
+    --hidden-import "backend.laporan.seed_data" ^
     --hidden-import "openpyxl" ^
     --hidden-import "reportlab" ^
     --hidden-import "pandas" ^
     --hidden-import "sqlalchemy" ^
+    --hidden-import "pdfplumber" ^
+    --hidden-import "pypdfium2" ^
     --hidden-import "flask" ^
     --hidden-import "flask_cors" ^
     --hidden-import "telegram" ^
@@ -53,10 +66,12 @@ echo.
 echo [3/4] Menyiapkan paket distribusi klien...
 robocopy "%BUNDLE_DIR%" "%OUTPUT_DIR%\BendaharaAI" /e >nul
 
-REM Salin file pembantu
+REM Salin file pembantu (Bebas file rahasia & bebas source code mentah)
 if exist "backend\.env.example" copy "backend\.env.example" "%OUTPUT_DIR%\BendaharaAI\.env" >nul
+copy "PETUNJUK_INSTALASI_DAN_AKTIVASI.txt" "%OUTPUT_DIR%\" >nul
+copy "PETUNJUK_INSTALASI_DAN_AKTIVASI.txt" "%OUTPUT_DIR%\BendaharaAI\" >nul
+copy "BACKUP_DATABASE.bat" "%OUTPUT_DIR%\" >nul
 copy "BACKUP_DATABASE.bat" "%OUTPUT_DIR%\BendaharaAI\" >nul
-copy "README.md" "%OUTPUT_DIR%\BendaharaAI\" >nul
 
 REM Buat shortcut/launcher ramah pengguna di root paket
 (
@@ -65,6 +80,9 @@ echo title Membuka Bendahara AI
 echo cd /d "%%~dp0BendaharaAI"
 echo start "" "BendaharaAI.exe"
 ) > "%OUTPUT_DIR%\KLIK_UNTUK_MEMBUKA_APLIKASI.bat"
+
+REM Hapus seluruh sisa file source code mentah (.py) agar kode 100% aman terlindungi
+del /s /q "%OUTPUT_DIR%\*.py" >nul 2>&1
 
 REM 5. Kompresi ZIP untuk Dikirim ke Klien
 echo.

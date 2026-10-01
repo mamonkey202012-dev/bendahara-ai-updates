@@ -14,7 +14,9 @@ import {
   Share2, 
   RefreshCw,
   Clock,
-  Layers
+  Layers,
+  AlertTriangle,
+  FileCode
 } from 'lucide-react';
 
 export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
@@ -40,8 +42,11 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
 
   // State untuk Export Paket Klien
   const [exportLoading, setExportLoading] = useState(false);
+  const [exportLoadingType, setExportLoadingType] = useState('portable');
   const [exportResult, setExportResult] = useState(null);
   const [exportError, setExportError] = useState('');
+  const [packageStatus, setPackageStatus] = useState(null);
+  const [showAdvancedScript, setShowAdvancedScript] = useState(false);
 
   const fetchLicenseStatus = async () => {
     try {
@@ -55,9 +60,27 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
     }
   };
 
+  const fetchPackageStatus = async () => {
+    try {
+      const res = await fetch('/api/export/status');
+      if (res.ok) {
+        const data = await res.json();
+        setPackageStatus(data.packages);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat status paket:', err);
+    }
+  };
+
   useEffect(() => {
     fetchLicenseStatus();
   }, [isOpen]);
+
+  useEffect(() => {
+    if (activeTab === 'export') {
+      fetchPackageStatus();
+    }
+  }, [activeTab]);
 
   const handleCopyMachineId = () => {
     if (licenseStatus?.machine_id) {
@@ -156,21 +179,23 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
   };
 
   // Unduh Paket Klien
-  const handleBuildAndDownloadPackage = async () => {
+  const handleBuildAndDownloadPackage = async (pkgType = 'portable') => {
     setExportLoading(true);
+    setExportLoadingType(pkgType);
     setExportError('');
     setExportResult(null);
 
     try {
-      const res = await fetch('/api/export/build-client-package', { method: 'POST' });
+      const res = await fetch(`/api/export/build-client-package?type=${pkgType}`, { method: 'POST' });
       const data = await res.json();
 
       if (res.ok && data.success) {
         setExportResult(data);
+        fetchPackageStatus();
         // Otomatis picu download
         const downloadLink = document.createElement('a');
         downloadLink.href = data.download_url;
-        downloadLink.download = data.file_name || 'BendaharaAI_SiapPakai.zip';
+        downloadLink.download = data.file_name || (pkgType === 'portable' ? 'BendaharaAI_SiapPakai_Portable.zip' : 'BendaharaAI_SiapPakai.zip');
         document.body.appendChild(downloadLink);
         downloadLink.click();
         document.body.removeChild(downloadLink);
@@ -754,27 +779,82 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
         {isDev && activeTab === 'export' && (
           <div>
             <div style={{
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%)',
+              border: '1px solid rgba(16, 185, 129, 0.25)',
               borderRadius: '16px',
-              padding: '18px 20px',
+              padding: '16px 18px',
               marginBottom: '16px'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                <Package size={18} color="#818cf8" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                <ShieldCheck size={20} color="#10b981" />
                 <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
-                  Paket Bersih Siap Kirim (Distribusi Klien)
+                  Distribusi Klien: Lindungi Source Code & Hak Cipta
                 </h4>
               </div>
               <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>
-                Skrip ini akan secara otomatis mengemas seluruh aplikasi menjadi arsip <strong>.ZIP</strong> mandiri. Folder rahasia <code>license_manager/</code>, riwayat <code>.git</code>, database transaksi lama, dan file lisensi <strong>secara ketat dibuang</strong> agar aman saat dikirim ke sekolah pembeli.
+                Aplikasi untuk klien dikemas secara khusus agar <strong>KODE SUMBER (.py & .jsx) TIDAK DAPAT DILIHAT ATAU DI-COPY-PASTE</strong>. Klien hanya menerima file aplikasi siap pakai dan wajib mengaktifkan lisensi saat pertama kali dibuka.
               </p>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {/* KARTU UTAMA: PAKET STANDALONE EXE PORTABLE */}
+            <div style={{
+              background: 'rgba(15, 23, 42, 0.9)',
+              border: '1.5px solid rgba(16, 185, 129, 0.45)',
+              borderRadius: '16px',
+              padding: '18px 20px',
+              marginBottom: '14px',
+              boxShadow: '0 8px 24px rgba(16, 185, 129, 0.12)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Package size={18} color="#34d399" />
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: '#f1f5f9' }}>
+                    Paket Standalone Portable (.EXE)
+                  </span>
+                </div>
+                <span style={{
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                  background: 'rgba(16, 185, 129, 0.2)',
+                  color: '#34d399',
+                  border: '1px solid rgba(16, 185, 129, 0.4)'
+                }}>
+                  🛡️ Sangat Direkomendasikan
+                </span>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: '8px',
+                marginBottom: '16px',
+                fontSize: '11px',
+                color: '#cbd5e1'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#10b981" />
+                  <span><strong>Zero Source Code:</strong> Binary EXE (Bebas .py/.jsx)</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#10b981" />
+                  <span><strong>Tanpa Install:</strong> Klien tidak perlu Python/Node</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#10b981" />
+                  <span><strong>Kunci Otomatis:</strong> Minta lisensi saat dibuka</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#10b981" />
+                  <span><strong>Petunjuk Klien:</strong> Disertakan teks panduan</span>
+                </div>
+              </div>
+
               <button
                 type="button"
-                onClick={handleBuildAndDownloadPackage}
+                onClick={() => handleBuildAndDownloadPackage('portable')}
                 disabled={exportLoading}
                 style={{
                   width: '100%',
@@ -782,7 +862,7 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
                   borderRadius: '12px',
                   background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                   color: '#ffffff',
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: '13.5px',
                   border: 'none',
                   cursor: exportLoading ? 'not-allowed' : 'pointer',
@@ -790,67 +870,137 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+                  boxShadow: '0 4px 16px rgba(16, 185, 129, 0.4)',
                   transition: 'all 0.15s ease'
                 }}
               >
-                {exportLoading ? <RefreshCw size={16} className="spin" /> : <Download size={16} />}
-                <span>{exportLoading ? 'Sedang Mengemas Paket Bersih...' : 'Buat & Unduh Paket Klien (.ZIP)'}</span>
+                {exportLoading && exportLoadingType === 'portable' ? (
+                  <RefreshCw size={16} className="spin" />
+                ) : (
+                  <Download size={16} />
+                )}
+                <span>
+                  {exportLoading && exportLoadingType === 'portable'
+                    ? 'Sedang Menyiapkan Paket Standalone...'
+                    : `Unduh Paket Portable Klien (.ZIP ${packageStatus?.portable?.size_mb ? packageStatus.portable.size_mb + ' MB' : ''})`}
+                </span>
               </button>
-
-              {exportResult && (
-                <div style={{
-                  background: 'rgba(16, 185, 129, 0.1)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  fontSize: '12px',
-                  color: '#34d399',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}>
-                  <Check size={16} />
-                  <span>
-                    <strong>Berhasil Diunduh:</strong> {exportResult.file_name} ({exportResult.size_mb} MB). File ZIP ini siap Anda bagikan kepada Klien/Sekolah!
-                  </span>
-                </div>
-              )}
-
-              {exportError && (
-                <div style={{
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  fontSize: '12px',
-                  color: '#f87171',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}>
-                  <ShieldAlert size={16} />
-                  <span>{exportError}</span>
-                </div>
-              )}
             </div>
 
+            {/* FEEDBACK STATUS DOWNLOAD */}
+            {exportResult && (
+              <div style={{
+                background: 'rgba(16, 185, 129, 0.12)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                borderRadius: '10px',
+                padding: '12px 14px',
+                fontSize: '12px',
+                color: '#34d399',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                marginBottom: '14px'
+              }}>
+                <Check size={16} />
+                <span>
+                  <strong>Paket Berhasil Diunduh:</strong> {exportResult.file_name} ({exportResult.size_mb} MB). File ZIP ini aman dan siap Anda kirim ke Klien/Sekolah!
+                </span>
+              </div>
+            )}
+
+            {exportError && (
+              <div style={{
+                background: 'rgba(239, 68, 68, 0.12)',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                borderRadius: '10px',
+                padding: '12px 14px',
+                fontSize: '12px',
+                color: '#f87171',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                marginBottom: '14px'
+              }}>
+                <ShieldAlert size={16} />
+                <span>{exportError}</span>
+              </div>
+            )}
+
+            {/* PANDUAN PENGGUNAAN KLIEN */}
             <div style={{
-              marginTop: '16px',
-              padding: '14px',
-              borderRadius: '10px',
+              padding: '14px 16px',
+              borderRadius: '12px',
               background: '#090d16',
               border: '1px solid rgba(255, 255, 255, 0.08)',
               fontSize: '11.5px',
               color: '#94a3b8',
-              lineHeight: '1.5'
+              lineHeight: '1.6'
             }}>
-              <strong style={{ color: '#cbd5e1' }}>📦 Cara Pakai Paket Klien:</strong>
-              <ol style={{ margin: '6px 0 0', paddingLeft: '18px' }}>
-                <li>Kirimkan file <code>BendaharaAI_SiapPakai.zip</code> ke sekolah/klien.</li>
-                <li>Klien cukup ekstrak ZIP dan klik <code>INSTALASI_PERTAMA_KALI.bat</code> lalu <code>JALANKAN_APLIKASI.bat</code>.</li>
-                <li>Saat klien membuka aplikasi, layar akan terkunci dan meminta Kunci Lisensi yang Anda buat di Tab Generator!</li>
+              <strong style={{ color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={14} color="#60a5fa" /> Alur Kerja Pengiriman ke Klien:
+              </strong>
+              <ol style={{ margin: '8px 0 0', paddingLeft: '18px' }}>
+                <li>Kirimkan file <code>BendaharaAI_SiapPakai_Portable.zip</code> ke pihak Klien/Sekolah.</li>
+                <li>Klien mengekstrak file ZIP dan mengklik <code>KLIK_UNTUK_MEMBUKA_APLIKASI.bat</code>.</li>
+                <li>Layar komputer klien akan otomatis terkunci dan memunculkan <strong>KODE MESIN</strong> mereka.</li>
+                <li>Klien mengirimkan Kode Mesin tersebut kepada Anda melalui WhatsApp.</li>
+                <li>Anda buka tab <strong>"Generator Lisensi"</strong> di atas, masukkan Kode Mesin & nama instansi, lalu kirimkan Kunci Lisensi yang dihasilkan ke klien.</li>
+                <li>Klien menempelkan kunci tersebut dan aplikasi langsung terbuka penuh!</li>
               </ol>
+            </div>
+
+            {/* OPSI TINGKAT LANJUT (SCRIPT SOURCE CODE INTERNAL) */}
+            <div style={{ marginTop: '14px', textAlign: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedScript(!showAdvancedScript)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#64748b',
+                  fontSize: '11px',
+                  cursor: 'pointer',
+                  textDecoration: 'underline'
+                }}
+              >
+                {showAdvancedScript ? 'Sembunyikan Opsi Script Internal' : 'Tampilkan Paket Script (Khusus Internal Pengembang)'}
+              </button>
+
+              {showAdvancedScript && (
+                <div style={{
+                  marginTop: '10px',
+                  background: 'rgba(239, 68, 68, 0.05)',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  borderRadius: '12px',
+                  padding: '14px',
+                  textAlign: 'left'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#f87171', fontWeight: 700, fontSize: '12px', marginBottom: '6px' }}>
+                    <AlertTriangle size={15} />
+                    <span>PERINGATAN: Khusus Internal Server Anda</span>
+                  </div>
+                  <p style={{ margin: '0 0 10px', fontSize: '11px', color: '#94a3b8', lineHeight: '1.4' }}>
+                    Paket ini menyertakan source code Python & React terbuka. <strong>JANGAN</strong> berikan paket ini ke klien karena source code dapat di-copy-paste atau dibajak.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleBuildAndDownloadPackage('standard')}
+                    disabled={exportLoading}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      border: '1px solid rgba(255, 255, 255, 0.15)',
+                      color: '#cbd5e1',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      cursor: exportLoading ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    {exportLoading && exportLoadingType === 'standard' ? 'Mengemas...' : 'Unduh Paket Script Source Code (Internal)'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

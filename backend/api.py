@@ -13,13 +13,36 @@ from database import init_db
 from upload import upload_bp
 from laporan import laporan_bp, init_laporan_db
 from license_service import check_license_status, activate_system, generate_client_license, is_developer_environment
-from export_service import create_clean_client_zip, OUTPUT_ZIP_PATH
+from export_service import (
+    create_clean_client_zip,
+    create_clean_portable_zip,
+    get_export_status,
+    OUTPUT_ZIP_PATH,
+    PORTABLE_ZIP_PATH
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
 
-# Path ke bundle frontend hasil build (HTML/CSS/JS statis)
-FRONTEND_DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "dist")
+# Path ke bundle frontend hasil build (Mendukung mode Script, Docker, dan PyInstaller Standalone)
+def get_frontend_dist_path() -> str:
+    if hasattr(sys, "_MEIPASS"):
+        meipass_dist = os.path.join(getattr(sys, "_MEIPASS"), "frontend", "dist")
+        if os.path.exists(os.path.join(meipass_dist, "index.html")):
+            return meipass_dist
+
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(sys.executable)
+        for cand in [
+            os.path.join(exe_dir, "frontend", "dist"),
+            os.path.join(exe_dir, "_internal", "frontend", "dist")
+        ]:
+            if os.path.exists(os.path.join(cand, "index.html")):
+                return cand
+
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "dist")
+
+FRONTEND_DIST = get_frontend_dist_path()
 
 if os.path.exists(FRONTEND_DIST) and os.path.exists(os.path.join(FRONTEND_DIST, "index.html")):
     app = Flask(__name__, static_folder=FRONTEND_DIST, static_url_path="")
@@ -142,17 +165,31 @@ def license_generate_route():
     return jsonify(res), (200 if res.get("success") else 400)
 
 
+@app.route("/api/export/status", methods=["GET"])
+def export_status_route():
+    """Mengembalikan status kesiapan paket klien."""
+    if not is_developer_environment():
+        return jsonify({"success": False, "message": "Akses Ditolak: Fitur ini hanya untuk Pemilik Aplikasi."}), 403
+    return jsonify(get_export_status()), 200
+
+
 @app.route("/api/export/build-client-package", methods=["POST"])
 def export_build_client_package_route():
-    """Membuat arsip ZIP paket klien bersih (Bebas license_manager & .git)."""
+    """Membuat arsip ZIP paket klien bersih (Bebas license_manager, source code & .git)."""
     if not is_developer_environment():
         return jsonify({"success": False, "message": "Akses Ditolak: Fitur ini hanya untuk Pemilik Aplikasi."}), 403
 
+    data = request.get_json(silent=True) or {}
+    pkg_type = request.args.get("type") or data.get("type", "portable")
+
     try:
-        res = create_clean_client_zip()
+        if pkg_type == "standard":
+            res = create_clean_client_zip()
+        else:
+            res = create_clean_portable_zip()
         return jsonify(res), 200
     except Exception as e:
-        logger.error(f"Gagal membuat paket klien: {e}")
+        logger.error(f"Gagal membuat paket klien ({pkg_type}): {e}")
         return jsonify({"success": False, "message": f"Gagal membuat paket klien: {str(e)}"}), 500
 
 
@@ -162,7 +199,7 @@ def export_download_client_package_route():
     if not is_developer_environment():
         return jsonify({"success": False, "message": "Akses Ditolak"}), 403
 
-    pkg_type = request.args.get("type", "standard")
+    pkg_type = request.args.get("type", "portable")
     root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     if pkg_type == "portable":
@@ -171,16 +208,19 @@ def export_download_client_package_route():
         zip_path = OUTPUT_ZIP_PATH
 
     if not os.path.exists(zip_path):
-        if pkg_type == "standard":
+        if pkg_type == "portable":
+            try:
+                create_clean_portable_zip()
+            except Exception as e:
+                return jsonify({
+                    "success": False,
+                    "message": f"Paket Portable belum siap: {e}. Silakan jalankan 'BUAT_PAKET_EXE_KLIEN.bat' terlebih dahulu."
+                }), 404
+        else:
             try:
                 create_clean_client_zip()
             except Exception as e:
                 return jsonify({"success": False, "message": f"Gagal membuat arsip: {e}"}), 500
-        else:
-            return jsonify({
-                "success": False,
-                "message": "Paket Portable belum dibuat. Silakan klik ganda 'BUAT_PAKET_EXE_KLIEN.bat' terlebih dahulu."
-            }), 404
 
     return send_file(zip_path, as_attachment=True, download_name=os.path.basename(zip_path))
 

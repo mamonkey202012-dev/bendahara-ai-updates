@@ -15,6 +15,9 @@ BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(BACKEND_DIR)
 OUTPUT_ZIP_NAME = "BendaharaAI_SiapPakai.zip"
 OUTPUT_ZIP_PATH = os.path.join(ROOT_DIR, OUTPUT_ZIP_NAME)
+PORTABLE_ZIP_NAME = "BendaharaAI_SiapPakai_Portable.zip"
+PORTABLE_ZIP_PATH = os.path.join(ROOT_DIR, PORTABLE_ZIP_NAME)
+DIST_EXE_DIR = os.path.join(ROOT_DIR, "DIST_PAKET_EXE_KLIEN")
 
 
 def ensure_frontend_built() -> bool:
@@ -35,9 +38,100 @@ def ensure_frontend_built() -> bool:
         return False
 
 
+def create_clean_portable_zip() -> dict:
+    """
+    Membuat arsip ZIP paket klien standalone portable (.EXE).
+    Paket ini 100% BEBAS DARI SOURCE CODE .py dan .jsx (hanya binary compiled).
+    Klien tidak perlu install Python atau Node.js dan tidak bisa mengintip kode sumber.
+    """
+    if not os.path.exists(DIST_EXE_DIR):
+        raise FileNotFoundError(
+            "Folder build 'DIST_PAKET_EXE_KLIEN' belum tersedia. "
+            "Silakan jalankan 'BUAT_PAKET_EXE_KLIEN.bat' terlebih dahulu di server pengembang."
+        )
+
+    forbidden_exts = {".py", ".jsx", ".pyc", ".pyo", ".git", ".log"}
+    forbidden_names = {"license.key", ".env.master", ".git", "license_manager"}
+
+    try:
+        with zipfile.ZipFile(PORTABLE_ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as zip_out:
+            for root, dirs, files in os.walk(DIST_EXE_DIR):
+                # Filter out forbidden folders
+                dirs[:] = [d for d in dirs if d not in forbidden_names]
+                for file in files:
+                    if file in forbidden_names:
+                        continue
+                    if any(file.endswith(ext) for ext in forbidden_exts):
+                        continue
+
+                    full_path = os.path.join(root, file)
+                    rel_path = os.path.relpath(full_path, DIST_EXE_DIR).replace("\\", "/")
+                    zip_out.write(full_path, arcname=rel_path)
+
+        size_bytes = os.path.getsize(PORTABLE_ZIP_PATH)
+        size_mb = round(size_bytes / (1024 * 1024), 2)
+
+        return {
+            "success": True,
+            "type": "portable",
+            "file_name": PORTABLE_ZIP_NAME,
+            "size_mb": size_mb,
+            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "download_url": "/api/export/download-client-package?type=portable",
+            "is_compiled": True,
+            "message": f"Paket Portable Bersih '{PORTABLE_ZIP_NAME}' ({size_mb} MB) berhasil dikemas tanpa source code!"
+        }
+    except Exception as e:
+        logger.error(f"Gagal mengemas paket portable: {e}")
+        raise e
+
+
+def get_export_status() -> dict:
+    """Mengembalikan status kesiapan paket distribusi klien (Portable dan Standar)."""
+    portable_exists = os.path.exists(PORTABLE_ZIP_PATH)
+    portable_size_mb = 0.0
+    if portable_exists:
+        try:
+            portable_size_mb = round(os.path.getsize(PORTABLE_ZIP_PATH) / (1024 * 1024), 2)
+        except OSError:
+            pass
+
+    standard_exists = os.path.exists(OUTPUT_ZIP_PATH)
+    standard_size_mb = 0.0
+    if standard_exists:
+        try:
+            standard_size_mb = round(os.path.getsize(OUTPUT_ZIP_PATH) / (1024 * 1024), 2)
+        except OSError:
+            pass
+
+    return {
+        "success": True,
+        "packages": {
+            "portable": {
+                "name": PORTABLE_ZIP_NAME,
+                "exists": portable_exists,
+                "size_mb": portable_size_mb,
+                "download_url": "/api/export/download-client-package?type=portable",
+                "is_recommended": True,
+                "security": "100% Bebas Source Code (Binary Standalone .EXE)",
+                "client_requirements": "Tanpa perlu install Python atau Node.js"
+            },
+            "standard": {
+                "name": OUTPUT_ZIP_NAME,
+                "exists": standard_exists,
+                "size_mb": standard_size_mb,
+                "download_url": "/api/export/download-client-package?type=standard",
+                "is_recommended": False,
+                "security": "Berisi Script Source Code",
+                "client_requirements": "Membutuhkan instalasi Python di komputer klien"
+            }
+        }
+    }
+
+
 def create_clean_client_zip() -> dict:
     """
-    Membuat arsip ZIP paket klien mandiri yang bersih.
+    Membuat arsip ZIP paket klien mandiri yang bersih (versi script).
     Menyertakan bundel frontend/dist agar klien tidak perlu Node.js.
     """
     ensure_frontend_built()
@@ -133,10 +227,12 @@ def create_clean_client_zip() -> dict:
 
         return {
             "success": True,
+            "type": "standard",
             "file_name": OUTPUT_ZIP_NAME,
             "size_mb": size_mb,
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "download_url": "/api/export/download-client-package?type=standard",
+            "is_compiled": False,
             "message": f"Paket Klien '{OUTPUT_ZIP_NAME}' ({size_mb} MB) berhasil dibuat dan siap diunduh!"
         }
 
