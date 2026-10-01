@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key } from 'lucide-react';
 
-export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense }) {
+export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense, isDev }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [versionInfo, setVersionInfo] = useState(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -249,22 +249,23 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               type="button"
               onClick={onOpenLicense}
               className="btn btn-secondary"
-              title="Status Lisensi, Pembuat Kunci Klien & Unduh Paket"
+              title={isDev ? "Panel Pemilik: Pembuat Kunci Klien & Unduh Paket" : "Status Lisensi Perangkat"}
               style={{
-                padding: '6px 12px',
+                padding: '6px 13px',
                 fontSize: '12px',
                 borderRadius: '8px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: 'rgba(99, 102, 241, 0.12)',
-                color: '#a5b4fc',
-                border: '1px solid rgba(99, 102, 241, 0.3)',
-                fontWeight: 600
+                background: isDev ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.25) 100%)' : 'rgba(99, 102, 241, 0.12)',
+                color: isDev ? '#c7d2fe' : '#a5b4fc',
+                border: isDev ? '1px solid rgba(129, 140, 248, 0.5)' : '1px solid rgba(99, 102, 241, 0.3)',
+                boxShadow: isDev ? '0 0 12px rgba(99, 102, 241, 0.25)' : 'none',
+                fontWeight: 700
               }}
             >
-              <Key size={13} color="#818cf8" />
-              <span>Lisensi</span>
+              {isDev ? <Sparkles size={13} color="#a5b4fc" /> : <Key size={13} color="#818cf8" />}
+              <span>{isDev ? '👑 Panel Pemilik' : 'Lisensi'}</span>
             </button>
 
             {/* Cetak Button */}

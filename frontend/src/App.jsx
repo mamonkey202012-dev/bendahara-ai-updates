@@ -22,6 +22,7 @@ export default function App() {
 
   // License state
   const [isLicensed, setIsLicensed] = useState(true); // Default true until checked
+  const [isDev, setIsDev] = useState(false);
   const [showLicenseModal, setShowLicenseModal] = useState(false);
 
   // Check license
@@ -31,6 +32,7 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setIsLicensed(Boolean(data.activated));
+        setIsDev(Boolean(data.is_dev));
         if (!data.activated) {
           setShowLicenseModal(true);
         }
@@ -131,6 +133,7 @@ export default function App() {
         toggleTheme={toggleTheme}
         activePage={activePage}
         onNavigate={handleNavigate}
+        isDev={isDev}
         onOpenLicense={() => setShowLicenseModal(true)}
       />
 
