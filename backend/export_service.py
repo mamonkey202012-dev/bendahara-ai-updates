@@ -50,6 +50,7 @@ def create_clean_client_zip() -> dict:
         "docker-compose.yml",
         "docker-entrypoint.sh",
         "README.md",
+        "PETUNJUK_INSTALASI_DAN_AKTIVASI.txt",
         "start_windows.bat",
         "start_linux.sh",
         "INSTALASI_PERTAMA_KALI.bat",

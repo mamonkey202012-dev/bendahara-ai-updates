@@ -27,6 +27,7 @@ copy ".dockerignore" "%OUTPUT_DIR%\" >nul
 copy "docker-compose.yml" "%OUTPUT_DIR%\" >nul
 copy "docker-entrypoint.sh" "%OUTPUT_DIR%\" >nul
 copy "README.md" "%OUTPUT_DIR%\" >nul
+copy "PETUNJUK_INSTALASI_DAN_AKTIVASI.txt" "%OUTPUT_DIR%\" >nul
 copy "start_windows.bat" "%OUTPUT_DIR%\" >nul
 copy "start_linux.sh" "%OUTPUT_DIR%\" >nul
 copy "INSTALASI_PERTAMA_KALI.bat" "%OUTPUT_DIR%\" >nul

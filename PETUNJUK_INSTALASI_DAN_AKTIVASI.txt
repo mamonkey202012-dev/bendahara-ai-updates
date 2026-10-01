@@ -1,0 +1,77 @@
+================================================================================
+       PANDUAN LENGKAP INSTALASI, PENGGUNAAN & AKTIVASI BENDAHARA AI PRO
+================================================================================
+
+Selamat datang di Bendahara AI Pro!
+Sistem Manajemen Kas, BKU, SPJ Kontrol, dan Laporan Pajak Terpadu.
+
+Ikuti panduan mudah di bawah ini untuk memulai:
+
+--------------------------------------------------------------------------------
+1. PRASYARAT PERANGKAT LUNAK (HANYA BUTUH PYTHON)
+--------------------------------------------------------------------------------
+- Komputer/laptop Anda membutuhkan Python versi 3.10 ke atas.
+  Jika belum memiliki Python, silakan unduh gratis di situs resmi:
+  👉 https://www.python.org/downloads/
+
+* PENTING SAAT MENGINSTAL PYTHON:
+  Di layar pertama penginstal Python, pastikan mencentang kotak:
+  [✔] "Add python.exe to PATH" (di bagian paling bawah).
+  Setelah itu klik "Install Now".
+
+* CATATAN: Anda TIDAK PERLU menginstal Node.js sama sekali. Seluruh tampilan
+  antarmuka dashboard visual sudah siap saji di dalam aplikasi.
+
+--------------------------------------------------------------------------------
+2. INSTALASI PERTAMA KALI (HANYA PERLU 1X SAJA)
+--------------------------------------------------------------------------------
+1. Ekstrak seluruh isi file ZIP ini ke folder pilihan Anda di laptop/komputer
+   (Disarankan di: C:\BendaharaAI atau D:\BendaharaAI atau Desktop).
+2. Buka folder hasil ekstrak, lalu KLIK GANDA (double-click) file:
+   👉 INSTALASI_PERTAMA_KALI.bat
+3. Layar terminal akan otomatis menginstal seluruh komponen pendukung.
+4. Tunggu beberapa detik hingga muncul pesan:
+   [SELESAI] Instalasi berhasil 100%!
+   Sekarang Anda cukup klik file: JALANKAN_APLIKASI.bat
+
+--------------------------------------------------------------------------------
+3. CARA MENJALANKAN APLIKASI SEHARI-HARI
+--------------------------------------------------------------------------------
+Setiap kali Anda ingin menggunakan aplikasi:
+1. Klik ganda file:
+   👉 JALANKAN_APLIKASI.bat
+2. Tunggu 2-3 detik, peramban (Google Chrome atau Microsoft Edge) Anda akan
+   OTOMATIS TERBUKA ke alamat:
+   http://localhost:5000
+3. Jendela terminal kecil di taskbar jangan ditutup selama Anda bekerja.
+   Jika sudah selesai menggunakan aplikasi, Anda cukup menutup jendela tersebut.
+
+--------------------------------------------------------------------------------
+4. CARA AKTIVASI LISENSI RESMI
+--------------------------------------------------------------------------------
+Saat aplikasi pertama kali dibuka di browser, sistem akan meminta aktivasi lisensi:
+1. Di layar Anda akan tertera "1. KODE MESIN KOMPUTER ANDA"
+   (Contoh: BND-882A-91FC-102C).
+2. Klik tombol "Salin Kode" lalu kirimkan kode mesin tersebut ke Developer /
+   Penyedia Aplikasi via WhatsApp.
+3. Developer akan menerbitkan Kunci Lisensi resmi untuk instansi Anda
+   (Contoh: LIC-eyJjIjoi...).
+4. Tempelkan kunci tersebut pada kolom "2. MASUKKAN KUNCI AKTIVASI", lalu klik
+   tombol "Aktifkan Aplikasi Sekarang".
+5. Status aplikasi langsung berubah menjadi TERVERIFIKASI & AKTIF!
+   Seluruh menu Kas BKU, SPJ, Pajak, dan KIB langsung dapat digunakan.
+
+--------------------------------------------------------------------------------
+5. PERAWATAN & PENCADANGAN DATABASE
+--------------------------------------------------------------------------------
+- BACKUP_DATABASE.bat : Klik file ini secara rutin (misal setiap akhir minggu/bulan)
+  untuk mencadangkan seluruh data transaksi kas Anda ke dalam folder backup/.
+- PULIHKAN_APLIKASI_DARI_CRASH.bat : Gunakan file ini jika terjadi pemadaman listrik
+  mendadak yang membuat aplikasi tidak merespons.
+
+--------------------------------------------------------------------------------
+BANTUAN & DUKUNGAN TEKNIS
+--------------------------------------------------------------------------------
+Jika Anda mengalami kendala saat instalasi atau membutuhkan bantuan panduan:
+Silakan hubungi Developer / Layanan Pelanggan resmi kami.
+================================================================================
