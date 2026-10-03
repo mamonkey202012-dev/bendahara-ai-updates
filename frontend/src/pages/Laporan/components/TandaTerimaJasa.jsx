@@ -210,10 +210,6 @@ export default function TandaTerimaJasa({
       {/* ============================================================== */}
       <style>{`
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 12mm 14mm 12mm 14mm;
-          }
           body {
             background: #ffffff !important;
             color: #000000 !important;

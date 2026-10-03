@@ -49,15 +49,15 @@ export default function LembarCeklistTransport({
   return (
     <div className="lembar-ceklist-transport-container" style={{
       width: '100%',
-      maxWidth: '780px',
+      maxWidth: '100%',
       margin: '0 auto',
       background: '#ffffff',
       color: '#000000',
       fontFamily: '"Arial", "Helvetica Neue", Helvetica, sans-serif',
-      fontSize: '11px',
-      lineHeight: '1.25',
+      fontSize: '11.5px',
+      lineHeight: '1.35',
       boxSizing: 'border-box',
-      padding: '24px 28px'
+      padding: '10px 14px'
     }}>
       {/* ============================================================== */}
       {/* 1. KOP SURAT RESMI PEMKAB PASER                                 */}
@@ -216,8 +216,8 @@ export default function LembarCeklistTransport({
         borderCollapse: 'collapse',
         border: '1.5px solid #000000',
         marginBottom: '10px',
-        fontSize: '9.5px',
-        lineHeight: '1.2'
+        fontSize: '10.5px',
+        lineHeight: '1.3'
       }}>
         <thead>
           <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #000000' }}>
@@ -462,10 +462,6 @@ export default function LembarCeklistTransport({
       {/* ============================================================== */}
       <style>{`
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 10mm 12mm 10mm 12mm;
-          }
           body {
             background: #ffffff !important;
             color: #000000 !important;

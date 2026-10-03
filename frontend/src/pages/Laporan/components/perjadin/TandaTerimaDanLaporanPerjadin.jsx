@@ -7,7 +7,9 @@ import React from 'react';
 export default function TandaTerimaDanLaporanPerjadin({
   voucher = {},
   formData = {},
-  schoolName = "SD Negeri 007 Long Ikis"
+  schoolName = "SD Negeri 007 Long Ikis",
+  tripData = null,
+  tripsList = null
 }) {
   const kepsekName = formData.nama_kepsek || "Mustasiuddin, S.Pd";
   const kepsekNip = formData.nip_kepsek || "198008102005021004";
@@ -18,19 +20,31 @@ export default function TandaTerimaDanLaporanPerjadin({
   const maksud = formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const tujuan = formData.tempat_tujuan || "Tana Paser";
 
-  // Parse trip date & total
-  let tripDate = "06/05/2026";
-  let nominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
-  try {
-    if (formData.trips_json) {
-      const parsed = JSON.parse(formData.trips_json);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        tripDate = parsed[0].tgl_berangkat || tripDate;
-        const sum = parsed.reduce((acc, t) => acc + (parseInt(t.nominal, 10) || 0), 0);
-        if (sum > 0) nominal = sum;
-      }
+  // Parse trips list
+  let trips = tripsList;
+  if (!trips) {
+    if (tripData) {
+      trips = [tripData];
+    } else {
+      try {
+        if (formData.trips_json) {
+          const parsed = JSON.parse(formData.trips_json);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            trips = parsed.filter(t => t.aktif !== false);
+          }
+        }
+      } catch (e) {}
     }
-  } catch (e) {}
+  }
+
+  if (!trips || trips.length === 0) {
+    const defaultDate = "06/05/2026";
+    const defaultNominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
+    trips = [{ tgl_berangkat: defaultDate, tgl_kembali: defaultDate, nominal: defaultNominal }];
+  }
+
+  const tripDate = tripData?.tgl_berangkat || trips[0]?.tgl_berangkat || "06/05/2026";
+  const totalNominal = trips.reduce((sum, t) => sum + (parseInt(t.nominal, 10) || 0), 0) || Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
 
   return (
     <div className="doc-tanda-terima-laporan" style={{
@@ -66,41 +80,43 @@ export default function TandaTerimaDanLaporanPerjadin({
             <th style={{ width: '30px', border: '1px solid #000000', padding: '5px', textAlign: 'center' }}>NO</th>
             <th style={{ width: '180px', border: '1px solid #000000', padding: '5px', textAlign: 'left' }}>NAMA / NIP</th>
             <th style={{ width: '100px', border: '1px solid #000000', padding: '5px', textAlign: 'left' }}>PANGKAT GOL</th>
-            <th style={{ width: '75px', border: '1px solid #000000', padding: '5px', textAlign: 'center' }}>TANGGAL</th>
+            <th style={{ width: '85px', border: '1px solid #000000', padding: '5px', textAlign: 'center' }}>TANGGAL</th>
             <th style={{ width: '90px', border: '1px solid #000000', padding: '5px', textAlign: 'left' }}>TUJUAN</th>
             <th style={{ width: '110px', border: '1px solid #000000', padding: '5px', textAlign: 'right' }}>JUMLAH</th>
             <th style={{ width: '70px', border: '1px solid #000000', padding: '5px', textAlign: 'center' }}>TTD</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'center' }}>1</td>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px' }}>
-              <div style={{ fontWeight: 'bold' }}>{pelakuName}</div>
-              <div style={{ fontSize: '9.5px', color: '#333' }}>{pelakuNip}</div>
-            </td>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px' }}>
-              {pangkatGol}
-            </td>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'center' }}>
-              -
-            </td>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px' }}>
-              {tujuan}
-            </td>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'right', fontWeight: 'bold', color: '#1d4ed8' }}>
-              Rp {nominal.toLocaleString('id-ID')}
-            </td>
-            <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'center' }}>
-              1. ......
-            </td>
-          </tr>
+          {trips.map((trip, idx) => (
+            <tr key={trip.id || idx}>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'center' }}>{idx + 1}</td>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px' }}>
+                <div style={{ fontWeight: 'bold' }}>{pelakuName}</div>
+                <div style={{ fontSize: '9.5px', color: '#333' }}>{pelakuNip}</div>
+              </td>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px' }}>
+                {pangkatGol}
+              </td>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'center', fontSize: '9.5px' }}>
+                {trip.tgl_berangkat || '-'}
+              </td>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px' }}>
+                {tujuan}
+              </td>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'right', fontWeight: 'bold', color: '#1d4ed8' }}>
+                Rp {(Number(trip.nominal) || 0).toLocaleString('id-ID')}
+              </td>
+              <td style={{ border: '1px solid #000000', padding: '6px 4px', textAlign: 'center' }}>
+                {idx + 1}. ......
+              </td>
+            </tr>
+          ))}
           <tr style={{ fontWeight: 'bold' }}>
             <td colSpan="5" style={{ border: '1px solid #000000', padding: '5px', textAlign: 'right' }}>
               TOTAL KESELURUHAN :
             </td>
             <td style={{ border: '1px solid #000000', padding: '5px', textAlign: 'right', color: '#1d4ed8' }}>
-              Rp {nominal.toLocaleString('id-ID')}
+              Rp {totalNominal.toLocaleString('id-ID')}
             </td>
             <td style={{ border: '1px solid #000000', padding: '5px' }}></td>
           </tr>

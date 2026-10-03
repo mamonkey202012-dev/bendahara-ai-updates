@@ -1,0 +1,10 @@
+# Auto detect text files and perform LF normalization for shell scripts
+* text=auto
+
+# Pastikan script shell selalu menggunakan line endings LF (Unix)
+*.sh text eol=lf
+docker-entrypoint.sh text eol=lf
+
+# File batch Windows menggunakan CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

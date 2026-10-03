@@ -28,32 +28,7 @@ cd ..
 REM 3. Kompilasi Python ke Standalone Executable
 echo.
 echo [2/4] Mengompilasi aplikasi ke Standalone Executable (PyInstaller)...
-python -m PyInstaller --noconfirm --onedir --console --name "BendaharaAI" ^
-    --add-data "frontend\dist;frontend\dist" ^
-    --hidden-import "backend" ^
-    --hidden-import "backend.api" ^
-    --hidden-import "backend.app" ^
-    --hidden-import "backend.database" ^
-    --hidden-import "backend.license_service" ^
-    --hidden-import "backend.services.db_service" ^
-    --hidden-import "backend.upload.upload_router" ^
-    --hidden-import "backend.upload.upload_service" ^
-    --hidden-import "backend.laporan.database" ^
-    --hidden-import "backend.laporan.laporan_router" ^
-    --hidden-import "backend.laporan.laporan_service" ^
-    --hidden-import "backend.laporan.seed_data" ^
-    --hidden-import "openpyxl" ^
-    --hidden-import "reportlab" ^
-    --hidden-import "pandas" ^
-    --hidden-import "sqlalchemy" ^
-    --hidden-import "pdfplumber" ^
-    --hidden-import "pypdfium2" ^
-    --hidden-import "flask" ^
-    --hidden-import "flask_cors" ^
-    --hidden-import "telegram" ^
-    --hidden-import "telegram.ext" ^
-    --hidden-import "dotenv" ^
-    launcher.py
+python -m PyInstaller --noconfirm BendaharaAI.spec
 
 if not exist "%BUNDLE_DIR%\BendaharaAI.exe" (
     echo [ERROR] Gagal membuat file executable.

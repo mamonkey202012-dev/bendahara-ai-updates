@@ -6,10 +6,21 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
+import sys
 # Direktori database khusus modul laporan & referensi
-LAPORAN_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):
+    LAPORAN_DIR = os.path.dirname(sys.executable)
+else:
+    LAPORAN_DIR = os.path.dirname(os.path.abspath(__file__))
+
 DEFAULT_LAPORAN_DB_PATH = os.path.join(LAPORAN_DIR, "laporan_referensi.db")
 LAPORAN_DB_PATH = os.getenv("LAPORAN_DB_PATH", DEFAULT_LAPORAN_DB_PATH)
+
+# Pastikan folder target database tersedia secara fisik di disk
+laporan_parent = os.path.dirname(os.path.abspath(LAPORAN_DB_PATH))
+if laporan_parent:
+    os.makedirs(laporan_parent, exist_ok=True)
+
 DATABASE_URL = os.getenv("LAPORAN_DATABASE_URL") or f"sqlite:///{LAPORAN_DB_PATH}"
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}

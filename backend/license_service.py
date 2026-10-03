@@ -13,7 +13,11 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 # Direktori backend & path penyimpanan lisensi
-BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):
+    BACKEND_DIR = os.path.dirname(sys.executable)
+else:
+    BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+
 LICENSE_FILE_PATH = os.path.join(BACKEND_DIR, "license.key")
 
 # Master Signature Secret

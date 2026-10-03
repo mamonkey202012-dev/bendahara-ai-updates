@@ -8,7 +8,9 @@ import { formatNomorSurat } from '../laporanConstants';
 export default function BuktiPengeluaranKasTransport({
   voucher = {},
   formData = {},
-  schoolName = "SD Negeri 007 Long Ikis"
+  schoolName = "SD Negeri 007 Long Ikis",
+  tripData = null,
+  useVoucherTotal = true
 }) {
   const kepsekName = formData.nama_kepsek || "Mustasiuddin, S.Pd";
   const kepsekNip = formData.nip_kepsek || "198008102005021004";
@@ -34,6 +36,11 @@ export default function BuktiPengeluaranKasTransport({
       }
     }
   } catch (e) {}
+
+  if (tripData && !useVoucherTotal) {
+    tripDate = tripData.tgl_berangkat || tripDate;
+    nominal = Number(tripData.nominal) || nominal;
+  }
 
   // Terbilang helper
   function terbilang(n) {

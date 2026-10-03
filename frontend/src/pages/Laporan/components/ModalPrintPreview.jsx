@@ -55,6 +55,7 @@ export default function ModalPrintPreview({
   if (!isOpen || !voucher) return null;
 
   const [showSettings, setShowSettings] = useState(false);
+  const [selectedTripId, setSelectedTripId] = useState('all');
 
   const isTransport = isBelanjaTransport(voucher);
   const isBBJ = !isTransport && (
@@ -64,6 +65,21 @@ export default function ModalPrintPreview({
     (voucher.kode_rekening || '').startsWith('5.1.02.02') ||
     (voucher.kode_rekening || '').startsWith('5.1.02.01')
   );
+
+  // Parse active trips from trips_json
+  const tripsList = React.useMemo(() => {
+    try {
+      if (spjFormData.trips_json) {
+        const parsed = JSON.parse(spjFormData.trips_json);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.filter(t => t.aktif !== false);
+        }
+      }
+    } catch (e) {}
+    const defaultDate = voucher.tanggal ? voucher.tanggal : "06/05/2026";
+    const defaultNominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
+    return [{ id: 1, tgl_berangkat: defaultDate, tgl_kembali: defaultDate, nominal: defaultNominal }];
+  }, [spjFormData.trips_json, voucher]);
 
   const handleFieldChange = (field, val) => {
     if (setSpjFormData) {
@@ -209,77 +225,138 @@ export default function ModalPrintPreview({
           }}>
             {/* TABS KHUSUS BELANJA TRANSPORTASI (9 LEMBAR PERJADIN) */}
             {isTransport ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('all')}
-                  style={getTabStyle(printDocTab === 'all', '#38bdf8')}
-                >
-                  📑 Cetak Semua (9 Berkas Lengkap)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('ceklist')}
-                  style={getTabStyle(printDocTab === 'ceklist', '#38bdf8')}
-                >
-                  1. Ceklist Perjadin
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('telaahan')}
-                  style={getTabStyle(printDocTab === 'telaahan', '#38bdf8')}
-                >
-                  2. Telaahan Staf
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('spt')}
-                  style={getTabStyle(printDocTab === 'spt', '#38bdf8')}
-                >
-                  3. SPT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('spd_hal1')}
-                  style={getTabStyle(printDocTab === 'spd_hal1', '#38bdf8')}
-                >
-                  4. SPD Hal 1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('spd_visum')}
-                  style={getTabStyle(printDocTab === 'spd_visum', '#38bdf8')}
-                >
-                  5. Visum SPPD
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('pengeluaran_riil')}
-                  style={getTabStyle(printDocTab === 'pengeluaran_riil', '#38bdf8')}
-                >
-                  6. Biaya Riil
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('rincian_biaya')}
-                  style={getTabStyle(printDocTab === 'rincian_biaya', '#38bdf8')}
-                >
-                  7. Rincian Biaya
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('tanda_terima_laporan')}
-                  style={getTabStyle(printDocTab === 'tanda_terima_laporan', '#38bdf8')}
-                >
-                  8. Tanda Terima &amp; Laporan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintDocTab('bukti_kas')}
-                  style={getTabStyle(printDocTab === 'bukti_kas', '#38bdf8')}
-                >
-                  9. Bukti Kas
-                </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                {/* Baris 1: Multi-Trip Filter Selector */}
+                {tripsList.length > 1 && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: 'rgba(56, 189, 248, 0.1)',
+                    border: '1px solid rgba(56, 189, 248, 0.25)',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    fontSize: '11.5px',
+                    flexWrap: 'wrap'
+                  }}>
+                    <span style={{ fontWeight: 700, color: '#38bdf8' }}>🚗 Filter Per-Trip SPPD:</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTripId('all')}
+                      style={{
+                        padding: '3px 10px',
+                        fontSize: '11px',
+                        borderRadius: '4px',
+                        border: '1px solid',
+                        cursor: 'pointer',
+                        fontWeight: 700,
+                        background: selectedTripId === 'all' ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)',
+                        color: selectedTripId === 'all' ? '#0f172a' : '#cbd5e1',
+                        borderColor: selectedTripId === 'all' ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)'
+                      }}
+                    >
+                      🌟 Semua Trip ({tripsList.length} Trip)
+                    </button>
+                    {tripsList.map((t, idx) => {
+                      const idStr = (t.id || (idx + 1)).toString();
+                      const isSel = selectedTripId.toString() === idStr;
+                      return (
+                        <button
+                          key={t.id || idx}
+                          type="button"
+                          onClick={() => setSelectedTripId(idStr)}
+                          style={{
+                            padding: '3px 10px',
+                            fontSize: '11px',
+                            borderRadius: '4px',
+                            border: '1px solid',
+                            cursor: 'pointer',
+                            fontWeight: isSel ? 700 : 500,
+                            background: isSel ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)',
+                            color: isSel ? '#0f172a' : '#cbd5e1',
+                            borderColor: isSel ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)'
+                          }}
+                        >
+                          Trip #{idx + 1} ({t.tgl_berangkat} - Rp {(Number(t.nominal)||0).toLocaleString('id-ID')})
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Baris 2: Tab Pilih Jenis Dokumen */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('all')}
+                    style={getTabStyle(printDocTab === 'all', '#38bdf8')}
+                  >
+                    📑 Cetak Semua (9 Berkas SPPD)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('ceklist')}
+                    style={getTabStyle(printDocTab === 'ceklist', '#38bdf8')}
+                  >
+                    1. Ceklist Perjadin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('telaahan')}
+                    style={getTabStyle(printDocTab === 'telaahan', '#38bdf8')}
+                  >
+                    2. Telaahan Staf
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('spt')}
+                    style={getTabStyle(printDocTab === 'spt', '#38bdf8')}
+                  >
+                    3. SPT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('spd_hal1')}
+                    style={getTabStyle(printDocTab === 'spd_hal1', '#38bdf8')}
+                  >
+                    4. SPD Hal 1
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('spd_visum')}
+                    style={getTabStyle(printDocTab === 'spd_visum', '#38bdf8')}
+                  >
+                    5. Visum SPPD
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('pengeluaran_riil')}
+                    style={getTabStyle(printDocTab === 'pengeluaran_riil', '#38bdf8')}
+                  >
+                    6. Biaya Riil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('rincian_biaya')}
+                    style={getTabStyle(printDocTab === 'rincian_biaya', '#38bdf8')}
+                  >
+                    7. Rincian Biaya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('tanda_terima_laporan')}
+                    style={getTabStyle(printDocTab === 'tanda_terima_laporan', '#38bdf8')}
+                  >
+                    8. Tanda Terima &amp; Laporan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDocTab('bukti_kas')}
+                    style={getTabStyle(printDocTab === 'bukti_kas', '#38bdf8')}
+                  >
+                    9. Bukti Kas
+                  </button>
+                </div>
               </div>
             ) : (
               /* TABS UNTUK BBJ & BLOK LAINNYA */
@@ -485,7 +562,7 @@ export default function ModalPrintPreview({
           {/* ============================================================== */}
           {isTransport ? (
             <div>
-              {/* CETAK SEMUA 9 DOKUMEN PERJADIN */}
+              {/* CETAK SEMUA 9 DOKUMEN PERJADIN (MENDUKUNG MULTI-TRIP) */}
               {printDocTab === 'all' && (
                 <BerkasPerjadinLengkap
                   voucher={voucher}
@@ -493,6 +570,8 @@ export default function ModalPrintPreview({
                   schoolName={schoolName}
                   checkedItems={checkedListState}
                   onToggleCheck={onToggleCheck}
+                  selectedTripId={selectedTripId}
+                  tripsList={tripsList}
                 />
               )}
 
@@ -508,77 +587,119 @@ export default function ModalPrintPreview({
                 />
               )}
 
-              {/* 2. Telaahan Staf */}
-              {printDocTab === 'telaahan' && (
-                <TelaahanStafTransport
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+              {/* Helper untuk mengambil list trip yang akan dirender pada tab spesifik */}
+              {(() => {
+                if (printDocTab === 'ceklist' || printDocTab === 'all') return null;
 
-              {/* 3. Surat Perintah Tugas (SPT) */}
-              {printDocTab === 'spt' && (
-                <SuratPerintahTugasTransport
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                const targetTrips = selectedTripId === 'all'
+                  ? tripsList
+                  : tripsList.filter((t, idx) => (t.id || (idx + 1)).toString() === selectedTripId.toString());
+                const renderTrips = targetTrips.length > 0 ? targetTrips : tripsList;
 
-              {/* 4. SPD Halaman 1 */}
-              {printDocTab === 'spd_hal1' && (
-                <SuratPerjalananDinasHal1
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                return (
+                  <div>
+                    {renderTrips.map((trip, idx) => (
+                      <React.Fragment key={trip.id || idx}>
+                        {/* 2. Telaahan Staf */}
+                        {printDocTab === 'telaahan' && (
+                          <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                            <TelaahanStafTransport
+                              voucher={voucher}
+                              formData={spjFormData}
+                              schoolName={schoolName}
+                              tripData={trip}
+                            />
+                          </div>
+                        )}
 
-              {/* 5. SPD Halaman 2 (Visum) */}
-              {printDocTab === 'spd_visum' && (
-                <SuratPerjalananDinasHal2Visum
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                        {/* 3. Surat Perintah Tugas (SPT) */}
+                        {printDocTab === 'spt' && (
+                          <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                            <SuratPerintahTugasTransport
+                              voucher={voucher}
+                              formData={spjFormData}
+                              schoolName={schoolName}
+                              tripData={trip}
+                            />
+                          </div>
+                        )}
 
-              {/* 6. Daftar Pengeluaran Riil */}
-              {printDocTab === 'pengeluaran_riil' && (
-                <DaftarPengeluaranRiilTransport
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                        {/* 4. SPD Halaman 1 */}
+                        {printDocTab === 'spd_hal1' && (
+                          <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                            <SuratPerjalananDinasHal1
+                              voucher={voucher}
+                              formData={spjFormData}
+                              schoolName={schoolName}
+                              tripData={trip}
+                            />
+                          </div>
+                        )}
 
-              {/* 7. Rincian Biaya Perjadin */}
-              {printDocTab === 'rincian_biaya' && (
-                <RincianBiayaPerjadin
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                        {/* 5. SPD Halaman 2 (Visum) */}
+                        {printDocTab === 'spd_visum' && (
+                          <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                            <SuratPerjalananDinasHal2Visum
+                              voucher={voucher}
+                              formData={spjFormData}
+                              schoolName={schoolName}
+                              tripData={trip}
+                            />
+                          </div>
+                        )}
 
-              {/* 8. Daftar Tanda Terima & Laporan Perjadin */}
-              {printDocTab === 'tanda_terima_laporan' && (
-                <TandaTerimaDanLaporanPerjadin
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                        {/* 6. Daftar Pengeluaran Riil */}
+                        {printDocTab === 'pengeluaran_riil' && (
+                          <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                            <DaftarPengeluaranRiilTransport
+                              voucher={voucher}
+                              formData={spjFormData}
+                              schoolName={schoolName}
+                              tripData={trip}
+                            />
+                          </div>
+                        )}
 
-              {/* 9. Bukti Pengeluaran Kas (Kuitansi SPPD) */}
-              {printDocTab === 'bukti_kas' && (
-                <BuktiPengeluaranKasTransport
-                  voucher={voucher}
-                  formData={spjFormData}
-                  schoolName={schoolName}
-                />
-              )}
+                        {/* 7. Rincian Biaya Perjadin */}
+                        {printDocTab === 'rincian_biaya' && (
+                          <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                            <RincianBiayaPerjadin
+                              voucher={voucher}
+                              formData={spjFormData}
+                              schoolName={schoolName}
+                              tripData={trip}
+                            />
+                          </div>
+                        )}
+                      </React.Fragment>
+                    ))}
+
+                    {/* 8. Daftar Tanda Terima & Laporan Perjadin (1 Dokumen Rekap) */}
+                    {printDocTab === 'tanda_terima_laporan' && (
+                      <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                        <TandaTerimaDanLaporanPerjadin
+                          voucher={voucher}
+                          formData={spjFormData}
+                          schoolName={schoolName}
+                          tripsList={renderTrips}
+                        />
+                      </div>
+                    )}
+
+                    {/* 9. Bukti Pengeluaran Kas (Kuitansi BKU Total matching Lembar Ceklist) */}
+                    {printDocTab === 'bukti_kas' && (
+                      <div className="page-print-item" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}>
+                        <BuktiPengeluaranKasTransport
+                          voucher={voucher}
+                          formData={spjFormData}
+                          schoolName={schoolName}
+                          useVoucherTotal={true}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             /* ============================================================== */

@@ -178,34 +178,34 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
     setTimeout(() => setGenWACopied(false), 2000);
   };
 
-  // Unduh Paket Klien
-  const handleBuildAndDownloadPackage = async (pkgType = 'portable') => {
+  // Unduh Paket Klien / Server
+  const handleBuildAndDownloadPackage = (pkgType = 'portable') => {
     setExportLoading(true);
     setExportLoadingType(pkgType);
     setExportError('');
     setExportResult(null);
 
-    try {
-      const res = await fetch(`/api/export/build-client-package?type=${pkgType}`, { method: 'POST' });
-      const data = await res.json();
+    const isServer = pkgType === 'server';
+    const fileName = isServer ? 'BendaharaAI_Server_Linux.zip' : 'BendaharaAI_SiapPakai_Portable.zip';
 
-      if (res.ok && data.success) {
-        setExportResult(data);
-        fetchPackageStatus();
-        // Otomatis picu download
-        const downloadLink = document.createElement('a');
-        downloadLink.href = data.download_url;
-        downloadLink.download = data.file_name || (pkgType === 'portable' ? 'BendaharaAI_SiapPakai_Portable.zip' : 'BendaharaAI_SiapPakai.zip');
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-      } else {
-        setExportError(data.message || 'Gagal membuat paket klien.');
-      }
+    try {
+      const downloadUrl = `/api/export/download-client-package?type=${pkgType}&t=${Date.now()}`;
+      const downloadLink = document.createElement('a');
+      downloadLink.href = downloadUrl;
+      downloadLink.setAttribute('download', fileName);
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+
+      setExportResult({
+        file_name: fileName,
+        size_mb: isServer ? (packageStatus?.server?.size_mb || 0.17) : (packageStatus?.portable?.size_mb || 54.9)
+      });
+      fetchPackageStatus();
     } catch (err) {
-      setExportError('Terjadi kesalahan saat memproses paket.');
+      setExportError(`Gagal memicu pengunduhan paket ${pkgType}.`);
     } finally {
-      setExportLoading(false);
+      setTimeout(() => setExportLoading(false), 1200);
     }
   };
 
@@ -887,6 +887,97 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
               </button>
             </div>
 
+            {/* KARTU KEDUA: PAKET SERVER LINUX & DOCKER (MULTI-OS) */}
+            <div style={{
+              background: 'rgba(15, 23, 42, 0.9)',
+              border: '1.5px solid rgba(56, 189, 248, 0.35)',
+              borderRadius: '16px',
+              padding: '18px 20px',
+              marginBottom: '14px',
+              boxShadow: '0 8px 24px rgba(56, 189, 248, 0.08)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Layers size={18} color="#38bdf8" />
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: '#f1f5f9' }}>
+                    Paket Server Linux & Multi-OS (VPS / Docker / Cloud)
+                  </span>
+                </div>
+                <span style={{
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  padding: '3px 8px',
+                  borderRadius: '6px',
+                  background: 'rgba(56, 189, 248, 0.15)',
+                  color: '#38bdf8',
+                  border: '1px solid rgba(56, 189, 248, 0.3)'
+                }}>
+                  🐧 Linux & Cloud Server
+                </span>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: '8px',
+                marginBottom: '16px',
+                fontSize: '11px',
+                color: '#cbd5e1'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#38bdf8" />
+                  <span><strong>Format Linux Asli:</strong> Dilengkapi <code>start_linux.sh</code> (LF)</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#38bdf8" />
+                  <span><strong>Docker Siap Pakai:</strong> <code>docker-compose.yml</code></span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#38bdf8" />
+                  <span><strong>Pre-built UI:</strong> Dashboard statis tanpa perlu Node.js</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <Check size={14} color="#38bdf8" />
+                  <span><strong>Bersih & Aman:</strong> Bebas .git & lisensi lama</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleBuildAndDownloadPackage('server')}
+                disabled={exportLoading}
+                style={{
+                  width: '100%',
+                  padding: '13px 18px',
+                  borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '13.5px',
+                  border: 'none',
+                  cursor: exportLoading ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 16px rgba(2, 132, 199, 0.4)',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                {exportLoading && exportLoadingType === 'server' ? (
+                  <RefreshCw size={16} className="spin" />
+                ) : (
+                  <Download size={16} />
+                )}
+                <span>
+                  {exportLoading && exportLoadingType === 'server'
+                    ? 'Sedang Menyiapkan Paket Server...'
+                    : `Unduh Paket Server Linux (.ZIP ${packageStatus?.server?.size_mb ? packageStatus.server.size_mb + ' MB' : ''})`}
+                </span>
+              </button>
+            </div>
+
             {/* FEEDBACK STATUS DOWNLOAD */}
             {exportResult && (
               <div style={{
@@ -949,59 +1040,6 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
               </ol>
             </div>
 
-            {/* OPSI TINGKAT LANJUT (SCRIPT SOURCE CODE INTERNAL) */}
-            <div style={{ marginTop: '14px', textAlign: 'center' }}>
-              <button
-                type="button"
-                onClick={() => setShowAdvancedScript(!showAdvancedScript)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#64748b',
-                  fontSize: '11px',
-                  cursor: 'pointer',
-                  textDecoration: 'underline'
-                }}
-              >
-                {showAdvancedScript ? 'Sembunyikan Opsi Script Internal' : 'Tampilkan Paket Script (Khusus Internal Pengembang)'}
-              </button>
-
-              {showAdvancedScript && (
-                <div style={{
-                  marginTop: '10px',
-                  background: 'rgba(239, 68, 68, 0.05)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  borderRadius: '12px',
-                  padding: '14px',
-                  textAlign: 'left'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#f87171', fontWeight: 700, fontSize: '12px', marginBottom: '6px' }}>
-                    <AlertTriangle size={15} />
-                    <span>PERINGATAN: Khusus Internal Server Anda</span>
-                  </div>
-                  <p style={{ margin: '0 0 10px', fontSize: '11px', color: '#94a3b8', lineHeight: '1.4' }}>
-                    Paket ini menyertakan source code Python & React terbuka. <strong>JANGAN</strong> berikan paket ini ke klien karena source code dapat di-copy-paste atau dibajak.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleBuildAndDownloadPackage('standard')}
-                    disabled={exportLoading}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      color: '#cbd5e1',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      cursor: exportLoading ? 'not-allowed' : 'pointer'
-                    }}
-                  >
-                    {exportLoading && exportLoadingType === 'standard' ? 'Mengemas...' : 'Unduh Paket Script Source Code (Internal)'}
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         )}
 

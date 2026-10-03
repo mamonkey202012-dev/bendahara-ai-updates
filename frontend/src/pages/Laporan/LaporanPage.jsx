@@ -415,7 +415,8 @@ export default function LaporanPage({ onRefreshData }) {
     await saveSPJKontrol(spjFormData);
     await loadAllData();
 
-    // Otomatis arahkan ke tab 'ceklist' (tersedia format 18 berkas untuk transport & 23 berkas untuk umum)
+    // Tutup ModalSPJKontrol agar tidak menumpuk dan membuka ModalPrintPreview secara bersih
+    setIsSPJModalOpen(false);
     setPrintDocTab('ceklist');
     setIsPrintReceiptOpen(true);
   };

@@ -4,8 +4,10 @@ import sys
 from sqlalchemy import func
 
 # Pastikan direktori root proyek terdaftar di sys.path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from database import SessionLocal, Transaksi, extract_tahun
+try:
+    from database import SessionLocal, Transaksi, extract_tahun
+except ImportError:
+    from backend.database import SessionLocal, Transaksi, extract_tahun
 
 
 def clean_currency_to_float(value) -> float:

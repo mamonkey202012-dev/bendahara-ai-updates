@@ -223,10 +223,6 @@ export default function KuitansiSPJ({
       {/* Print styles */}
       <style>{`
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 12mm 15mm 12mm 15mm;
-          }
           .doc-bukti-pengeluaran-kas {
             border: 1.5px solid #000000 !important;
             padding: 24px 30px !important;

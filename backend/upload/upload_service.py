@@ -10,8 +10,18 @@ BACKEND_DIR = os.path.dirname(CURRENT_DIR)
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
-from upload.pdf_parser import parse_bku_transactions
-from services.db_service import save_transactions, get_summary
+try:
+    from upload.pdf_parser import parse_bku_transactions
+except ImportError:
+    try:
+        from backend.upload.pdf_parser import parse_bku_transactions
+    except ImportError:
+        from .pdf_parser import parse_bku_transactions
+
+try:
+    from services.db_service import save_transactions, get_summary
+except ImportError:
+    from backend.services.db_service import save_transactions, get_summary
 
 
 def process_uploaded_pdf(file_path: str, filename: str = "") -> dict:

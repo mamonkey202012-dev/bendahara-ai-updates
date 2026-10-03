@@ -58,7 +58,7 @@ export default function ModalSPJKontrol({
   };
 
   return (
-    <div style={{
+    <div className="no-print modal-spj-kontrol-overlay" style={{
       position: 'fixed',
       top: 0,
       left: 0,

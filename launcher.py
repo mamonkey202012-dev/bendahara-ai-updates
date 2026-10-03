@@ -23,6 +23,14 @@ if ROOT_DIR not in sys.path:
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
+meipass_dir = getattr(sys, "_MEIPASS", None)
+if meipass_dir:
+    if meipass_dir not in sys.path:
+        sys.path.insert(0, meipass_dir)
+    backend_meipass = os.path.join(meipass_dir, "backend")
+    if os.path.exists(backend_meipass) and backend_meipass not in sys.path:
+        sys.path.insert(0, backend_meipass)
+
 try:
     os.chdir(BACKEND_DIR)
 except Exception:
@@ -35,7 +43,10 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-from backend.api import app
+try:
+    from backend.api import app
+except ImportError:
+    from api import app
 
 def open_browser_delayed(url: str, delay: float = 1.5):
     """Membuka peramban web otomatis setelah server aktif."""

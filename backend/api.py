@@ -9,17 +9,46 @@ BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
-from database import init_db
-from upload import upload_bp
-from laporan import laporan_bp, init_laporan_db
-from license_service import check_license_status, activate_system, generate_client_license, is_developer_environment
-from export_service import (
-    create_clean_client_zip,
-    create_clean_portable_zip,
-    get_export_status,
-    OUTPUT_ZIP_PATH,
-    PORTABLE_ZIP_PATH
-)
+try:
+    from database import init_db
+except ImportError:
+    from backend.database import init_db
+
+try:
+    from upload import upload_bp
+except ImportError:
+    from backend.upload import upload_bp
+
+try:
+    from laporan import laporan_bp, init_laporan_db
+except ImportError:
+    from backend.laporan import laporan_bp, init_laporan_db
+
+try:
+    from license_service import check_license_status, activate_system, generate_client_license, is_developer_environment
+except ImportError:
+    from backend.license_service import check_license_status, activate_system, generate_client_license, is_developer_environment
+
+try:
+    from export_service import (
+        create_clean_client_zip,
+        create_clean_portable_zip,
+        create_clean_server_zip,
+        get_export_status,
+        OUTPUT_ZIP_PATH,
+        PORTABLE_ZIP_PATH,
+        SERVER_ZIP_PATH
+    )
+except ImportError:
+    from backend.export_service import (
+        create_clean_client_zip,
+        create_clean_portable_zip,
+        create_clean_server_zip,
+        get_export_status,
+        OUTPUT_ZIP_PATH,
+        PORTABLE_ZIP_PATH,
+        SERVER_ZIP_PATH
+    )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
@@ -183,19 +212,19 @@ def export_build_client_package_route():
     pkg_type = request.args.get("type") or data.get("type", "portable")
 
     try:
-        if pkg_type == "standard":
-            res = create_clean_client_zip()
+        if pkg_type in ("server", "linux"):
+            res = create_clean_server_zip()
         else:
             res = create_clean_portable_zip()
         return jsonify(res), 200
     except Exception as e:
-        logger.error(f"Gagal membuat paket klien ({pkg_type}): {e}")
-        return jsonify({"success": False, "message": f"Gagal membuat paket klien: {str(e)}"}), 500
+        logger.error(f"Gagal membuat paket ({pkg_type}): {e}")
+        return jsonify({"success": False, "message": f"Gagal membuat paket: {str(e)}"}), 500
 
 
 @app.route("/api/export/download-client-package", methods=["GET"])
 def export_download_client_package_route():
-    """Mengunduh file arsip paket klien."""
+    """Mengunduh file arsip paket distribusi."""
     if not is_developer_environment():
         return jsonify({"success": False, "message": "Akses Ditolak"}), 403
 
@@ -204,6 +233,8 @@ def export_download_client_package_route():
 
     if pkg_type == "portable":
         zip_path = os.path.join(root_dir, "BendaharaAI_SiapPakai_Portable.zip")
+    elif pkg_type in ("server", "linux"):
+        zip_path = os.path.join(root_dir, "BendaharaAI_Server_Linux.zip")
     else:
         zip_path = OUTPUT_ZIP_PATH
 
@@ -216,6 +247,11 @@ def export_download_client_package_route():
                     "success": False,
                     "message": f"Paket Portable belum siap: {e}. Silakan jalankan 'BUAT_PAKET_EXE_KLIEN.bat' terlebih dahulu."
                 }), 404
+        elif pkg_type in ("server", "linux"):
+            try:
+                create_clean_server_zip()
+            except Exception as e:
+                return jsonify({"success": False, "message": f"Gagal membuat arsip server Linux: {e}"}), 500
         else:
             try:
                 create_clean_client_zip()

@@ -3,14 +3,33 @@ import tempfile
 import logging
 from flask import Blueprint, request, jsonify
 
-from upload.upload_service import process_uploaded_pdf
-from services.db_service import (
-    get_all_transactions,
-    get_summary,
-    clear_all_transactions,
-    delete_transactions_by_file,
-)
-from database import SessionLocal, Transaksi
+try:
+    from upload.upload_service import process_uploaded_pdf
+except ImportError:
+    try:
+        from backend.upload.upload_service import process_uploaded_pdf
+    except ImportError:
+        from .upload_service import process_uploaded_pdf
+
+try:
+    from services.db_service import (
+        get_all_transactions,
+        get_summary,
+        clear_all_transactions,
+        delete_transactions_by_file,
+    )
+except ImportError:
+    from backend.services.db_service import (
+        get_all_transactions,
+        get_summary,
+        clear_all_transactions,
+        delete_transactions_by_file,
+    )
+
+try:
+    from database import SessionLocal, Transaksi
+except ImportError:
+    from backend.database import SessionLocal, Transaksi
 from sqlalchemy import func
 
 logger = logging.getLogger(__name__)

@@ -1,13 +1,24 @@
 import os
+import sys
 from typing import Optional
 from datetime import datetime
 from sqlalchemy import create_engine, Integer, String, Float, DateTime, Text
 from sqlalchemy.orm import declarative_base, sessionmaker, Mapped, mapped_column
 
 # Path database SQLite (Mendukung kustomisasi path / URL database melalui environment variable)
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 DEFAULT_DB_PATH = os.path.join(BASE_DIR, "bendahara.db")
 DATABASE_PATH = os.getenv("BENDAHARA_DB_PATH", DEFAULT_DB_PATH)
+
+# Pastikan folder target database tersedia secara fisik di disk
+db_parent = os.path.dirname(os.path.abspath(DATABASE_PATH))
+if db_parent:
+    os.makedirs(db_parent, exist_ok=True)
+
 DATABASE_URL = os.getenv("BENDAHARA_DATABASE_URL") or os.getenv("DATABASE_URL") or f"sqlite:///{DATABASE_PATH}"
 
 # Inisialisasi engine SQLAlchemy

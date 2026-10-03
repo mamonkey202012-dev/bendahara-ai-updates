@@ -8,7 +8,8 @@ import { formatNomorSurat } from '../laporanConstants';
 export default function SuratPerjalananDinasHal1({
   voucher = {},
   formData = {},
-  schoolName = "SD Negeri 007 Long Ikis"
+  schoolName = "SD Negeri 007 Long Ikis",
+  tripData = null
 }) {
   const kepsekName = formData.nama_kepsek || "Mustasiuddin, S.Pd";
   const kepsekNip = formData.nip_kepsek || "198008102005021004";
@@ -21,17 +22,19 @@ export default function SuratPerjalananDinasHal1({
   const nomorSpd = formatNomorSurat(voucher, 'SPD', formData.nomor_spd);
 
   // Parse trip date
-  let tglBerangkat = "06/05/2026";
-  let tglKembali = "06/05/2026";
-  try {
-    if (formData.trips_json) {
-      const parsed = JSON.parse(formData.trips_json);
-      if (Array.isArray(parsed) && parsed[0]) {
-        tglBerangkat = parsed[0].tgl_berangkat || tglBerangkat;
-        tglKembali = parsed[0].tgl_kembali || tglKembali;
+  let tglBerangkat = tripData?.tgl_berangkat || "06/05/2026";
+  let tglKembali = tripData?.tgl_kembali || "06/05/2026";
+  if (!tripData) {
+    try {
+      if (formData.trips_json) {
+        const parsed = JSON.parse(formData.trips_json);
+        if (Array.isArray(parsed) && parsed[0]) {
+          tglBerangkat = parsed[0].tgl_berangkat || tglBerangkat;
+          tglKembali = parsed[0].tgl_kembali || tglKembali;
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
 
   return (
     <div className="doc-spd-hal1" style={{

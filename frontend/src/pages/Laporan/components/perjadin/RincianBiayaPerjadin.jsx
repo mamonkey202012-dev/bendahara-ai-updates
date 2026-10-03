@@ -8,7 +8,8 @@ import { formatNomorSurat } from '../laporanConstants';
 export default function RincianBiayaPerjadin({
   voucher = {},
   formData = {},
-  schoolName = "SD Negeri 007 Long Ikis"
+  schoolName = "SD Negeri 007 Long Ikis",
+  tripData = null
 }) {
   const bendaharaName = formData.nama_bendahara || "Rahmat Sutanto, S.Pd";
   const bendaharaNip = formData.nip_bendahara || "199101032020121013";
@@ -17,18 +18,20 @@ export default function RincianBiayaPerjadin({
   const nomorSpt = formatNomorSurat(voucher, 'SPT', formData.nomor_spt);
 
   // Parse trip date & total
-  let tripDate = "06/05/2026";
-  let nominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
-  try {
-    if (formData.trips_json) {
-      const parsed = JSON.parse(formData.trips_json);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        tripDate = parsed[0].tgl_berangkat || tripDate;
-        const sum = parsed.reduce((acc, t) => acc + (parseInt(t.nominal, 10) || 0), 0);
-        if (sum > 0) nominal = sum;
+  let tripDate = tripData?.tgl_berangkat || "06/05/2026";
+  let nominal = tripData ? (Number(tripData.nominal) || 0) : (Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000);
+  if (!tripData) {
+    try {
+      if (formData.trips_json) {
+        const parsed = JSON.parse(formData.trips_json);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          tripDate = parsed[0].tgl_berangkat || tripDate;
+          const sum = parsed.reduce((acc, t) => acc + (parseInt(t.nominal, 10) || 0), 0);
+          if (sum > 0) nominal = sum;
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
 
   // Terbilang helper
   function terbilang(n) {

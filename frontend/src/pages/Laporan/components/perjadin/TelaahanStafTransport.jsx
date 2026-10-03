@@ -7,7 +7,8 @@ import React from 'react';
 export default function TelaahanStafTransport({
   voucher = {},
   formData = {},
-  schoolName = "SD Negeri 007 Long Ikis"
+  schoolName = "SD Negeri 007 Long Ikis",
+  tripData = null
 }) {
   const kepsekName = formData.nama_kepsek || "Mustasiuddin, S.Pd";
   const kepsekNip = formData.nip_kepsek || "198008102005021004";
@@ -19,15 +20,17 @@ export default function TelaahanStafTransport({
   const jabatanTujuan = formData.jabatan_tujuan || "Ketua KKKS Kecamatan Long Ikis";
 
   // Parse trip date
-  let tripDate = "06/05/2026";
-  try {
-    if (formData.trips_json) {
-      const parsed = JSON.parse(formData.trips_json);
-      if (Array.isArray(parsed) && parsed[0]?.tgl_berangkat) {
-        tripDate = parsed[0].tgl_berangkat;
+  let tripDate = tripData?.tgl_berangkat || "06/05/2026";
+  if (!tripData) {
+    try {
+      if (formData.trips_json) {
+        const parsed = JSON.parse(formData.trips_json);
+        if (Array.isArray(parsed) && parsed[0]?.tgl_berangkat) {
+          tripDate = parsed[0].tgl_berangkat;
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
 
   return (
     <div className="doc-telaahan-staf" style={{

@@ -240,10 +240,6 @@ export default function SuratPerjanjianKerja({
       {/* ============================================================== */}
       <style>{`
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 14mm 16mm 14mm 16mm;
-          }
           body {
             background: #ffffff !important;
             color: #000000 !important;

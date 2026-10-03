@@ -465,10 +465,6 @@ export default function LembarCeklistSPJ({
       {/* Global Print-specific CSS injected for single page print */}
       <style>{`
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 8mm 12mm 8mm 12mm;
-          }
           .lembar-ceklist-container {
             padding: 0 !important;
             margin: 0 auto !important;

@@ -7,7 +7,8 @@ import React from 'react';
 export default function SuratPerjalananDinasHal2Visum({
   voucher = {},
   formData = {},
-  schoolName = "SD Negeri 007 Long Ikis"
+  schoolName = "SD Negeri 007 Long Ikis",
+  tripData = null
 }) {
   const kepsekName = formData.nama_kepsek || "Mustasiuddin, S.Pd";
   const kepsekNip = formData.nip_kepsek || "198008102005021004";
@@ -17,17 +18,19 @@ export default function SuratPerjalananDinasHal2Visum({
   const nipPejabatTujuan = formData.nip_pejabat_tujuan || "197001011995031001";
 
   // Parse trip date
-  let tglBerangkat = "06/05/2026";
-  let tglKembali = "06/05/2026";
-  try {
-    if (formData.trips_json) {
-      const parsed = JSON.parse(formData.trips_json);
-      if (Array.isArray(parsed) && parsed[0]) {
-        tglBerangkat = parsed[0].tgl_berangkat || tglBerangkat;
-        tglKembali = parsed[0].tgl_kembali || tglKembali;
+  let tglBerangkat = tripData?.tgl_berangkat || "06/05/2026";
+  let tglKembali = tripData?.tgl_kembali || "06/05/2026";
+  if (!tripData) {
+    try {
+      if (formData.trips_json) {
+        const parsed = JSON.parse(formData.trips_json);
+        if (Array.isArray(parsed) && parsed[0]) {
+          tglBerangkat = parsed[0].tgl_berangkat || tglBerangkat;
+          tglKembali = parsed[0].tgl_kembali || tglKembali;
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
 
   return (
     <div className="doc-spd-hal2-visum" style={{
