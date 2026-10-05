@@ -161,7 +161,7 @@ export default function ModalEditReferensi({
                   checked={formData.ppn}
                   onChange={(e) => setFormData({ ...formData, ppn: e.target.checked })}
                 />
-                <span>PPN</span>
+                <span>PPN (11%)</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', cursor: 'pointer' }}>
                 <input
@@ -170,6 +170,14 @@ export default function ModalEditReferensi({
                   onChange={(e) => setFormData({ ...formData, pph21: e.target.checked })}
                 />
                 <span>PPh 21</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={formData.pph22}
+                  onChange={(e) => setFormData({ ...formData, pph22: e.target.checked })}
+                />
+                <span>PPh 22</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', cursor: 'pointer' }}>
                 <input
@@ -186,6 +194,14 @@ export default function ModalEditReferensi({
                   onChange={(e) => setFormData({ ...formData, pph4: e.target.checked })}
                 />
                 <span>PPh 4 (Final)</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={formData.pb1}
+                  onChange={(e) => setFormData({ ...formData, pb1: e.target.checked })}
+                />
+                <span>PB1 (Restoran)</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', cursor: 'pointer' }}>
                 <input

@@ -18,19 +18,20 @@ export default function BuktiPengeluaranKasTransport({
   const bendaharaNip = formData.nip_bendahara || "199101032020121013";
   const pelakuName = formData.nama_pelaku || formData.nama_vendor || "Nama Guru / Pegawai, S.Pd";
   const pelakuNip = formData.nip_pelaku || "198001012010011001";
-  const maksud = formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const noBukti = voucher.no_bukti || "BNU21";
   const kodeRekening = voucher.kode_rekening || "5.1.02.04.01.0003";
   const nomorSpt = formatNomorSurat(voucher, 'SPT', formData.nomor_kas || formData.nomor_spt);
 
-  // Parse trip date & total
+  // Parse trip date, total & maksud
   let tripDate = "06/05/2026";
   let nominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
+  let tripMaksud = null;
   try {
     if (formData.trips_json) {
       const parsed = JSON.parse(formData.trips_json);
       if (Array.isArray(parsed) && parsed.length > 0) {
         tripDate = parsed[0].tgl_berangkat || tripDate;
+        tripMaksud = parsed[0].maksud_perjalanan || null;
         const sum = parsed.reduce((acc, t) => acc + (parseInt(t.nominal, 10) || 0), 0);
         if (sum > 0) nominal = sum;
       }
@@ -40,7 +41,12 @@ export default function BuktiPengeluaranKasTransport({
   if (tripData && !useVoucherTotal) {
     tripDate = tripData.tgl_berangkat || tripDate;
     nominal = Number(tripData.nominal) || nominal;
+    if (tripData.maksud_perjalanan || tripData.maksud) {
+      tripMaksud = tripData.maksud_perjalanan || tripData.maksud;
+    }
   }
+
+  const maksud = tripMaksud || formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
 
   // Terbilang helper
   function terbilang(n) {
@@ -57,7 +63,14 @@ export default function BuktiPengeluaranKasTransport({
     return terbilang(Math.floor(n / 1000000000)) + " milyar " + terbilang(n % 1000000000);
   }
 
-  const terbilangStr = `${terbilang(nominal).replace(/\s+/g, ' ').trim()} rupiah`;
+  const isDipungutPajak = formData.pajak_status === 'dipungut';
+  const nominalPajak = isDipungutPajak ? (Number(formData.pajak_nominal) || 0) : 0;
+  const nominalNetto = isDipungutPajak && nominalPajak > 0 ? (Number(formData.pajak_netto) || Math.max(0, nominal - nominalPajak)) : nominal;
+  const hasTax = isDipungutPajak && nominalPajak > 0;
+  const pajakLabel = (formData.pajak_tipe || 'PPh 21').toUpperCase();
+  const pajakNtpn = formData.pajak_ntpn ? `(NTPN: ${formData.pajak_ntpn})` : '';
+
+  const terbilangStr = `${terbilang(hasTax ? nominalNetto : nominal).replace(/\s+/g, ' ').trim()} rupiah`;
 
   return (
     <div className="doc-bukti-pengeluaran-kas" style={{
@@ -96,12 +109,36 @@ export default function BuktiPengeluaranKasTransport({
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>Kepala Sekolah {schoolName}</td>
             </tr>
             <tr>
-              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold' }}>Uang Sejumlah</td>
+              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: hasTax ? 'normal' : 'bold' }}>
+                Uang Sejumlah {hasTax ? '(Bruto)' : ''}
+              </td>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>:</td>
-              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold' }}>
+              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: hasTax ? 'normal' : 'bold' }}>
                 Rp {nominal.toLocaleString('id-ID')}
               </td>
             </tr>
+            {hasTax && (
+              <tr>
+                <td style={{ padding: '3px 0', verticalAlign: 'top', color: '#000000' }}>
+                  Potongan Pajak ({pajakLabel})
+                </td>
+                <td style={{ padding: '3px 0', verticalAlign: 'top', color: '#000000' }}>:</td>
+                <td style={{ padding: '3px 0', verticalAlign: 'top', color: '#000000' }}>
+                  - Rp {nominalPajak.toLocaleString('id-ID')} {pajakNtpn}
+                </td>
+              </tr>
+            )}
+            {hasTax && (
+              <tr>
+                <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold', borderTop: '1px dashed #000' }}>
+                  Jumlah Diterima Bersih (Netto)
+                </td>
+                <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold', borderTop: '1px dashed #000' }}>:</td>
+                <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold', borderTop: '1px dashed #000' }}>
+                  Rp {nominalNetto.toLocaleString('id-ID')}
+                </td>
+              </tr>
+            )}
             <tr>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>Untuk Pembayaran</td>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>:</td>
@@ -110,7 +147,7 @@ export default function BuktiPengeluaranKasTransport({
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '3px 0', verticalAlign: 'top' }}>Terbilang</td>
+              <td style={{ padding: '3px 0', verticalAlign: 'top' }}>Terbilang {hasTax ? '(Netto)' : ''}</td>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>:</td>
               <td style={{ padding: '3px 0', verticalAlign: 'top', fontStyle: 'italic', fontWeight: 'bold' }}>
                 {terbilangStr}
@@ -131,7 +168,7 @@ export default function BuktiPengeluaranKasTransport({
         {/* Kolom 1: Kepala Sekolah */}
         <div>
           <div>Mengetahui dan Menyetujui,</div>
-          <div style={{ fontWeight: 'bold', marginBottom: '55px' }}>Plt. Kepala Sekolah</div>
+          <div style={{ fontWeight: 'bold', marginBottom: '55px' }}>Kepala Sekolah</div>
           <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>{kepsekName}</div>
           <div style={{ fontSize: '10px' }}>NIP. {kepsekNip}</div>
         </div>
@@ -171,7 +208,9 @@ export default function BuktiPengeluaranKasTransport({
             <span style={{ border: '1px solid #000', padding: '2px 8px', fontSize: '10px' }}>Paraf: ......</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>Telah Di Pungut Pajak / SSP</span>
+            <span>
+              Telah Di Pungut Pajak / SSP: {hasTax ? `Rp ${nominalPajak.toLocaleString('id-ID')} (${pajakLabel} ${pajakNtpn})` : formData.pajak_status === 'bebas' ? 'Bebas Pajak (Biaya Riil)' : '......'}
+            </span>
             <span style={{ border: '1px solid #000', padding: '2px 8px', fontSize: '10px' }}>Paraf: ......</span>
           </div>
         </div>

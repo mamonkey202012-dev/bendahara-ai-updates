@@ -8,6 +8,7 @@ import { angkaTerbilang } from './laporanConstants';
 import { isBelanjaTransport } from '../LembarCeklistSPJ';
 import FormPejabatPekerjaBBJ from './FormPejabatPekerjaBBJ';
 import FormPengelolaanPerjadin from './FormPengelolaanPerjadin';
+import FormInputPajakBelanja from './FormInputPajakBelanja';
 
 /**
  * Modal Input Kontrol Kelengkapan SPJ & Persiapan Dokumen Cetak
@@ -55,6 +56,13 @@ export default function ModalSPJKontrol({
     if (field === 'nip_kepsek') localStorage.setItem('bosnas_kepsek_nip', val);
     if (field === 'nama_bendahara') localStorage.setItem('bosnas_bendahara_name', val);
     if (field === 'nip_bendahara') localStorage.setItem('bosnas_bendahara_nip', val);
+  };
+
+  const handleTaxChange = (field, val) => {
+    setSpjFormData(prev => ({
+      ...prev,
+      [field]: val
+    }));
   };
 
   return (
@@ -365,6 +373,15 @@ export default function ModalSPJKontrol({
               voucher={selectedVoucher}
             />
           )}
+
+          {/* Form Input Pajak Terpadu Ditiap Jenis Belanja (BHP, BBJ, BJJ, BHM, Transportasi) */}
+          <FormInputPajakBelanja
+            blokBelanja={isTransport ? 'transport' : selectedVoucher.blok_belanja || 'bhp'}
+            totalNominal={Number(selectedVoucher.total_pengeluaran || selectedVoucher.pengeluaran) || 0}
+            voucher={selectedVoucher}
+            formData={spjFormData}
+            onChange={handleTaxChange}
+          />
 
           {/* Form Input Kontrol Data Rekanan / Vendor (Disembunyikan jika transport karena sudah dihandle lengkap oleh FormPengelolaanPerjadin) */}
           {!isTransport && (

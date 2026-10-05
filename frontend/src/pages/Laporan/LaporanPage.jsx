@@ -18,6 +18,7 @@ import ModalEditReferensi from './components/ModalEditReferensi';
 import ModalSPJKontrol from './components/ModalSPJKontrol';
 import ModalPrintPreview from './components/ModalPrintPreview';
 import SubPageUsulKIB from './components/kib/SubPageUsulKIB';
+import { parseDateInfo, BULAN_OPTIONS } from '../RekapPajak/rekapPajakUtils';
 
 /**
  * LaporanPage
@@ -34,6 +35,43 @@ export default function LaporanPage({ onRefreshData }) {
   const [statusFilter, setStatusFilter] = useState('all');
   // Filter Tahun Anggaran: 'all' | '2026' | '2024' ... (Mencegah data bertumpuk)
   const [selectedTahun, setSelectedTahun] = useState('all');
+  // Filter Bulan & Periode: 'all' | '1'..'12' | 'q1'..'q4' | 'sem1'..'sem2' | 'custom'
+  const [selectedMonth, setSelectedMonth] = useState('all');
+  const [startMonth, setStartMonth] = useState(1);
+  const [endMonth, setEndMonth] = useState(12);
+
+  const handleMonthChange = (mode, customStart = null, customEnd = null) => {
+    setSelectedMonth(mode);
+    if (mode === 'all') {
+      setStartMonth(1);
+      setEndMonth(12);
+    } else if (['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].includes(mode)) {
+      const m = parseInt(mode, 10);
+      setStartMonth(m);
+      setEndMonth(m);
+    } else if (mode === 'q1') {
+      setStartMonth(1);
+      setEndMonth(3);
+    } else if (mode === 'q2') {
+      setStartMonth(4);
+      setEndMonth(6);
+    } else if (mode === 'q3') {
+      setStartMonth(7);
+      setEndMonth(9);
+    } else if (mode === 'q4') {
+      setStartMonth(10);
+      setEndMonth(12);
+    } else if (mode === 'sem1') {
+      setStartMonth(1);
+      setEndMonth(6);
+    } else if (mode === 'sem2') {
+      setStartMonth(7);
+      setEndMonth(12);
+    } else if (mode === 'custom') {
+      if (customStart !== null) setStartMonth(customStart);
+      if (customEnd !== null) setEndMonth(customEnd);
+    }
+  };
 
   // Sidebar Minimize State
   const [isSidebarMinimized, setIsSidebarMinimized] = useState(false);
@@ -103,7 +141,17 @@ export default function LaporanPage({ onRefreshData }) {
     alamat_vendor: '',
     npwp_vendor: '',
     catatan: '',
-    status_kelengkapan: 'perlu_vendor'
+    status_kelengkapan: 'perlu_vendor',
+    pajak_status: 'bebas',
+    pajak_tipe: '',
+    pajak_persen: 0,
+    pajak_dpp: 0,
+    pajak_nominal: 0,
+    pajak_netto: 0,
+    pajak_ntpn: '',
+    pajak_tgl_setor: '',
+    pajak_ket: '',
+    pajak_rincian_json: '{}'
   });
   const [isSavingSPJ, setIsSavingSPJ] = useState(false);
   const [spjSaveMsg, setSpjSaveMsg] = useState('');
@@ -160,8 +208,10 @@ export default function LaporanPage({ onRefreshData }) {
     rincian_objek: '',
     ppn: false,
     pph21: false,
+    pph22: false,
     pph23: false,
     pph4: false,
+    pb1: false,
     sspd: false,
     blok_belanja: 'bbj',
     keterangan: ''
@@ -194,6 +244,35 @@ export default function LaporanPage({ onRefreshData }) {
     setExpandedGroups(prev => ({ ...prev, [grp]: !prev[grp] }));
   };
 
+  // Hitung jumlah transaksi per-bulan untuk badge informasi
+  const monthCounts = useMemo(() => {
+    const counts = { all: 0 };
+    for (let m = 1; m <= 12; m++) counts[m] = 0;
+    counts.q1 = 0; counts.q2 = 0; counts.q3 = 0; counts.q4 = 0;
+    counts.sem1 = 0; counts.sem2 = 0;
+
+    if (rekapData?.items) {
+      rekapData.items.forEach(item => {
+        if (selectedTahun !== 'all' && String(item.tahun || '') !== String(selectedTahun)) return;
+        if (selectedBlok !== 'all' && item.blok_belanja !== selectedBlok) return;
+        if (selectedSub !== 'all' && item.sub_kategori !== selectedSub) return;
+        const d = parseDateInfo(item.tanggal, item.tahun);
+        if (d.month) {
+          counts[d.month] = (counts[d.month] || 0) + 1;
+          if (d.month <= 3) counts.q1 += 1;
+          else if (d.month <= 6) counts.q2 += 1;
+          else if (d.month <= 9) counts.q3 += 1;
+          else counts.q4 += 1;
+
+          if (d.month <= 6) counts.sem1 += 1;
+          else counts.sem2 += 1;
+        }
+        counts.all += 1;
+      });
+    }
+    return counts;
+  }, [rekapData, selectedTahun, selectedBlok, selectedSub]);
+
   // Filtered Items for Main Content Table
   const filteredReportItems = useMemo(() => {
     if (!rekapData || !rekapData.items) return [];
@@ -203,6 +282,15 @@ export default function LaporanPage({ onRefreshData }) {
     // Filter by Tahun Anggaran (double safety)
     if (selectedTahun !== 'all') {
       list = list.filter(item => String(item.tahun || '') === String(selectedTahun));
+    }
+
+    // Filter by Bulan / Periode
+    if (selectedMonth !== 'all') {
+      list = list.filter(item => {
+        const d = parseDateInfo(item.tanggal, item.tahun);
+        if (d.month === null) return true;
+        return d.month >= startMonth && d.month <= endMonth;
+      });
     }
 
     // Filter by Blok Belanja
@@ -233,7 +321,35 @@ export default function LaporanPage({ onRefreshData }) {
     }
 
     return list;
-  }, [rekapData, selectedTahun, selectedBlok, selectedSub, statusFilter, reportSearch]);
+  }, [rekapData, selectedTahun, selectedMonth, startMonth, endMonth, selectedBlok, selectedSub, statusFilter, reportSearch]);
+
+  // Hitung Status Counts dinamis sesuai filter tahun dan bulan
+  const currentStatusCounts = useMemo(() => {
+    let list = rekapData?.items || [];
+    if (selectedTahun !== 'all') {
+      list = list.filter(item => String(item.tahun || '') === String(selectedTahun));
+    }
+    if (selectedBlok !== 'all') {
+      list = list.filter(item => item.blok_belanja === selectedBlok);
+    }
+    if (selectedSub !== 'all') {
+      list = list.filter(item => item.sub_kategori === selectedSub);
+    }
+    if (selectedMonth !== 'all') {
+      list = list.filter(item => {
+        const d = parseDateInfo(item.tanggal, item.tahun);
+        if (d.month === null) return true;
+        return d.month >= startMonth && d.month <= endMonth;
+      });
+    }
+
+    return {
+      total: list.length,
+      siap_cetak: list.filter(i => i.status_kelengkapan === 'siap_cetak').length,
+      perlu_vendor: list.filter(i => i.status_kelengkapan === 'perlu_vendor').length,
+      belum_ada_referensi: list.filter(i => i.status_kelengkapan === 'belum_ada_referensi').length
+    };
+  }, [rekapData, selectedTahun, selectedBlok, selectedSub, selectedMonth, startMonth, endMonth]);
 
   // Statistics for Current View
   const currentViewStats = useMemo(() => {
@@ -241,13 +357,21 @@ export default function LaporanPage({ onRefreshData }) {
     const count = filteredReportItems.length;
     const ppn = filteredReportItems.filter(i => i.ppn).length;
     const pph21 = filteredReportItems.filter(i => i.pph21).length;
+    const pph22 = filteredReportItems.filter(i => i.pph22).length;
     const pph23 = filteredReportItems.filter(i => i.pph23).length;
     const pph4 = filteredReportItems.filter(i => i.pph4).length;
+    const pb1 = filteredReportItems.filter(i => i.pb1).length;
+    const totalPajak = filteredReportItems.reduce((acc, curr) => acc + (parseFloat(curr.spj_kontrol?.pajak_nominal) || 0), 0);
+    const totalNetto = filteredReportItems.reduce((acc, curr) => {
+      const bruto = curr.total_pengeluaran || curr.pengeluaran || 0;
+      const pot = parseFloat(curr.spj_kontrol?.pajak_nominal) || 0;
+      return acc + (bruto - pot);
+    }, 0);
     const siapCetak = filteredReportItems.filter(i => i.status_kelengkapan === 'siap_cetak').length;
     const perluVendor = filteredReportItems.filter(i => i.status_kelengkapan === 'perlu_vendor').length;
     const belumReferensi = filteredReportItems.filter(i => i.status_kelengkapan === 'belum_ada_referensi').length;
 
-    return { totalPengeluaran, count, ppn, pph21, pph23, pph4, siapCetak, perluVendor, belumReferensi };
+    return { totalPengeluaran, totalPajak, totalNetto, count, ppn, pph21, pph22, pph23, pph4, pb1, siapCetak, perluVendor, belumReferensi };
   }, [filteredReportItems]);
 
   // Active Menu Label
@@ -273,8 +397,10 @@ export default function LaporanPage({ onRefreshData }) {
       rincian_objek: '',
       ppn: false,
       pph21: false,
+      pph22: false,
       pph23: false,
       pph4: false,
+      pb1: false,
       sspd: false,
       blok_belanja: 'bbj',
       keterangan: ''
@@ -291,8 +417,10 @@ export default function LaporanPage({ onRefreshData }) {
       rincian_objek: '',
       ppn: true,
       pph21: false,
+      pph22: false,
       pph23: false,
       pph4: false,
+      pb1: false,
       sspd: false,
       blok_belanja: 'bhp',
       keterangan: 'Ditambahkan otomatis dari status kelengkapan BKU'
@@ -308,8 +436,10 @@ export default function LaporanPage({ onRefreshData }) {
       rincian_objek: item.rincian_objek,
       ppn: Boolean(item.ppn),
       pph21: Boolean(item.pph21),
+      pph22: Boolean(item.pph22),
       pph23: Boolean(item.pph23),
       pph4: Boolean(item.pph4),
+      pb1: Boolean(item.pb1),
       sspd: Boolean(item.sspd),
       blok_belanja: item.blok_belanja || 'bbj',
       keterangan: item.keterangan || ''
@@ -368,6 +498,17 @@ export default function LaporanPage({ onRefreshData }) {
       npwp_vendor: item.spj_kontrol?.npwp_vendor || '',
       catatan: item.spj_kontrol?.catatan || '',
       status_kelengkapan: item.status_kelengkapan === 'siap_cetak' ? 'siap_cetak' : 'perlu_vendor',
+      // Form Input Pajak Data
+      pajak_status: item.spj_kontrol?.pajak_status || (item.ppn || item.pph21 || item.pph23 || item.pph4 ? 'dipungut' : 'bebas'),
+      pajak_tipe: item.spj_kontrol?.pajak_tipe || '',
+      pajak_persen: item.spj_kontrol?.pajak_persen || 0,
+      pajak_dpp: item.spj_kontrol?.pajak_dpp || item.total_pengeluaran || item.pengeluaran || 0,
+      pajak_nominal: item.spj_kontrol?.pajak_nominal || 0,
+      pajak_netto: item.spj_kontrol?.pajak_netto || item.total_pengeluaran || item.pengeluaran || 0,
+      pajak_ntpn: item.spj_kontrol?.pajak_ntpn || '',
+      pajak_tgl_setor: item.spj_kontrol?.pajak_tgl_setor || item.tanggal || '',
+      pajak_ket: item.spj_kontrol?.pajak_ket || '',
+      pajak_rincian_json: item.spj_kontrol?.pajak_rincian_json || '{}',
       nama_kepsek: item.spj_kontrol?.nama_kepsek || savedKepsek,
       nip_kepsek: item.spj_kontrol?.nip_kepsek || savedNipKepsek,
       nama_bendahara: item.spj_kontrol?.nama_bendahara || savedBendahara,
@@ -476,17 +617,22 @@ export default function LaporanPage({ onRefreshData }) {
                 currentViewStats={currentViewStats}
               />
 
-              {/* Search & Filter Toolbar */}
+              {/* Search & Filter Toolbar with Month and Year Filter */}
               <LaporanFilterToolbar
                 reportSearch={reportSearch}
                 setReportSearch={setReportSearch}
                 selectedTahun={selectedTahun}
                 setSelectedTahun={setSelectedTahun}
                 availableYears={rekapData?.summary?.available_years || []}
+                selectedMonth={selectedMonth}
+                startMonth={startMonth}
+                endMonth={endMonth}
+                onMonthChange={handleMonthChange}
+                monthCounts={monthCounts}
                 totalFiltered={filteredReportItems.length}
                 statusFilter={statusFilter}
                 setStatusFilter={setStatusFilter}
-                statusCounts={rekapData?.summary?.status_counts || {}}
+                statusCounts={currentStatusCounts}
                 totalAll={rekapData?.items?.length || 0}
               />
 

@@ -17,12 +17,12 @@ export default function SuratPerintahTugasTransport({
   const pelakuNip = formData.nip_pelaku || "198001012010011001";
   const pangkatGol = formData.pangkat_gol || "Penata Muda / III/a";
   const pelakuJabatan = formData.jabatan_pelaku || "Guru Kelas / Pegawai";
-  const maksud = formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const tujuan = formData.tempat_tujuan || "Tana Paser";
 
-  // Parse trip date
+  // Parse trip date & maksud
   let tglBerangkat = tripData?.tgl_berangkat || "06/05/2026";
   let tglKembali = tripData?.tgl_kembali || "06/05/2026";
+  let tripMaksud = tripData?.maksud_perjalanan || tripData?.maksud || null;
   if (!tripData) {
     try {
       if (formData.trips_json) {
@@ -30,10 +30,12 @@ export default function SuratPerintahTugasTransport({
         if (Array.isArray(parsed) && parsed[0]) {
           tglBerangkat = parsed[0].tgl_berangkat || tglBerangkat;
           tglKembali = parsed[0].tgl_kembali || tglKembali;
+          if (parsed[0].maksud_perjalanan) tripMaksud = parsed[0].maksud_perjalanan;
         }
       }
     } catch (e) {}
   }
+  const maksud = tripMaksud || formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
 
   // Generate Nomor SPT Otomatis dari nomor bukti
   const nomorSpt = formatNomorSurat(voucher, 'SPT', formData.nomor_spt);

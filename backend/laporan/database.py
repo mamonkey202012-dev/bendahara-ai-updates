@@ -43,8 +43,10 @@ class ReferensiRekening(Base):
     rincian_objek = Column(String(255), nullable=False)
     ppn = Column(Boolean, default=False)
     pph21 = Column(Boolean, default=False)
+    pph22 = Column(Boolean, default=False)
     pph23 = Column(Boolean, default=False)
     pph4 = Column(Boolean, default=False)
+    pb1 = Column(Boolean, default=False)  # Pajak Daerah / PB1 Restoran (10%)
     sspd = Column(Boolean, default=False)
     blok_belanja = Column(String(20), default="bbj")  # bhp, bbj, bjj, bhm, dll.
     sub_kategori = Column(String(50), nullable=True)  # peralatan_mesin, aset_gedung, honorarium, outsourcing, pemasangan, pemeliharaan_mesin, pemeliharaan_gedung, atk_cetak, dll.
@@ -61,8 +63,10 @@ class ReferensiRekening(Base):
             "rincian_objek": str(getattr(self, "rincian_objek", "") or ""),
             "ppn": bool(getattr(self, "ppn", False)),
             "pph21": bool(getattr(self, "pph21", False)),
+            "pph22": bool(getattr(self, "pph22", False)),
             "pph23": bool(getattr(self, "pph23", False)),
             "pph4": bool(getattr(self, "pph4", False)),
+            "pb1": bool(getattr(self, "pb1", False)),
             "sspd": bool(getattr(self, "sspd", False)),
             "blok_belanja": str(getattr(self, "blok_belanja", "") or "").lower(),
             "sub_kategori": str(getattr(self, "sub_kategori", "") or ""),
@@ -76,6 +80,7 @@ class SPJKontrol(Base):
     """
     Model Database untuk mencatat status kontrol kelengkapan dan data rekanan/vendor SPJ per No Bukti & Tahun Anggaran.
     Mendukung multi-tahun dengan voucher_key unik (tahun::no_bukti) agar nomor bukti antar tahun tidak tertumpuk/bertabrakan.
+    Mencakup data form input pajak lengkap ditiap jenis belanja (BHP, BBJ, BJJ, BHM, Transportasi).
     """
     __tablename__ = "spj_kontrol"
 
@@ -88,6 +93,19 @@ class SPJKontrol(Base):
     npwp_vendor = Column(String(50), nullable=True)
     status_kelengkapan = Column(String(50), default="perlu_vendor")  # siap_cetak, perlu_vendor, belum_ada_referensi
     catatan = Column(String(255), nullable=True)
+
+    # Kolom Form Input Pajak Terpadu (Ditiap Jenis Belanja: BHP, BBJ, BJJ, BHM, Transport)
+    pajak_status = Column(String(50), default="bebas")  # "dipungut", "bebas", "menunggu"
+    pajak_tipe = Column(String(100), nullable=True)  # e.g. "ppn,pph22", "pph21", "pph23", "pb1"
+    pajak_persen = Column(Float, default=0.0)
+    pajak_dpp = Column(Float, default=0.0)
+    pajak_nominal = Column(Float, default=0.0)
+    pajak_netto = Column(Float, default=0.0)
+    pajak_ntp = Column(String(100), nullable=True)
+    pajak_ntpn = Column(String(100), nullable=True)
+    pajak_tgl_setor = Column(String(50), nullable=True)
+    pajak_ket = Column(String(255), nullable=True)
+    pajak_rincian_json = Column(Text, nullable=True)
 
     # Kolom Tambahan Khusus Blok Belanja BBJ (Jasa, Honorarium, Outsourcing)
     nama_kepsek = Column(String(100), nullable=True)
@@ -129,6 +147,19 @@ class SPJKontrol(Base):
             "npwp_vendor": str(getattr(self, "npwp_vendor", None) or ""),
             "status_kelengkapan": str(getattr(self, "status_kelengkapan", None) or "perlu_vendor"),
             "catatan": str(getattr(self, "catatan", None) or ""),
+            # Kolom Pajak
+            "pajak_status": str(getattr(self, "pajak_status", None) or "bebas"),
+            "pajak_tipe": str(getattr(self, "pajak_tipe", None) or ""),
+            "pajak_persen": float(getattr(self, "pajak_persen", 0.0) or 0.0),
+            "pajak_dpp": float(getattr(self, "pajak_dpp", 0.0) or 0.0),
+            "pajak_nominal": float(getattr(self, "pajak_nominal", 0.0) or 0.0),
+            "pajak_netto": float(getattr(self, "pajak_netto", 0.0) or 0.0),
+            "pajak_ntp": str(getattr(self, "pajak_ntp", None) or ""),
+            "pajak_ntpn": str(getattr(self, "pajak_ntpn", None) or ""),
+            "pajak_tgl_setor": str(getattr(self, "pajak_tgl_setor", None) or ""),
+            "pajak_ket": str(getattr(self, "pajak_ket", None) or ""),
+            "pajak_rincian_json": str(getattr(self, "pajak_rincian_json", None) or "{}"),
+            # Pejabat BBJ
             "nama_kepsek": str(getattr(self, "nama_kepsek", None) or ""),
             "nip_kepsek": str(getattr(self, "nip_kepsek", None) or ""),
             "nama_bendahara": str(getattr(self, "nama_bendahara", None) or ""),
@@ -259,6 +290,18 @@ def init_laporan_db():
             ("nama_pejabat_tujuan", "VARCHAR(100)"),
             ("nip_pejabat_tujuan", "VARCHAR(50)"),
             ("trips_json", "VARCHAR(2000)"),
+            # Kolom Input Pajak
+            ("pajak_status", "VARCHAR(50) DEFAULT 'bebas'"),
+            ("pajak_tipe", "VARCHAR(100) DEFAULT ''"),
+            ("pajak_persen", "FLOAT DEFAULT 0.0"),
+            ("pajak_dpp", "FLOAT DEFAULT 0.0"),
+            ("pajak_nominal", "FLOAT DEFAULT 0.0"),
+            ("pajak_netto", "FLOAT DEFAULT 0.0"),
+            ("pajak_ntp", "VARCHAR(100) DEFAULT ''"),
+            ("pajak_ntpn", "VARCHAR(100) DEFAULT ''"),
+            ("pajak_tgl_setor", "VARCHAR(50) DEFAULT ''"),
+            ("pajak_ket", "VARCHAR(255) DEFAULT ''"),
+            ("pajak_rincian_json", "TEXT DEFAULT '{}'"),
         ]
         for col_name, col_def in dynamic_cols:
             if cols and col_name not in cols:
@@ -274,6 +317,16 @@ def init_laporan_db():
         conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_spj_kontrol_no_bukti ON spj_kontrol(no_bukti)")
         conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS uq_spj_kontrol_vkey ON spj_kontrol(voucher_key)")
         conn.commit()
+
+        # Migrasi tabel referensi_kode_rekening bila belum ada pph22 dan pb1
+        ref_cursor = conn.exec_driver_sql("PRAGMA table_info(referensi_kode_rekening)")
+        ref_cols = [row[1] for row in ref_cursor.fetchall()]
+        if ref_cols and "pph22" not in ref_cols:
+            conn.exec_driver_sql("ALTER TABLE referensi_kode_rekening ADD COLUMN pph22 BOOLEAN DEFAULT 0")
+            conn.commit()
+        if ref_cols and "pb1" not in ref_cols:
+            conn.exec_driver_sql("ALTER TABLE referensi_kode_rekening ADD COLUMN pb1 BOOLEAN DEFAULT 0")
+            conn.commit()
 
     logger.info(f"Database referensi terpisah 'laporan_referensi.db' berhasil disiapkan di {LAPORAN_DB_PATH}")
 

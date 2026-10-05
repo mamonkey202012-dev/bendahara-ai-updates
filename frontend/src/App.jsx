@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import LicenseModal from './components/LicenseModal';
+import TelegramModal from './components/TelegramModal';
 import HasilUploadPage from './pages/HasilUpload/HasilUploadPage';
 import LaporanPage from './pages/Laporan/LaporanPage';
+import RekapPajakPage from './pages/RekapPajak/RekapPajakPage';
+import RegisterPenutupanKasPage from './pages/RegisterPenutupanKas/RegisterPenutupanKasPage';
 import { fetchSummary, fetchTransactions, fetchFiles } from './services/api';
 
 export default function App() {
@@ -10,6 +13,8 @@ export default function App() {
   const [activePage, setActivePage] = useState(() => {
     const path = window.location.pathname.toLowerCase();
     const hash = window.location.hash.toLowerCase();
+    if (path.includes('pajak') || hash.includes('pajak')) return 'pajak';
+    if (path.includes('penutupan-kas') || hash.includes('penutupan-kas')) return 'penutupan-kas';
     if (path.includes('laporan') || hash.includes('laporan')) return 'laporan';
     return 'upload';
   });
@@ -24,6 +29,26 @@ export default function App() {
   const [isLicensed, setIsLicensed] = useState(true); // Default true until checked
   const [isDev, setIsDev] = useState(false);
   const [showLicenseModal, setShowLicenseModal] = useState(false);
+
+  // Telegram state
+  const [showTelegramModal, setShowTelegramModal] = useState(false);
+  const [telegramStatus, setTelegramStatus] = useState(null);
+
+  const fetchTelegramStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/telegram/status');
+      if (res.ok) {
+        const data = await res.json();
+        setTelegramStatus(data);
+      }
+    } catch (e) {
+      console.warn("Gagal memuat status Telegram:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTelegramStatus();
+  }, [fetchTelegramStatus]);
 
   // Check license
   const checkLicense = useCallback(async () => {
@@ -46,6 +71,7 @@ export default function App() {
     checkLicense();
   }, [checkLicense]);
 
+
   // Sync HTML data-theme attribute
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -57,7 +83,11 @@ export default function App() {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
-      if (path.includes('laporan') || hash.includes('laporan')) {
+      if (path.includes('pajak') || hash.includes('pajak')) {
+        setActivePage('pajak');
+      } else if (path.includes('penutupan-kas') || hash.includes('penutupan-kas')) {
+        setActivePage('penutupan-kas');
+      } else if (path.includes('laporan') || hash.includes('laporan')) {
         setActivePage('laporan');
       } else {
         setActivePage('upload');
@@ -69,7 +99,7 @@ export default function App() {
 
   const handleNavigate = (page) => {
     setActivePage(page);
-    const targetUrl = page === 'laporan' ? '/laporan' : '/';
+    const targetUrl = page === 'pajak' ? '/pajak' : page === 'penutupan-kas' ? '/penutupan-kas' : page === 'laporan' ? '/laporan' : '/';
     window.history.pushState(null, '', targetUrl);
   };
 
@@ -109,7 +139,7 @@ export default function App() {
 
   const handleRefresh = async () => {
     showToast("Memperbarui data...");
-    await Promise.all([loadData(), checkLicense()]);
+    await Promise.all([loadData(), checkLicense(), fetchTelegramStatus()]);
     showToast("✅ Seluruh data berhasil disinkronkan!");
   };
 
@@ -135,6 +165,8 @@ export default function App() {
         onNavigate={handleNavigate}
         isDev={isDev}
         onOpenLicense={() => setShowLicenseModal(true)}
+        onOpenTelegram={() => setShowTelegramModal(true)}
+        telegramStatus={telegramStatus}
       />
 
       {/* License Modal Gate */}
@@ -144,9 +176,23 @@ export default function App() {
         onActivationSuccess={handleActivationSuccess}
       />
 
-      {/* Main Content: Dynamic Switch between Kas & Laporan (/laporan) */}
+      {/* Telegram Token & Bot Manager Modal */}
+      <TelegramModal
+        isOpen={showTelegramModal}
+        onClose={() => setShowTelegramModal(false)}
+        onTokenUpdated={() => {
+          fetchTelegramStatus();
+          showToast("✅ Pengaturan Bot Telegram berhasil diperbarui!");
+        }}
+      />
+
+      {/* Main Content: Dynamic Switch between Kas, Laporan, Rekap Pajak, & Penutupan Kas */}
       <main style={{ flex: 1 }}>
-        {activePage === 'laporan' ? (
+        {activePage === 'pajak' ? (
+          <RekapPajakPage onRefreshData={handleRefresh} />
+        ) : activePage === 'penutupan-kas' ? (
+          <RegisterPenutupanKasPage onRefreshData={handleRefresh} />
+        ) : activePage === 'laporan' ? (
           <LaporanPage onRefreshData={handleRefresh} />
         ) : (
           <HasilUploadPage
@@ -154,9 +200,12 @@ export default function App() {
             transactions={transactions}
             files={files}
             onRefreshData={handleRefresh}
+            onOpenTelegram={() => setShowTelegramModal(true)}
+            telegramStatus={telegramStatus}
           />
         )}
       </main>
+
 
       {/* Footer */}
       <footer className="no-print" style={{

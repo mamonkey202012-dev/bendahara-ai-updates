@@ -15,22 +15,24 @@ export default function TelaahanStafTransport({
   const pelakuName = formData.nama_pelaku || formData.nama_vendor || "Nama Guru / Pegawai, S.Pd";
   const pelakuNip = formData.nip_pelaku || "198001012010011001";
   const pelakuJabatan = formData.jabatan_pelaku || "Guru Kelas / Pegawai";
-  const maksud = formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const tujuan = formData.tempat_tujuan || "Tana Paser";
   const jabatanTujuan = formData.jabatan_tujuan || "Ketua KKKS Kecamatan Long Ikis";
 
-  // Parse trip date
+  // Parse trip date & maksud
   let tripDate = tripData?.tgl_berangkat || "06/05/2026";
+  let tripMaksud = tripData?.maksud_perjalanan || tripData?.maksud || null;
   if (!tripData) {
     try {
       if (formData.trips_json) {
         const parsed = JSON.parse(formData.trips_json);
-        if (Array.isArray(parsed) && parsed[0]?.tgl_berangkat) {
-          tripDate = parsed[0].tgl_berangkat;
+        if (Array.isArray(parsed) && parsed[0]) {
+          if (parsed[0].tgl_berangkat) tripDate = parsed[0].tgl_berangkat;
+          if (parsed[0].maksud_perjalanan) tripMaksud = parsed[0].maksud_perjalanan;
         }
       }
     } catch (e) {}
   }
+  const maksud = tripMaksud || formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
 
   return (
     <div className="doc-telaahan-staf" style={{

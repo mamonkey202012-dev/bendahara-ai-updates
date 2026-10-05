@@ -189,8 +189,10 @@ export default function ModalReferensi({
               <option value="semua">Semua Pajak</option>
               <option value="ppn">Kena PPN</option>
               <option value="pph21">Kena PPh 21</option>
+              <option value="pph22">Kena PPh 22</option>
               <option value="pph23">Kena PPh 23</option>
               <option value="pph4">Kena PPh 4</option>
+              <option value="pb1">Kena PB1 (Restoran)</option>
               <option value="sspd">SSPD</option>
             </select>
           </div>
@@ -210,11 +212,13 @@ export default function ModalReferensi({
                 <th style={{ padding: '10px 14px', width: '40px' }}>No</th>
                 <th style={{ padding: '10px 14px', width: '170px' }}>Kode Rekening</th>
                 <th style={{ padding: '10px 14px' }}>Rincian Objek</th>
-                <th style={{ padding: '10px 8px', textAlign: 'center', width: '50px' }}>PPN</th>
-                <th style={{ padding: '10px 8px', textAlign: 'center', width: '60px' }}>PPh21</th>
-                <th style={{ padding: '10px 8px', textAlign: 'center', width: '60px' }}>PPh23</th>
-                <th style={{ padding: '10px 8px', textAlign: 'center', width: '50px' }}>PPh4</th>
-                <th style={{ padding: '10px 8px', textAlign: 'center', width: '50px' }}>SSPD</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '45px' }}>PPN</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '50px' }}>PPh21</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '50px' }}>PPh22</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '50px' }}>PPh23</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '45px' }}>PPh4</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '45px' }}>PB1</th>
+                <th style={{ padding: '10px 6px', textAlign: 'center', width: '45px' }}>SSPD</th>
                 <th style={{ padding: '10px 14px', textAlign: 'center', width: '70px' }}>Blok</th>
                 <th style={{ padding: '10px 14px', textAlign: 'center', width: '80px' }}>Aksi</th>
               </tr>
@@ -222,7 +226,7 @@ export default function ModalReferensi({
             <tbody>
               {referensiList.length === 0 ? (
                 <tr>
-                  <td colSpan="10" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  <td colSpan="12" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
                     Tidak ditemukan kode referensi yang cocok.
                   </td>
                 </tr>
@@ -239,19 +243,25 @@ export default function ModalReferensi({
                     <td style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {ref.rincian_objek}
                     </td>
-                    <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
                       {ref.ppn ? <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
                     </td>
-                    <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
                       {ref.pph21 ? <span style={{ color: '#38bdf8', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
                     </td>
-                    <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
+                      {ref.pph22 ? <span style={{ color: '#f59e0b', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
+                    </td>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
                       {ref.pph23 ? <span style={{ color: '#f59e0b', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
                     </td>
-                    <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
                       {ref.pph4 ? <span style={{ color: '#c084fc', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
                     </td>
-                    <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
+                      {ref.pb1 ? <span style={{ color: '#eab308', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
+                    </td>
+                    <td style={{ padding: '10px 6px', textAlign: 'center' }}>
                       {ref.sspd ? <span style={{ color: '#2dd4bf', fontWeight: 800 }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
                     </td>
                     <td style={{ padding: '10px 14px', textAlign: 'center' }}>

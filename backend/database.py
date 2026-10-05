@@ -3,7 +3,7 @@ import sys
 from typing import Optional
 from datetime import datetime
 from sqlalchemy import create_engine, Integer, String, Float, DateTime, Text
-from sqlalchemy.orm import declarative_base, sessionmaker, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, sessionmaker, Mapped, mapped_column
 
 # Path database SQLite (Mendukung kustomisasi path / URL database melalui environment variable)
 if getattr(sys, "frozen", False):
@@ -33,7 +33,8 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Base class declarative
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
 
 
 import re
@@ -90,6 +91,25 @@ class Transaksi(Base):
         }
 
 
+class SystemSetting(Base):
+    """
+    Model tabel konfigurasi & preferensi sistem umum (Key-Value store terpusat).
+    Menyimpan pengaturan seperti token Telegram bot, konfigurasi aplikasi, dsb.
+    """
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "key": self.key,
+            "value": self.value,
+            "updated_at": self.updated_at.strftime("%Y-%m-%d %H:%M:%S") if self.updated_at else None
+        }
+
+
 def init_db():
     """
     Membuat semua tabel di database SQLite jika belum ada,
@@ -123,5 +143,40 @@ def get_db_session():
     return SessionLocal()
 
 
+def get_setting(key: str, default: Optional[str] = None) -> Optional[str]:
+    """
+    Mengambil nilai pengaturan sistem dari tabel system_settings.
+    """
+    try:
+        with SessionLocal() as session:
+            setting = session.get(SystemSetting, key)
+            if setting and setting.value is not None:
+                return str(setting.value)
+    except Exception as e:
+        print(f"Warning: Gagal membaca setting '{key}': {e}")
+    return default
+
+
+def set_setting(key: str, value: Optional[str]) -> bool:
+    """
+    Menyimpan atau memperbarui nilai pengaturan sistem di tabel system_settings.
+    """
+    try:
+        with SessionLocal() as session:
+            setting = session.get(SystemSetting, key)
+            if setting:
+                setting.value = value
+                setting.updated_at = datetime.utcnow()
+            else:
+                setting = SystemSetting(key=key, value=value, updated_at=datetime.utcnow())
+                session.add(setting)
+            session.commit()
+            return True
+    except Exception as e:
+        print(f"Warning: Gagal menyimpan setting '{key}': {e}")
+        return False
+
+
 if __name__ == "__main__":
     init_db()
+

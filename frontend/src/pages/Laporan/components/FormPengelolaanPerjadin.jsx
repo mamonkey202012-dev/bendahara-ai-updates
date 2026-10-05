@@ -19,18 +19,26 @@ export default function FormPengelolaanPerjadin({
     try {
       if (formData.trips_json) {
         const parsed = JSON.parse(formData.trips_json);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((item, idx) => ({
+            ...item,
+            id: item.id || idx + 1,
+            maksud_perjalanan: item.maksud_perjalanan || formData.maksud_perjadin || voucher.uraian || 'Biaya Transportasi Perjalanan Dinas'
+          }));
+        }
       }
     } catch (e) {}
     
     // Default 1 trip
     const defaultDate = voucher.tanggal ? formatDisplayDate(voucher.tanggal) : "06/05/2026";
+    const defaultMaksud = formData.maksud_perjadin || voucher.uraian || 'Biaya Transportasi Perjalanan Dinas';
     return [
       {
         id: 1,
         tgl_berangkat: defaultDate,
         tgl_kembali: defaultDate,
         nominal: totalNominal || 450000,
+        maksud_perjalanan: defaultMaksud,
         aktif: true
       }
     ];
@@ -57,6 +65,7 @@ export default function FormPengelolaanPerjadin({
   const addTrip = () => {
     const nextId = trips.length + 1;
     const defaultDate = trips[trips.length - 1]?.tgl_kembali || "06/05/2026";
+    const defaultMaksud = trips[trips.length - 1]?.maksud_perjalanan || formData.maksud_perjadin || voucher.uraian || 'Biaya Transportasi Perjalanan Dinas';
     const newTrips = [
       ...trips,
       {
@@ -64,6 +73,7 @@ export default function FormPengelolaanPerjadin({
         tgl_berangkat: defaultDate,
         tgl_kembali: defaultDate,
         nominal: 0,
+        maksud_perjalanan: defaultMaksud,
         aktif: true
       }
     ];
@@ -411,7 +421,7 @@ export default function FormPengelolaanPerjadin({
             letterSpacing: '0.3px',
             textTransform: 'uppercase'
           }}>
-            <span>4. RINCIAN MULTI-TRIP (TANGGAL BERANGKAT, KEMBALI &amp; NOMINAL)</span>
+            <span>4. RINCIAN MULTI-TRIP (TANGGAL, MAKSUD PERJALANAN &amp; NOMINAL)</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -448,98 +458,136 @@ export default function FormPengelolaanPerjadin({
         </div>
 
         {/* Trips List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {trips.map((trip, idx) => (
             <div
               key={trip.id || idx}
               style={{
-                display: 'grid',
-                gridTemplateColumns: '80px 1fr 1fr 1.2fr 110px auto',
+                display: 'flex',
+                flexDirection: 'column',
                 gap: '10px',
-                alignItems: 'center',
-                padding: '10px 14px',
+                padding: '12px 14px',
                 borderRadius: '8px',
                 background: 'rgba(99, 102, 241, 0.05)',
                 border: '1px solid rgba(99, 102, 241, 0.3)'
               }}
             >
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#818cf8' }}>
-                Trip #{idx + 1}
+              {/* Baris 1: Informasi Trip, Tanggal, Nominal & Status */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '75px 1fr 1fr 1.2fr 110px auto',
+                gap: '10px',
+                alignItems: 'center'
+              }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#818cf8' }}>
+                  Trip #{idx + 1}
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '10px', color: '#94a3b8', marginBottom: '2px' }}>
+                    Tgl Berangkat:
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="06/05/2026"
+                    value={trip.tgl_berangkat || ''}
+                    onChange={(e) => updateTripField(idx, 'tgl_berangkat', e.target.value)}
+                    style={{ ...inputStyle, padding: '5px 8px', fontSize: '11.5px' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '10px', color: '#94a3b8', marginBottom: '2px' }}>
+                    Tgl Kembali:
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="06/05/2026"
+                    value={trip.tgl_kembali || ''}
+                    onChange={(e) => updateTripField(idx, 'tgl_kembali', e.target.value)}
+                    style={{ ...inputStyle, padding: '5px 8px', fontSize: '11.5px' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '10px', color: '#94a3b8', marginBottom: '2px' }}>
+                    Nominal Trip Ini:
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="450000"
+                    value={trip.nominal !== undefined ? trip.nominal : 450000}
+                    onChange={(e) => updateTripField(idx, 'nominal', e.target.value)}
+                    style={{ ...inputStyle, padding: '5px 8px', fontSize: '11.5px', fontWeight: 700 }}
+                  />
+                </div>
+
+                <div>
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '5px 8px',
+                    borderRadius: '6px',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    width: '100%',
+                    justifyContent: 'center'
+                  }}>
+                    <CheckCircle2 size={12} /> Trip Aktif
+                  </span>
+                </div>
+
+                {trips.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeTrip(idx)}
+                    title="Hapus trip ini"
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#ef4444',
+                      cursor: 'pointer',
+                      padding: '4px'
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '10px', color: '#94a3b8', marginBottom: '2px' }}>
-                  Tgl Berangkat:
-                </label>
-                <input
-                  type="text"
-                  placeholder="06/05/2026"
-                  value={trip.tgl_berangkat || ''}
-                  onChange={(e) => updateTripField(idx, 'tgl_berangkat', e.target.value)}
-                  style={{ ...inputStyle, padding: '5px 8px', fontSize: '11.5px' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '10px', color: '#94a3b8', marginBottom: '2px' }}>
-                  Tgl Kembali:
-                </label>
-                <input
-                  type="text"
-                  placeholder="06/05/2026"
-                  value={trip.tgl_kembali || ''}
-                  onChange={(e) => updateTripField(idx, 'tgl_kembali', e.target.value)}
-                  style={{ ...inputStyle, padding: '5px 8px', fontSize: '11.5px' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '10px', color: '#94a3b8', marginBottom: '2px' }}>
-                  Nominal Trip Ini:
-                </label>
-                <input
-                  type="number"
-                  placeholder="450000"
-                  value={trip.nominal !== undefined ? trip.nominal : 450000}
-                  onChange={(e) => updateTripField(idx, 'nominal', e.target.value)}
-                  style={{ ...inputStyle, padding: '5px 8px', fontSize: '11.5px', fontWeight: 700 }}
-                />
-              </div>
-
-              <div>
-                <span style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '5px 8px',
-                  borderRadius: '6px',
-                  background: '#2563eb',
-                  color: '#ffffff',
+              {/* Baris 2: Maksud Perjalanan Khusus Trip Ini */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                paddingTop: '8px',
+                borderTop: '1px dashed rgba(99, 102, 241, 0.2)'
+              }}>
+                <label style={{
                   fontSize: '11px',
+                  color: '#94a3b8',
+                  whiteSpace: 'nowrap',
                   fontWeight: 600,
-                  width: '100%',
-                  justifyContent: 'center'
+                  minWidth: '105px'
                 }}>
-                  <CheckCircle2 size={12} /> Trip Aktif
-                </span>
-              </div>
-
-              {trips.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeTrip(idx)}
-                  title="Hapus trip ini"
+                  Maksud Perjalanan:
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Mengikuti Rapat Koordinasi Bendahara BOS di Dinas Pendidikan..."
+                  value={trip.maksud_perjalanan || ''}
+                  onChange={(e) => updateTripField(idx, 'maksud_perjalanan', e.target.value)}
                   style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#ef4444',
-                    cursor: 'pointer',
-                    padding: '4px'
+                    ...inputStyle,
+                    padding: '5px 10px',
+                    fontSize: '11.5px',
+                    flex: 1
                   }}
-                >
-                  <Trash2 size={14} />
-                </button>
-              )}
+                />
+              </div>
             </div>
           ))}
         </div>

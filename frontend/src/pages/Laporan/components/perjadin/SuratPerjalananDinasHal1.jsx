@@ -16,14 +16,14 @@ export default function SuratPerjalananDinasHal1({
   const pelakuName = formData.nama_pelaku || formData.nama_vendor || "Nama Guru / Pegawai, S.Pd";
   const pangkatGol = formData.pangkat_gol || "Penata Muda / III/a";
   const pelakuJabatan = formData.jabatan_pelaku || "Guru Kelas / Pegawai";
-  const maksud = formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const tujuan = formData.tempat_tujuan || "Tana Paser";
   const kodeRekening = voucher.kode_rekening || "5.1.02.04.01.0003";
   const nomorSpd = formatNomorSurat(voucher, 'SPD', formData.nomor_spd);
 
-  // Parse trip date
+  // Parse trip date & maksud
   let tglBerangkat = tripData?.tgl_berangkat || "06/05/2026";
   let tglKembali = tripData?.tgl_kembali || "06/05/2026";
+  let tripMaksud = tripData?.maksud_perjalanan || tripData?.maksud || null;
   if (!tripData) {
     try {
       if (formData.trips_json) {
@@ -31,10 +31,12 @@ export default function SuratPerjalananDinasHal1({
         if (Array.isArray(parsed) && parsed[0]) {
           tglBerangkat = parsed[0].tgl_berangkat || tglBerangkat;
           tglKembali = parsed[0].tgl_kembali || tglKembali;
+          if (parsed[0].maksud_perjalanan) tripMaksud = parsed[0].maksud_perjalanan;
         }
       }
     } catch (e) {}
   }
+  const maksud = tripMaksud || formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
 
   return (
     <div className="doc-spd-hal1" style={{

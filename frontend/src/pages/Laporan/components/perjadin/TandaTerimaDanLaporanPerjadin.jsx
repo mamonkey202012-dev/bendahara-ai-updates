@@ -17,7 +17,6 @@ export default function TandaTerimaDanLaporanPerjadin({
   const pelakuNip = formData.nip_pelaku || "198001012010011001";
   const pangkatGol = formData.pangkat_gol || "Penata Muda / III/a";
   const pelakuJabatan = formData.jabatan_pelaku || "Guru Kelas / Pegawai";
-  const maksud = formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const tujuan = formData.tempat_tujuan || "Tana Paser";
 
   // Parse trips list
@@ -44,6 +43,8 @@ export default function TandaTerimaDanLaporanPerjadin({
   }
 
   const tripDate = tripData?.tgl_berangkat || trips[0]?.tgl_berangkat || "06/05/2026";
+  const tripMaksud = tripData?.maksud_perjalanan || tripData?.maksud || trips[0]?.maksud_perjalanan || trips[0]?.maksud;
+  const maksud = tripMaksud || formData.maksud_perjadin || voucher.uraian || "Biaya Transportasi Perjalanan Dinas";
   const totalNominal = trips.reduce((sum, t) => sum + (parseInt(t.nominal, 10) || 0), 0) || Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
 
   return (
@@ -145,16 +146,11 @@ export default function TandaTerimaDanLaporanPerjadin({
             </tr>
             <tr>
               <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold' }}>C. Tujuan</td>
-              <td style={{ padding: '3px 0', verticalAlign: 'top' }}>:</td>
+              <td style={{ width: '15px', padding: '3px 0', verticalAlign: 'top' }}>:</td>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>{tujuan}</td>
             </tr>
             <tr>
-              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold' }}>D. Maksud</td>
-              <td style={{ padding: '3px 0', verticalAlign: 'top' }}>:</td>
-              <td style={{ padding: '3px 0', verticalAlign: 'top' }}>{maksud}</td>
-            </tr>
-            <tr>
-              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold' }}>E. Kesimpulan</td>
+              <td style={{ padding: '3px 0', verticalAlign: 'top', fontWeight: 'bold' }}>D. Kesimpulan</td>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>:</td>
               <td style={{ padding: '3px 0', verticalAlign: 'top' }}>Telah melaksanakan kegiatan dengan tertib dan lancar.</td>
             </tr>

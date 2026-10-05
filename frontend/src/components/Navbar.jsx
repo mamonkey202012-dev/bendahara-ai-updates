@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key } from 'lucide-react';
+import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Percent, FileCheck, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key, Send } from 'lucide-react';
 
-export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense, isDev }) {
+export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense, isDev, onOpenTelegram, telegramStatus }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [versionInfo, setVersionInfo] = useState(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -174,6 +174,52 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               <BookOpen size={14} />
               <span>Laporan Realisasi & SPJ</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate && onNavigate('pajak')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 16px',
+                borderRadius: '9999px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                background: activePage === 'pajak' ? 'linear-gradient(135deg, #059669 0%, #0d9488 100%)' : 'transparent',
+                color: activePage === 'pajak' ? '#ffffff' : 'var(--text-secondary)',
+                boxShadow: activePage === 'pajak' ? '0 2px 10px rgba(5, 150, 105, 0.4)' : 'none',
+                transition: 'all 0.18s ease'
+              }}
+            >
+              <Percent size={14} />
+              <span>Rekap Pajak</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate && onNavigate('penutupan-kas')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 16px',
+                borderRadius: '9999px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                background: activePage === 'penutupan-kas' ? 'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)' : 'transparent',
+                color: activePage === 'penutupan-kas' ? '#ffffff' : 'var(--text-secondary)',
+                boxShadow: activePage === 'penutupan-kas' ? '0 2px 10px rgba(37, 99, 235, 0.4)' : 'none',
+                transition: 'all 0.18s ease'
+              }}
+            >
+              <FileCheck size={14} />
+              <span>Penutupan Kas</span>
+            </button>
           </nav>
 
           {/* Server Status & Quick Actions */}
@@ -267,6 +313,42 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               {isDev ? <Sparkles size={13} color="#a5b4fc" /> : <Key size={13} color="#818cf8" />}
               <span>{isDev ? '👑 Panel Pemilik' : 'Lisensi'}</span>
             </button>
+
+            {/* Bot Telegram & Token Manager Button */}
+            <button
+              type="button"
+              onClick={onOpenTelegram}
+              className="btn btn-secondary"
+              title="Pengaturan Bot Telegram, Ganti Token API & Status"
+              style={{
+                padding: '6px 12px',
+                fontSize: '12px',
+                borderRadius: '8px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                color: telegramStatus?.has_token ? '#38bdf8' : 'var(--text-secondary)',
+                border: telegramStatus?.has_token ? '1px solid rgba(42, 171, 238, 0.35)' : '1px solid var(--border-subtle)',
+                fontWeight: 600
+              }}
+            >
+              <Send size={13} color={telegramStatus?.has_token ? '#38bdf8' : 'currentColor'} />
+              <span>Bot Telegram</span>
+              {telegramStatus?.has_token && (
+                <span
+                  style={{
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: '#10b981',
+                    boxShadow: '0 0 6px #10b981'
+                  }}
+                  title="Bot Terhubung"
+                />
+              )}
+            </button>
+
 
             {/* Cetak Button */}
             {activePage === 'upload' && (

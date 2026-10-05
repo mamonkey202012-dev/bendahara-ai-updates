@@ -1,8 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { UploadCloud, CheckCircle2, AlertTriangle, Loader2, Trash2, Database } from 'lucide-react';
+import { UploadCloud, CheckCircle2, AlertTriangle, Loader2, Trash2, Database, Send } from 'lucide-react';
 import { uploadPdfFile } from './uploadApi';
 
-export default function DirectUploadSection({ onUploadSuccess }) {
+export default function DirectUploadSection({ onUploadSuccess, onOpenTelegram, telegramStatus }) {
   const [isUploading, setIsUploading] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const fileInputRef = useRef(null);
@@ -98,6 +98,29 @@ export default function DirectUploadSection({ onUploadSuccess }) {
               </>
             )}
           </button>
+
+          {onOpenTelegram && (
+            <button
+              type="button"
+              onClick={onOpenTelegram}
+              className="btn btn-secondary"
+              style={{
+                padding: '10px 15px',
+                fontSize: '13px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                background: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                color: telegramStatus?.has_token ? '#38bdf8' : 'var(--text-secondary)',
+                border: telegramStatus?.has_token ? '1px solid rgba(42, 171, 238, 0.35)' : '1px solid var(--border-subtle)',
+                fontWeight: 600
+              }}
+              title="Konfigurasi token API Bot Telegram"
+            >
+              <Send size={14} color={telegramStatus?.has_token ? '#38bdf8' : 'currentColor'} />
+              <span>{telegramStatus?.has_token ? (telegramStatus.bot_info?.username ? `@${telegramStatus.bot_info.username}` : 'Bot Aktif') : 'Kirim via Telegram'}</span>
+            </button>
+          )}
         </div>
       </div>
 

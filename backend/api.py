@@ -50,8 +50,28 @@ except ImportError:
         SERVER_ZIP_PATH
     )
 
+try:
+    from telegram_service import (
+        get_telegram_status,
+        test_telegram_token,
+        save_telegram_token,
+        clear_telegram_token,
+        get_telegram_token,
+        bot_runner
+    )
+except ImportError:
+    from backend.telegram_service import (
+        get_telegram_status,
+        test_telegram_token,
+        save_telegram_token,
+        clear_telegram_token,
+        get_telegram_token,
+        bot_runner
+    )
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("BendaharaAPI")
+
 
 # Path ke bundle frontend hasil build (Mendukung mode Script, Docker, dan PyInstaller Standalone)
 def get_frontend_dist_path() -> str:
@@ -93,36 +113,47 @@ app.register_blueprint(upload_bp, url_prefix="/api")
 app.register_blueprint(laporan_bp, url_prefix="/api")
 
 
-# Sajikan Frontend Dashboard Statis (Tidak membutuhkan Node.js di sisi Klien)
-if os.path.exists(FRONTEND_DIST) and os.path.exists(os.path.join(FRONTEND_DIST, "index.html")):
-    @app.route("/", defaults={"path": ""})
-    @app.route("/<path:path>")
-    def serve_frontend(path):
-        """Menyajikan halaman UI React secara langsung tanpa perlu Node.js."""
-        if path != "" and os.path.exists(os.path.join(FRONTEND_DIST, path)):
-            return send_from_directory(FRONTEND_DIST, path)
-        return send_from_directory(FRONTEND_DIST, "index.html")
-else:
-    @app.route("/", methods=["GET"])
-    def index():
-        """Rute selamat datang & pengalihan langsung ke antarmuka Frontend Vite."""
-        return """
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Bendahara AI - Backend API</title>
-            <meta http-equiv="refresh" content="2; url=http://localhost:5173">
-        </head>
-        <body style="background:#0b0f19;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;">
-            <div style="text-align:center;">
-                <h2>Backend API Berjalan Normal</h2>
-                <p>Mengalihkan ke Web Dashboard (http://localhost:5173)...</p>
-            </div>
-        </body>
-        </html>
-        """
+# ==============================================================================
+# Sajikan Frontend Dashboard Statis (Mendukung SPA Route /pajak, /laporan, dll.)
+# ==============================================================================
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve_frontend(path):
+    """Menyajikan halaman UI React secara langsung tanpa perlu Node.js di sisi Klien."""
+    dist_dir = get_frontend_dist_path()
+    if os.path.exists(dist_dir) and os.path.exists(os.path.join(dist_dir, "index.html")):
+        if path != "" and os.path.exists(os.path.join(dist_dir, path)):
+            return send_from_directory(dist_dir, path)
+        return send_from_directory(dist_dir, "index.html")
+
+    return """
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Bendahara AI - Backend API</title>
+        <meta http-equiv="refresh" content="2; url=http://localhost:5173">
+    </head>
+    <body style="background:#0b0f19;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;">
+        <div style="text-align:center;">
+            <h2>Backend API Berjalan Normal</h2>
+            <p>Mengalihkan ke Web Dashboard (http://localhost:5173)...</p>
+        </div>
+    </body>
+    </html>
+    """
+
+
+@app.errorhandler(404)
+def handle_404(e):
+    """Fallback 404 untuk rute SPA React (misal: /pajak, /laporan) saat diakses atau direfresh langsung."""
+    if not request.path.startswith("/api/"):
+        dist_dir = get_frontend_dist_path()
+        index_file = os.path.join(dist_dir, "index.html")
+        if os.path.exists(index_file):
+            return send_file(index_file), 200
+    return jsonify({"error": "Endpoint tidak ditemukan.", "path": request.path}), 404
 
 
 APP_VERSION = "2.1.0"
@@ -261,9 +292,101 @@ def export_download_client_package_route():
     return send_file(zip_path, as_attachment=True, download_name=os.path.basename(zip_path))
 
 
+# ==============================================================================
+# Endpoint Manajemen Token & Status Bot Telegram
+# ==============================================================================
+
+@app.route("/api/telegram/status", methods=["GET"])
+def telegram_status_route():
+    """Mengembalikan status konfigurasi token dan status aktif bot saat ini."""
+    try:
+        status = get_telegram_status()
+        return jsonify(status), 200
+    except Exception as e:
+        logger.error(f"Gagal memeriksa status Telegram: {e}")
+        return jsonify({"success": False, "message": str(e)}), 500
+
+
+@app.route("/api/telegram/test", methods=["POST"])
+def telegram_test_route():
+    """Menguji token Telegram API sebelum disimpan."""
+    data = request.get_json(silent=True) or {}
+    token = data.get("token", "").strip()
+    if not token:
+        return jsonify({"success": False, "message": "Token tidak boleh kosong."}), 400
+
+    is_valid, bot_info_or_err = test_telegram_token(token)
+    if is_valid:
+        bot_uname = bot_info_or_err.get("username", "") if isinstance(bot_info_or_err, dict) else ""
+        return jsonify({
+            "success": True,
+            "valid": True,
+            "bot": bot_info_or_err,
+            "message": f"Koneksi berhasil! Terhubung ke bot @{bot_uname}." if bot_uname else "Koneksi berhasil terhubung ke Telegram API."
+        }), 200
+    else:
+        return jsonify({
+            "success": False,
+            "valid": False,
+            "message": str(bot_info_or_err)
+        }), 400
+
+
+@app.route("/api/telegram/save", methods=["POST"])
+def telegram_save_route():
+    """Menyimpan atau mengganti token bot Telegram baru dan mengaktifkan bot."""
+    data = request.get_json(silent=True) or {}
+    token = data.get("token", "").strip()
+    restart_service = data.get("restart_service", True)
+
+    success, message, bot_info = save_telegram_token(token, restart_service=restart_service)
+    return jsonify({
+        "success": success,
+        "message": message,
+        "bot": bot_info,
+        "status": get_telegram_status()
+    }), (200 if success else 400)
+
+
+@app.route("/api/telegram/clear", methods=["POST"])
+def telegram_clear_route():
+    """Menghapus token bot Telegram dan menonaktifkan bot."""
+    success, message, _ = clear_telegram_token()
+    return jsonify({
+        "success": success,
+        "message": message,
+        "status": get_telegram_status()
+    }), 200
+
+
+@app.route("/api/telegram/restart", methods=["POST"])
+def telegram_restart_route():
+    """Memulai ulang layanan bot Telegram di latar belakang."""
+    token = get_telegram_token()
+    if not token:
+        return jsonify({"success": False, "message": "Token Telegram belum dikonfigurasi."}), 400
+
+    started, msg = bot_runner.start(token)
+    return jsonify({
+        "success": started,
+        "message": msg,
+        "status": get_telegram_status()
+    }), (200 if started else 400)
+
+
+# Jalankan bot otomatis di latar belakang saat server API aktif (jika token sudah disetel)
+try:
+    _saved_token = get_telegram_token()
+    if _saved_token:
+        logger.info("Token Telegram terdeteksi. Memulai layanan Bot Telegram...")
+        bot_runner.start(_saved_token)
+except Exception as _e:
+    logger.warning(f"Bot Telegram tidak dapat dimulai saat boot: {_e}")
+
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
     print(f"[*] Server API Bendahara AI berjalan di http://localhost:{port}")
     app.run(host="0.0.0.0", port=port, debug=False)
+
 

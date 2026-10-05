@@ -85,8 +85,10 @@ def create_referensi(data):
             rincian_objek=data.get("rincian_objek", "").strip(),
             ppn=bool(data.get("ppn", False)),
             pph21=bool(data.get("pph21", False)),
+            pph22=bool(data.get("pph22", False)),
             pph23=bool(data.get("pph23", False)),
             pph4=bool(data.get("pph4", False)),
+            pb1=bool(data.get("pb1", False)),
             sspd=bool(data.get("sspd", False)),
             blok_belanja=(data.get("blok_belanja") or "bbj").lower().strip(),
             keterangan=data.get("keterangan", "").strip()
@@ -119,10 +121,14 @@ def update_referensi(ref_id, data):
             setattr(item, "ppn", bool(data["ppn"]))
         if "pph21" in data:
             setattr(item, "pph21", bool(data["pph21"]))
+        if "pph22" in data:
+            setattr(item, "pph22", bool(data["pph22"]))
         if "pph23" in data:
             setattr(item, "pph23", bool(data["pph23"]))
         if "pph4" in data:
             setattr(item, "pph4", bool(data["pph4"]))
+        if "pb1" in data:
+            setattr(item, "pb1", bool(data["pb1"]))
         if "sspd" in data:
             setattr(item, "sspd", bool(data["sspd"]))
         if "blok_belanja" in data:
@@ -258,7 +264,35 @@ def get_spj_kontrol(no_bukti, tahun=None):
             "alamat_vendor": "",
             "npwp_vendor": "",
             "status_kelengkapan": "perlu_vendor",
-            "catatan": ""
+            "catatan": "",
+            "pajak_status": "bebas",
+            "pajak_tipe": "",
+            "pajak_persen": 0.0,
+            "pajak_dpp": 0.0,
+            "pajak_nominal": 0.0,
+            "pajak_netto": 0.0,
+            "pajak_ntp": "",
+            "pajak_ntpn": "",
+            "pajak_tgl_setor": "",
+            "pajak_ket": "",
+            "pajak_rincian_json": "{}",
+            "nama_kepsek": "",
+            "nip_kepsek": "",
+            "nama_bendahara": "",
+            "nip_bendahara": "",
+            "jabatan_pekerja": "",
+            "vol_pekerja": "1",
+            "satuan_pekerja": "Per Bulan",
+            "nama_pelaku": "",
+            "nip_pelaku": "",
+            "pangkat_gol": "",
+            "jabatan_pelaku": "",
+            "maksud_perjadin": "",
+            "tempat_tujuan": "",
+            "jabatan_tujuan": "",
+            "nama_pejabat_tujuan": "",
+            "nip_pejabat_tujuan": "",
+            "trips_json": ""
         }
     finally:
         session.close()
@@ -352,6 +386,42 @@ def save_spj_kontrol(no_bukti, data=None, tahun=None):
             setattr(record, "nip_pejabat_tujuan", (data["nip_pejabat_tujuan"] or "").strip())
         if "trips_json" in data:
             setattr(record, "trips_json", str(data["trips_json"] or "").strip())
+
+        # Kolom Data Input Pajak Belanja
+        if "pajak_status" in data:
+            setattr(record, "pajak_status", (data["pajak_status"] or "bebas").strip())
+        if "pajak_tipe" in data:
+            setattr(record, "pajak_tipe", (data["pajak_tipe"] or "").strip())
+        if "pajak_persen" in data:
+            try:
+                setattr(record, "pajak_persen", float(data["pajak_persen"] or 0))
+            except (ValueError, TypeError):
+                setattr(record, "pajak_persen", 0.0)
+        if "pajak_dpp" in data:
+            try:
+                setattr(record, "pajak_dpp", float(data["pajak_dpp"] or 0))
+            except (ValueError, TypeError):
+                setattr(record, "pajak_dpp", 0.0)
+        if "pajak_nominal" in data:
+            try:
+                setattr(record, "pajak_nominal", float(data["pajak_nominal"] or 0))
+            except (ValueError, TypeError):
+                setattr(record, "pajak_nominal", 0.0)
+        if "pajak_netto" in data:
+            try:
+                setattr(record, "pajak_netto", float(data["pajak_netto"] or 0))
+            except (ValueError, TypeError):
+                setattr(record, "pajak_netto", 0.0)
+        if "pajak_ntp" in data:
+            setattr(record, "pajak_ntp", (data["pajak_ntp"] or "").strip())
+        if "pajak_ntpn" in data:
+            setattr(record, "pajak_ntpn", (data["pajak_ntpn"] or "").strip())
+        if "pajak_tgl_setor" in data:
+            setattr(record, "pajak_tgl_setor", (data["pajak_tgl_setor"] or "").strip())
+        if "pajak_ket" in data:
+            setattr(record, "pajak_ket", (data["pajak_ket"] or "").strip())
+        if "pajak_rincian_json" in data:
+            setattr(record, "pajak_rincian_json", str(data["pajak_rincian_json"] or "").strip())
 
         # Update status kelengkapan jika disertakan
         if "status_kelengkapan" in data and data["status_kelengkapan"]:
@@ -620,12 +690,22 @@ def get_laporan_rekap(tahun=None):
                 "status_kelengkapan": status_kelengkapan
             })
 
+        total_pajak = sum(float((x.get("spj_kontrol") or {}).get("pajak_nominal") or 0.0) for x in rekap_items)
+        total_netto = sum(
+            float((x.get("spj_kontrol") or {}).get("pajak_netto") or x.get("total_pengeluaran") or 0.0)
+            if ((x.get("spj_kontrol") or {}).get("pajak_status") == "dipungut" and float((x.get("spj_kontrol") or {}).get("pajak_nominal") or 0) > 0)
+            else float(x.get("total_pengeluaran") or 0.0)
+            for x in rekap_items
+        )
+
         return {
             "success": True,
             "summary": {
                 "total_voucher": len(rekap_items),
                 "total_transaksi": len(transaksi_list),
                 "total_pengeluaran": total_pengeluaran,
+                "total_pajak": total_pajak,
+                "total_netto": total_netto,
                 "total_bhp": total_bhp,
                 "total_bbj": total_bbj,
                 "total_bjj": total_bjj,

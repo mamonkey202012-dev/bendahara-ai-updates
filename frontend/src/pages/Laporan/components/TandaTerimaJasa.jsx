@@ -35,7 +35,14 @@ export default function TandaTerimaJasa({
   const jabatanDisplay = jabatanPekerja || voucher.referensi_objek || voucher.uraian || "Pekerja Jasa Administrasi";
   const keperluanDisplay = spjData.catatan || voucher.uraian || voucher.referensi_objek || `Belanja ${jabatanDisplay}`;
 
-  const terbilangStr = `*${angkaTerbilang(totalPengeluaran).toLowerCase()}*`;
+  const isDipungutPajak = spjData.pajak_status === 'dipungut';
+  const nominalPajak = isDipungutPajak ? (Number(spjData.pajak_nominal) || 0) : 0;
+  const nominalNetto = isDipungutPajak && nominalPajak > 0 ? (Number(spjData.pajak_netto) || Math.max(0, totalPengeluaran - nominalPajak)) : totalPengeluaran;
+  const hasTax = isDipungutPajak && nominalPajak > 0;
+  const pajakLabel = (spjData.pajak_tipe || 'PPh 21').toUpperCase();
+  const pajakNtpn = spjData.pajak_ntpn ? `(NTPN: ${spjData.pajak_ntpn})` : '';
+
+  const terbilangStr = `*${angkaTerbilang(hasTax ? nominalNetto : totalPengeluaran).toLowerCase()}*`;
 
   return (
     <div className="tanda-terima-jasa-container" style={{
@@ -145,13 +152,35 @@ export default function TandaTerimaJasa({
         <tfoot>
           <tr style={{ fontWeight: 'bold' }}>
             <td colSpan="5" style={{ padding: '7px 10px', textAlign: 'right', borderRight: '1px solid #000000' }}>
-              TOTAL KESELURUHAN :
+              JUMLAH BRUTO :
             </td>
-            <td style={{ padding: '7px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: '#1d4ed8' }}>
+            <td style={{ padding: '7px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: hasTax ? '#000000' : '#1d4ed8' }}>
               {formatRupiah(totalPengeluaran)}
             </td>
             <td style={{ padding: '7px 6px' }}></td>
           </tr>
+          {hasTax && (
+            <tr style={{ fontWeight: 'bold' }}>
+              <td colSpan="5" style={{ padding: '6px 10px', textAlign: 'right', borderRight: '1px solid #000000', color: '#000000' }}>
+                POTONGAN PAJAK ({pajakLabel}) {pajakNtpn} :
+              </td>
+              <td style={{ padding: '6px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: '#000000' }}>
+                - {formatRupiah(nominalPajak)}
+              </td>
+              <td style={{ padding: '6px 6px' }}></td>
+            </tr>
+          )}
+          {hasTax && (
+            <tr style={{ fontWeight: 'bold', borderTop: '1.5px solid #000000' }}>
+              <td colSpan="5" style={{ padding: '7px 10px', textAlign: 'right', borderRight: '1px solid #000000' }}>
+                JUMLAH DITERIMA BERSIH (NETTO) :
+              </td>
+              <td style={{ padding: '7px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: '#1d4ed8' }}>
+                {formatRupiah(nominalNetto)}
+              </td>
+              <td style={{ padding: '7px 6px' }}></td>
+            </tr>
+          )}
         </tfoot>
       </table>
 

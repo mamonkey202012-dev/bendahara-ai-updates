@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2, Trash2 } from 'lucide-react';
+import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2, Trash2, Send, Key, Settings, ExternalLink } from 'lucide-react';
 import SummaryCards from '../../components/SummaryCards';
 import FilterToolbar from '../../components/FilterToolbar';
 import TableTransaksi from './TableTransaksi';
@@ -11,7 +11,9 @@ export default function HasilUploadPage({
   summary,
   transactions,
   files,
-  onRefreshData
+  onRefreshData,
+  onOpenTelegram,
+  telegramStatus
 }) {
   const [activeTab, setActiveTab] = useState('table'); // 'table' | 'history' | 'info'
   const [searchTerm, setSearchTerm] = useState('');
@@ -180,9 +182,13 @@ export default function HasilUploadPage({
 
       {/* Direct Upload Form & Sync Section */}
       <div className="no-print">
-        <DirectUploadSection onUploadSuccess={() => {
-          if (onRefreshData) onRefreshData();
-        }} />
+        <DirectUploadSection
+          onUploadSuccess={() => {
+            if (onRefreshData) onRefreshData();
+          }}
+          onOpenTelegram={onOpenTelegram}
+          telegramStatus={telegramStatus}
+        />
       </div>
 
       {/* Sub-Navigation Tabs */}
@@ -326,6 +332,143 @@ export default function HasilUploadPage({
           gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
           gap: '24px'
         }}>
+          {/* Card: Status & Konfigurasi Bot Telegram */}
+          <div className="glass-card" style={{ padding: '24px', gridColumn: '1 / -1' }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '16px',
+              borderBottom: '1px solid var(--border-subtle)',
+              paddingBottom: '18px',
+              marginBottom: '18px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #2AABEE 0%, #229ED9 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  boxShadow: '0 4px 14px rgba(34, 158, 217, 0.4)'
+                }}>
+                  <Send size={22} style={{ transform: 'translate(-1px, 1px)' }} />
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                      Integrasi Bot Telegram & API Token
+                    </h3>
+                    <span style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                      backgroundColor: telegramStatus?.has_token ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                      color: telegramStatus?.has_token ? '#34d399' : '#fbbf24',
+                      border: telegramStatus?.has_token ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}>
+                      <span style={{
+                        width: '6px',
+                        height: '6px',
+                        borderRadius: '50%',
+                        backgroundColor: telegramStatus?.has_token ? '#10b981' : '#f59e0b'
+                      }} />
+                      {telegramStatus?.has_token ? (telegramStatus.bot_info?.username ? `@${telegramStatus.bot_info.username}` : 'Token Terpasang') : 'Token Belum Diatur'}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
+                    Kirimkan dokumen PDF BKU langsung ke chat Telegram bot untuk diimpor secara otomatis ke database SQLite.
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {telegramStatus?.bot_info?.username && (
+                  <a
+                    href={`https://t.me/${telegramStatus.bot_info.username}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      fontSize: '12.5px',
+                      borderRadius: '8px',
+                      textDecoration: 'none'
+                    }}
+                  >
+                    <Send size={13} color="#2AABEE" />
+                    <span>Buka Chat Bot</span>
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onOpenTelegram}
+                  className="btn btn-primary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 18px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    boxShadow: '0 2px 10px rgba(79, 70, 229, 0.35)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Key size={14} />
+                  <span>{telegramStatus?.has_token ? 'Pindah / Ganti Token Bot' : 'Input Token Bot Telegram'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Status details */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '14px',
+              backgroundColor: 'var(--bg-secondary)',
+              borderRadius: '10px',
+              padding: '14px 18px',
+              border: '1px solid var(--border-subtle)',
+              fontSize: '12.5px'
+            }}>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>Status Koneksi:</span>{' '}
+                <strong style={{ color: telegramStatus?.has_token ? '#34d399' : '#fbbf24' }}>
+                  {telegramStatus?.has_token ? '✅ Terhubung & Aktif' : '⚠️ Belum Ada Token'}
+                </strong>
+              </div>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>Token API:</span>{' '}
+                <code style={{ color: '#cbd5e1' }}>
+                  {telegramStatus?.token_masked || 'Belum disetel'}
+                </code>
+              </div>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>Perintah Bot:</span>{' '}
+                <span style={{ color: '#38bdf8', fontWeight: 600 }}>/start, /rekap, /riwayat</span>
+              </div>
+            </div>
+          </div>
+
           <div className="glass-card" style={{ padding: '24px' }}>
             <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Bot size={18} style={{ color: 'var(--accent-primary)' }} />
@@ -364,6 +507,7 @@ export default function HasilUploadPage({
               color: '#cbd5e1'
             }}>
               backend/<br/>
+              ├── telegram_service.py &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Layanan Token & Bot Telegram)<br/>
               └── upload/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Modul Backend Upload)<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;├── pdf_parser.py<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;├── upload_service.py<br/>
@@ -374,7 +518,6 @@ export default function HasilUploadPage({
               &nbsp;&nbsp;&nbsp;&nbsp;├── HasilUploadPage.jsx<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;├── TableTransaksi.jsx<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;├── DocumentHistory.jsx<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── uploadApi.js<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;└── DirectUploadSection.jsx
             </div>
           </div>

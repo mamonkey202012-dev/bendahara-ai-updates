@@ -350,6 +350,11 @@ export default function LaporanTable({
                           PPh21
                         </span>
                       )}
+                      {item.pph22 && (
+                        <span style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', padding: '2px 4px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800 }}>
+                          PPh22
+                        </span>
+                      )}
                       {item.pph23 && (
                         <span style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', padding: '2px 4px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800 }}>
                           PPh23
@@ -360,15 +365,42 @@ export default function LaporanTable({
                           PPh4
                         </span>
                       )}
-                      {!item.ppn && !item.pph21 && !item.pph23 && !item.pph4 && (
+                      {item.pb1 && (
+                        <span style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#eab308', padding: '2px 4px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800 }}>
+                          PB1
+                        </span>
+                      )}
+                      {!item.ppn && !item.pph21 && !item.pph22 && !item.pph23 && !item.pph4 && !item.pb1 && (
                         <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>-</span>
                       )}
                     </div>
+                    {/* Badge Pemotongan Pajak Realisasi */}
+                    {item.spj_kontrol?.pajak_status === 'dipungut' && Number(item.spj_kontrol?.pajak_nominal) > 0 && (
+                      <div style={{
+                        marginTop: '3px',
+                        fontSize: '9.5px',
+                        color: '#10b981',
+                        background: 'rgba(16, 185, 129, 0.12)',
+                        padding: '1px 5px',
+                        borderRadius: '3px',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap'
+                      }} title={item.spj_kontrol?.pajak_ntpn ? `Dipungut Pajak (NTPN: ${item.spj_kontrol.pajak_ntpn})` : 'Pajak telah dipungut'}>
+                        Pot. {formatRupiah(item.spj_kontrol.pajak_nominal)}
+                      </div>
+                    )}
                   </td>
 
-                  {/* Total Belanja */}
-                  <td style={{ padding: '9px 8px', textAlign: 'right', fontWeight: 800, color: 'var(--expense)', whiteSpace: 'nowrap', fontSize: '12px' }}>
-                    {formatRupiah(item.total_pengeluaran || item.pengeluaran)}
+                  {/* Total Belanja (Bruto & Netto) */}
+                  <td style={{ padding: '9px 8px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '12px' }}>
+                    <div style={{ fontWeight: 800, color: 'var(--expense)' }}>
+                      {formatRupiah(item.total_pengeluaran || item.pengeluaran)}
+                    </div>
+                    {item.spj_kontrol?.pajak_status === 'dipungut' && Number(item.spj_kontrol?.pajak_nominal) > 0 && (
+                      <div style={{ fontSize: '10px', color: '#10b981', fontWeight: 700, marginTop: '1px' }} title="Nilai Bersih Diterima (Netto)">
+                        Netto: {formatRupiah(item.spj_kontrol.pajak_netto || ((item.total_pengeluaran || item.pengeluaran) - item.spj_kontrol.pajak_nominal))}
+                      </div>
+                    )}
                   </td>
 
                   {/* STATUS KELENGKAPAN */}
