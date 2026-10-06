@@ -27,8 +27,8 @@ export const CHECKLIST_ITEMS_SPJ = [
   { id: 19, text: "Daftar Pembayaran Honorarium/Daftar tanda Terima" },
   { id: 20, text: "SK. Penetapan/Penunjukan/Penugasan/SK pengangkatandll/" },
   { id: 21, text: "Kesesuaian Harga satuan dengan standar Perbup" },
-  { id: 22, text: "RKAS/RKA" },
-  { id: 23, text: "Kesesuaian Kode Rekening Belanja /Akun bel" }
+  { id: 22, text: "Kesesuaian Anggaran/Ketersediaan Dana Pada Anggaran Belanja RKAS/RKA" },
+  { id: 23, text: "Kesesuaian Kode Rekening Belanja /Akun belanja" }
 ];
 
 /**
@@ -59,6 +59,7 @@ export default function LembarCeklistSPJ({
   voucher,
   sekolah = "SD Negeri 007 Long Ikis",
   verifikator1 = "",
+  catatan = "",
   checkedItems = {},
   onToggleCheck,
   readOnly = false
@@ -368,7 +369,25 @@ export default function LembarCeklistSPJ({
       </table>
 
       {/* ============================================================== */}
-      {/* 5. TABEL VERIFIKATOR KELENGKAPAN BERKAS                        */}
+      {/* 5. KOTAK CATATAN                                                */}
+      {/* ============================================================== */}
+      <div style={{
+        border: '1.5px solid #000000',
+        padding: '5px 8px',
+        marginBottom: '8px',
+        height: '200px',
+        boxSizing: 'border-box',
+        fontSize: '9.5px',
+        lineHeight: '1.3',
+        overflow: 'hidden'
+      }}>
+        <div style={{ fontWeight: 'bold' }}>Catatan :</div>
+        <div style={{ fontSize: '9px', color: '#1e293b', marginTop: '2px', whiteSpace: 'pre-wrap', lineHeight: '1.35' }}>
+        </div>
+      </div>
+
+      {/* ============================================================== */}
+      {/* 6. TABEL VERIFIKATOR KELENGKAPAN BERKAS                        */}
       {/* ============================================================== */}
       <table style={{
         width: '100%',
