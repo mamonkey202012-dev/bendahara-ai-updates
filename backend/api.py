@@ -3,6 +3,7 @@ import sys
 import logging
 from flask import Flask, jsonify, request, send_from_directory, send_file
 from flask_cors import CORS
+from datetime import datetime
 
 # Pastikan direktori backend berada di urutan teratas sys.path
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -171,23 +172,115 @@ def health_check():
 
 @app.route("/api/version", methods=["GET"])
 def version_check():
-    """Memeriksa versi aplikasi dan panduan pembaruan sistem."""
+    """Memeriksa versi aplikasi, status changelog, dan panduan pembaruan sistem."""
+    import platform
+    root_dir = os.path.dirname(BACKEND_DIR)
+    
     return jsonify({
         "current_version": APP_VERSION,
         "app_name": "Bendahara AI Pro",
         "release_channel": "stable",
+        "release_date": "2026-10-08",
         "latest_version": APP_VERSION,
         "update_available": False,
-        "last_checked": "2026-09-26",
+        "last_checked": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "system_info": {
+            "os": f"{platform.system()} {platform.release()}",
+            "python_version": platform.python_version(),
+            "node_runtime": "Vite React SPA",
+            "db_type": "SQLite (Dual Engine: bendahara.db & laporan_referensi.db)",
+            "app_directory": root_dir
+        },
         "update_command": "git pull && pip install -r backend/requirements.txt && cd frontend && npm install && npm run build",
+        "windows_update_command": "UPDATE_APLIKASI.bat",
         "docker_update_command": "docker compose pull && docker compose up -d --build",
         "features": [
             "Sinkronisasi otomatis Belanja Modal (BHM) ke Form Usul KIB",
             "Ekspor Laporan BKU, SPJ Kontrol, Pajak, dan KIB ke Excel & PDF",
             "Dukungan Server Lintas OS (Windows, Linux, Docker)",
-            "Pemeriksaan Update Otomatis Terpadu"
+            "Pusat Pembaruan Aplikasi Otomatis & Backup Database Terintegrasi",
+            "Manajemen Kunci Lisensi Kriptografis HMAC-SHA256 & Bot Telegram Terpadu"
+        ],
+        "changelog": [
+            {
+                "version": "2.1.0",
+                "date": "2026-10-08",
+                "title": "Update Pusat Pembaruan & Peningkatan Kestabilan Database Multi-Tahun",
+                "changes": [
+                    "Penambahan Menu Pusat Update & Pembaruan Aplikasi di Dashboard",
+                    "Fitur 1-Click Backup Database sebelum pembaruan sistem",
+                    "Peningkatan kompabilitas skema database multi-tahun & isolasi bukti transaksi",
+                    "Optimasi pembacaan PDF BKU dan validasi pajak real-time"
+                ]
+            },
+            {
+                "version": "2.0.0",
+                "date": "2026-09-26",
+                "title": "Rilis Manajemen Lisensi Kriptografis & Multi-Platform",
+                "changes": [
+                    "Implementasi sistem aktivasi lisensi berbasis Machine ID & HMAC-SHA256",
+                    "Dukungan containerization Docker & script deploy otomatis Linux/Windows",
+                    "Integrasi Bot Telegram untuk pemantauan dokumen kas realtime"
+                ]
+            },
+            {
+                "version": "1.5.0",
+                "date": "2026-08-15",
+                "title": "Penyempurnaan Modul Pajak & Form Usul KIB",
+                "changes": [
+                    "Perhitungan otomatis PPh 21, PPh 22, PPh 23, PPh Final, dan PPN 11%",
+                    "Pembuatan lembar ceklist transport dan berita acara belanja barang/jasa"
+                ]
+            }
         ]
     })
+
+
+@app.route("/api/system/backup", methods=["POST"])
+def system_backup_route():
+    """Melakukan pencadangan (backup) database dan konfigurasi sistem ke folder backup."""
+    import shutil
+    try:
+        root_dir = os.path.dirname(BACKEND_DIR)
+        backup_base = os.path.join(root_dir, "backup")
+        os.makedirs(backup_base, exist_ok=True)
+
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        target_dir = os.path.join(backup_base, f"backup_{timestamp}")
+        os.makedirs(target_dir, exist_ok=True)
+
+        copied_files = []
+        possible_targets = [
+            os.path.join(root_dir, "bendahara.db"),
+            os.path.join(root_dir, "laporan_referensi.db"),
+            os.path.join(root_dir, "license.key"),
+            os.path.join(root_dir, ".env"),
+            os.path.join(BACKEND_DIR, "bendahara.db"),
+            os.path.join(BACKEND_DIR, "license.key"),
+            os.path.join(BACKEND_DIR, ".env"),
+            os.path.join(BACKEND_DIR, "laporan", "laporan_referensi.db"),
+        ]
+
+        for src in possible_targets:
+            if os.path.exists(src) and os.path.isfile(src):
+                fname = os.path.basename(src)
+                dest = os.path.join(target_dir, fname)
+                shutil.copy2(src, dest)
+                if fname not in copied_files:
+                    copied_files.append(fname)
+
+        return jsonify({
+            "success": True,
+            "message": f"Pencadangan database berhasil disimpan!",
+            "backup_folder": target_dir,
+            "timestamp": timestamp,
+            "files": copied_files
+        })
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "message": f"Gagal mencadangkan database: {str(e)}"
+        }), 500
 
 
 @app.route("/api/license/status", methods=["GET"])

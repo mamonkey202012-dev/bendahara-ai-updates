@@ -7,10 +7,15 @@ import os
 
 # Tambahkan direktori root dan license_manager ke sys.path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+ROOT_DIR = os.path.dirname(BASE_DIR)
+for path in (BASE_DIR, ROOT_DIR):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
-from license_engine import generate_license_key, get_hardware_machine_id
+try:
+    from license_manager.license_engine import generate_license_key, get_hardware_machine_id
+except ImportError:
+    from license_engine import generate_license_key, get_hardware_machine_id  # type: ignore
 
 
 def copy_to_clipboard(text: str) -> bool:

@@ -2,7 +2,8 @@
   "extraPaths": [
     ".",
     "backend",
-    "backend/laporan"
+    "backend/laporan",
+    "license_manager"
   ],
   "typeCheckingMode": "basic",
   "reportAttributeAccessIssue": "none",
