@@ -23,16 +23,14 @@ if not exist "backend\.env" (
     )
 )
 
-REM Build frontend jika dalam lingkungan developer dan dist belum ada
-if not exist "frontend\dist\index.html" (
-    if exist "frontend\package.json" (
-        echo.
-        echo [Tambahan] Membangun antarmuka dashboard visual...
-        cd frontend
-        call npm install
-        call npm run build
-        cd ..
-    )
+REM Build frontend jika dalam lingkungan developer
+if exist "frontend\package.json" (
+    echo.
+    echo [3/3] Membangun antarmuka dashboard visual terbaru...
+    cd frontend
+    call npm install
+    call npm run build
+    cd ..
 )
 
 echo.

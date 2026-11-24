@@ -1,7 +1,10 @@
 import os
 import sys
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
+
+def get_utc_now():
+    return datetime.now(timezone.utc)
 from sqlalchemy import create_engine, Integer, String, Float, DateTime, Text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Mapped, mapped_column
 
@@ -71,7 +74,7 @@ class Transaksi(Base):
     pengeluaran: Mapped[Optional[float]] = mapped_column(Float, default=0.0)
     saldo: Mapped[Optional[float]] = mapped_column(Float, default=0.0)
     sumber_file: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=get_utc_now)
 
     def to_dict(self):
         thn = self.tahun or extract_tahun(self.tanggal)
@@ -100,7 +103,7 @@ class SystemSetting(Base):
 
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=get_utc_now, onupdate=get_utc_now)
 
     def to_dict(self):
         return {
@@ -151,7 +154,7 @@ def get_setting(key: str, default: Optional[str] = None) -> Optional[str]:
         with SessionLocal() as session:
             setting = session.get(SystemSetting, key)
             if setting and setting.value is not None:
-                return str(setting.value)
+                return setting.value
     except Exception as e:
         print(f"Warning: Gagal membaca setting '{key}': {e}")
     return default
@@ -166,9 +169,9 @@ def set_setting(key: str, value: Optional[str]) -> bool:
             setting = session.get(SystemSetting, key)
             if setting:
                 setting.value = value
-                setting.updated_at = datetime.utcnow()
+                setting.updated_at = get_utc_now()
             else:
-                setting = SystemSetting(key=key, value=value, updated_at=datetime.utcnow())
+                setting = SystemSetting(key=key, value=value, updated_at=get_utc_now())
                 session.add(setting)
             session.commit()
             return True

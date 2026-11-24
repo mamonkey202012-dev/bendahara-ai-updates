@@ -7,24 +7,24 @@ import { formatRupiah } from '../../../services/api';
  * Pemerintah Kabupaten Paser - Dinas Pendidikan dan Kebudayaan
  */
 export const CHECKLIST_ITEMS_TRANSPORT = [
-  { id: 1, text: "Telaahan Staf/Nota Dinas" },
-  { id: 2, text: "Surat Tugas" },
-  { id: 3, text: "SPPD" },
-  { id: 4, text: "Kesesuaian Maksud dan Tujuan" },
-  { id: 5, text: "Rincian Biaya" },
-  { id: 6, text: "Daftar Biaya Riil" },
-  { id: 7, text: "Tiket PP" },
-  { id: 8, text: "Boarding Pass" },
-  { id: 9, text: "Nota BBM" },
-  { id: 10, text: "Bill Hotel" },
-  { id: 11, text: "Surat Bukti/Kwitansi" },
+  { id: 1, text: "Telaahan Staf/Nota Dinas, Tanggal Telaahan staf/Nota Dinas" },
+  { id: 2, text: "Surat Tugas/ Nomor Surat Tugas/Tanggal Surat tugas" },
+  { id: 3, text: "SPPD, Nomor SPPD, Tgl Berangkat/Kembali, Tgl Tiba/Kembali" },
+  { id: 4, text: "Kesesuaian Maksud dan Tujuan Surat Tugas dengan  SPPD" },
+  { id: 5, text: "Rincian Biaya, kesesuaian dg Standar pada Perbup" },
+  { id: 6, text: "Daftar Biaya Riil/Surat Pernyataan" },
+  { id: 7, text: "Tiket PP, Tgl berangkat/kembali, nilai nominal" },
+  { id: 8, text: "Boarding Pass PP, Tgl berangkat/kembali" },
+  { id: 9, text: "Nota BBM, kesesuaian dg standar,  kesesuaian tanggal" },
+  { id: 10, text: "Bill Hotel,  kesesuaian dg standar,  kesesuaian tanggal" },
+  { id: 11, text: "Surat Bukti/Bukti Pembayaran, kesesuaian nominal/terbilang" },
   { id: 12, text: "Laporan Pelaksanaan Tugas" },
-  { id: 13, text: "Daftar Tanda Terima" },
-  { id: 14, text: "Surat Undangan" },
-  { id: 15, text: "Bukti Setoran" },
-  { id: 16, text: "Copy Sertifikat" },
-  { id: 17, text: "RKA/RKAS" },
-  { id: 18, text: "Kesesuaian Kode Rekening" }
+  { id: 13, text: "Daftar Tanda Terima uang harian/saku, Kontribusi dan Uang transport" },
+  { id: 14, text: "Surat Undangan/penawaran/Panggilan dari penyelenggaran" },
+  { id: 15, text: "Bukti setoran kontribusi dan kesesuaian dg Standar Perbup" },
+  { id: 16, text: "Copy Sertifikat/STTP" },
+  { id: 17, text: "KESESUAIAN ANGGARAN/KETERSEDIAAN DANA/ANGGARAN KAS & AKUN BELANJA RKA/RKAS" },
+  { id: 18, text: "Kesesuaian Kode Rekening Belanja /Akun belanja" }
 ];
 
 /**
@@ -351,14 +351,16 @@ export default function LembarCeklistTransport({
       {/* ============================================================== */}
       <div style={{
         border: '1.5px solid #000000',
-        padding: '6px 10px',
-        marginBottom: '10px',
-        minHeight: '44px',
-        fontSize: '9.5px'
+        padding: '5px 8px',
+        marginBottom: '8px',
+        height: '200px',
+        boxSizing: 'border-box',
+        fontSize: '9.5px',
+        lineHeight: '1.3',
+        overflow: 'hidden'
       }}>
         <div style={{ fontWeight: 'bold' }}>Catatan :</div>
         <div style={{ fontSize: '9px', color: '#1e293b', marginTop: '2px' }}>
-          {catatan || ''}
         </div>
       </div>
 
@@ -417,7 +419,7 @@ export default function LembarCeklistTransport({
               borderRight: '1px solid #000000',
               verticalAlign: 'middle'
             }}>
-              Verifikator 1 &nbsp; Nama : {verifikator1 || 'Rahmat Sutanto, S.Pd'}
+              Verifikator 1 &nbsp; Nama : {verifikator1}
             </td>
             <td style={{
               padding: '5px 6px',

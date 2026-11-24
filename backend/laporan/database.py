@@ -2,7 +2,10 @@ import os
 import logging
 from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, DateTime, Text
 from sqlalchemy.orm import declarative_base, sessionmaker
-from datetime import datetime
+from datetime import datetime, timezone
+
+def get_utc_now():
+    return datetime.now(timezone.utc)
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +54,8 @@ class ReferensiRekening(Base):
     blok_belanja = Column(String(20), default="bbj")  # bhp, bbj, bjj, bhm, dll.
     sub_kategori = Column(String(50), nullable=True)  # peralatan_mesin, aset_gedung, honorarium, outsourcing, pemasangan, pemeliharaan_mesin, pemeliharaan_gedung, atk_cetak, dll.
     keterangan = Column(String(255), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=get_utc_now)
+    updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
 
     def to_dict(self):
         c_at = getattr(self, "created_at", None)
@@ -128,8 +131,8 @@ class SPJKontrol(Base):
     nip_pejabat_tujuan = Column(String(50), nullable=True)
     trips_json = Column(String(2000), nullable=True)
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=get_utc_now)
+    updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
 
     def to_dict(self):
         thn = str(getattr(self, "tahun", None) or "2026")
@@ -213,8 +216,8 @@ class UsulKIB(Base):
     nip_penyimpan = Column(String(50), nullable=True)
     tgl_dokumen = Column(String(50), nullable=True)
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=get_utc_now)
+    updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
 
     def to_dict(self):
         jml_raw = getattr(self, "jumlah_unit", 1)

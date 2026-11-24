@@ -11,6 +11,7 @@ import base64
 import platform
 import subprocess
 from datetime import datetime, timedelta
+from typing import Optional, Dict, Any
 
 # Kunci Rahasia Utama (Gantilah string ini jika ingin membuat master key sendiri yang unik)
 DEFAULT_MASTER_SECRET = "BENDAHARA_AI_SUPER_SECRET_KEY_PRO_2026_MASTER_SIGNATURE_99"
@@ -73,7 +74,7 @@ def get_hardware_machine_id() -> str:
     return f"BND-{hash_digest[0:4]}-{hash_digest[4:8]}-{hash_digest[8:12]}"
 
 
-def generate_license_key(machine_id: str, client_name: str, days_valid: int = 0, custom_secret: str = None) -> str:
+def generate_license_key(machine_id: str, client_name: str, days_valid: int = 0, custom_secret: Optional[str] = None) -> str:
     """
     Membuat Kunci Lisensi Kriptografis berbasis HMAC-SHA256.
     
@@ -108,7 +109,7 @@ def generate_license_key(machine_id: str, client_name: str, days_valid: int = 0,
     return f"LIC-{payload_b64}.{signature}"
 
 
-def verify_license_key(license_key: str, current_machine_id: str = None, custom_secret: str = None) -> dict:
+def verify_license_key(license_key: str, current_machine_id: Optional[str] = None, custom_secret: Optional[str] = None) -> Dict[str, Any]:
     """
     Memverifikasi keabsahan Kunci Lisensi pada mesin saat ini.
     

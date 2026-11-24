@@ -730,6 +730,7 @@ export default function ModalPrintPreview({
                     voucher={voucher}
                     sekolah={schoolName}
                     verifikator1={verifikator1Name}
+                    catatan={spjFormData.catatan}
                     checkedItems={checkedListState}
                     onToggleCheck={onToggleCheck}
                   />

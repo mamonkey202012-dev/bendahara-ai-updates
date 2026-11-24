@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2, Trash2, Send, Key, Settings, ExternalLink } from 'lucide-react';
+import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2, Trash2, Send, Key, Settings, ExternalLink, Sparkles, ArrowUpCircle } from 'lucide-react';
 import SummaryCards from '../../components/SummaryCards';
 import FilterToolbar from '../../components/FilterToolbar';
 import TableTransaksi from './TableTransaksi';
 import DocumentHistory from './DocumentHistory';
 import DirectUploadSection from './DirectUploadSection';
+import UpdateAppSection from './UpdateAppSection';
 import { clearAllTransactions } from './uploadApi';
 
 export default function HasilUploadPage({
@@ -154,8 +155,31 @@ export default function HasilUploadPage({
           </p>
         </div>
 
-        {/* Status Badge */}
-        <div>
+        {/* Status Badge & Update Quick Link */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => setActiveTab('update')}
+            className="btn btn-secondary"
+            style={{
+              padding: '7px 14px',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              borderRadius: 'var(--radius-full)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: activeTab === 'update' ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.3) 0%, rgba(6, 182, 212, 0.3) 100%)' : 'rgba(99, 102, 241, 0.1)',
+              color: '#a5b4fc',
+              border: '1px solid rgba(99, 102, 241, 0.3)',
+              boxShadow: activeTab === 'update' ? '0 0 12px rgba(99, 102, 241, 0.3)' : 'none'
+            }}
+            title="Buka Menu Pusat Pembaruan & Backup Aplikasi"
+          >
+            <Sparkles size={14} color="#818cf8" />
+            <span>Update Aplikasi</span>
+          </button>
+
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -266,6 +290,38 @@ export default function HasilUploadPage({
           >
             <Bot size={16} />
             <span>Integrasi Bot Telegram & SQLite</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('update')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 18px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'update' ? '2px solid var(--accent-primary)' : '2px solid transparent',
+              color: activeTab === 'update' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              transition: 'var(--transition)'
+            }}
+          >
+            <Sparkles size={16} color={activeTab === 'update' ? 'var(--accent-primary)' : '#818cf8'} />
+            <span>Pusat Update Aplikasi</span>
+            <span style={{
+              background: 'rgba(99, 102, 241, 0.2)',
+              color: '#a5b4fc',
+              fontSize: '10px',
+              padding: '1px 6px',
+              borderRadius: '9999px',
+              fontWeight: 700
+            }}>
+              v2.1.0
+            </span>
           </button>
         </div>
 
@@ -525,10 +581,16 @@ export default function HasilUploadPage({
               &nbsp;&nbsp;&nbsp;&nbsp;├── HasilUploadPage.jsx<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;├── TableTransaksi.jsx<br/>
               &nbsp;&nbsp;&nbsp;&nbsp;├── DocumentHistory.jsx<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;└── DirectUploadSection.jsx
+              &nbsp;&nbsp;&nbsp;&nbsp;├── DirectUploadSection.jsx<br/>
+              &nbsp;&nbsp;&nbsp;&nbsp;└── UpdateAppSection.jsx
             </div>
           </div>
         </div>
+      )}
+
+      {/* Tab 4: Update & Version Management View */}
+      {activeTab === 'update' && (
+        <UpdateAppSection onRefreshData={onRefreshData} />
       )}
     </div>
   );
