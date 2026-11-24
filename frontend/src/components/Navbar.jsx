@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Percent, FileCheck, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key, Send } from 'lucide-react';
+import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Percent, FileCheck, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key, Send, Package } from 'lucide-react';
+import { printElementById } from '../utils/printDocument';
 
 export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense, isDev, onOpenTelegram, telegramStatus }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
@@ -27,7 +28,14 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
   }, []);
 
   const handlePrint = () => {
-    window.print();
+    if (document.getElementById('printable-bku-report')) {
+      printElementById('printable-bku-report', {
+        title: 'Rincian Belanja & Pengeluaran Kas (BKU)',
+        orientation: 'landscape'
+      });
+    } else {
+      window.print();
+    }
   };
 
   const copyCommand = (text) => {
@@ -159,7 +167,7 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '6px 16px',
+                padding: '6px 14px',
                 borderRadius: '9999px',
                 fontSize: '12.5px',
                 fontWeight: 700,
@@ -172,7 +180,30 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               }}
             >
               <BookOpen size={14} />
-              <span>Laporan Realisasi & SPJ</span>
+              <span>Laporan &amp; SPJ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate && onNavigate('kib')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '9999px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                background: activePage === 'kib' ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'transparent',
+                color: activePage === 'kib' ? '#ffffff' : 'var(--text-secondary)',
+                boxShadow: activePage === 'kib' ? '0 2px 10px rgba(245, 158, 11, 0.4)' : 'none',
+                transition: 'all 0.18s ease'
+              }}
+            >
+              <Package size={14} />
+              <span>Aset / KIB</span>
             </button>
 
             <button
@@ -220,6 +251,29 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               <FileCheck size={14} />
               <span>Penutupan Kas</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate && onNavigate('update')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 16px',
+                borderRadius: '9999px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                background: activePage === 'update' ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'transparent',
+                color: activePage === 'update' ? '#ffffff' : 'var(--text-secondary)',
+                boxShadow: activePage === 'update' ? '0 2px 10px rgba(245, 158, 11, 0.4)' : 'none',
+                transition: 'all 0.18s ease'
+              }}
+            >
+              <ArrowUpCircle size={14} />
+              <span>Update</span>
+            </button>
           </nav>
 
           {/* Server Status & Quick Actions */}
@@ -227,9 +281,9 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
             {/* Version & Update Button */}
             <button
               type="button"
-              onClick={() => { setShowUpdateModal(true); fetchVersion(); }}
+              onClick={() => onNavigate && onNavigate('update')}
               className="btn btn-secondary"
-              title="Informasi Versi & Pembaruan Sistem"
+              title="Buka Halaman Update & Cek Versi Aplikasi"
               style={{
                 padding: '5px 10px',
                 fontSize: '11px',
@@ -244,7 +298,7 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               }}
             >
               <Sparkles size={12} color="#818cf8" />
-              <span>v{versionInfo?.current_version || '2.1.0'}</span>
+              <span>v{versionInfo?.current_version || '2.2.0'}</span>
             </button>
 
             {/* Status Indicator Pill */}

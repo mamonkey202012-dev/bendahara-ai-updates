@@ -9,12 +9,22 @@ import webbrowser
 import threading
 import logging
 
+# Lindungi stdout/stderr saat berjalan dalam mode GUI/windowed PyInstaller (console=False)
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
 # Konfigurasi path direktori
 if getattr(sys, 'frozen', False):
     # Jika berjalan sebagai executable PyInstaller
     ROOT_DIR = os.path.dirname(sys.executable)
 else:
-    ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+    _script_dir = os.path.dirname(os.path.abspath(__file__))
+    if os.path.basename(_script_dir).lower() == "tools" and os.path.exists(os.path.join(os.path.dirname(_script_dir), "backend")):
+        ROOT_DIR = os.path.dirname(_script_dir)
+    else:
+        ROOT_DIR = _script_dir
 
 BACKEND_DIR = os.path.join(ROOT_DIR, "backend") if os.path.exists(os.path.join(ROOT_DIR, "backend")) else ROOT_DIR
 
@@ -36,6 +46,20 @@ try:
 except Exception:
     pass
 
+# Muat file .env lokal jika tersedia di folder aplikasi
+try:
+    from dotenv import load_dotenv
+    env_candidates = [
+        os.path.join(ROOT_DIR, ".env"),
+        os.path.join(BACKEND_DIR, ".env"),
+    ]
+    for env_path in env_candidates:
+        if os.path.exists(env_path):
+            load_dotenv(env_path)
+            break
+except Exception:
+    pass
+
 # Konfigurasi encoding stdout/stderr
 if hasattr(sys.stdout, "reconfigure"):
     try:
@@ -48,6 +72,7 @@ try:
 except ImportError:
     from api import app
 
+
 def open_browser_delayed(url: str, delay: float = 1.5):
     """Membuka peramban web otomatis setelah server aktif."""
     time.sleep(delay)
@@ -55,6 +80,7 @@ def open_browser_delayed(url: str, delay: float = 1.5):
         webbrowser.open(url)
     except Exception as e:
         print(f"[!] Gagal membuka browser otomatis: {e}")
+
 
 def run_telegram_bot_background():
     """Menjalankan bot Telegram jika token telah disetel."""
@@ -66,9 +92,12 @@ def run_telegram_bot_background():
         except Exception as e:
             logging.warning(f"Telegram Bot tidak dapat dimulai: {e}")
 
+
 def start_server():
     port = int(os.getenv("PORT", 5000))
-    target_url = f"http://localhost:{port}"
+    # Tambahkan parameter cache-buster agar browser klien selalu memuat halaman terbaru (tidak pakai cache lama)
+    cache_buster = int(time.time())
+    target_url = f"http://localhost:{port}/?v={cache_buster}"
 
     print("=" * 60)
     print("      BENDAHARA AI PRO — SISTEM KAS & BKU DIGITAL")
@@ -86,8 +115,9 @@ def start_server():
     browser_thread = threading.Thread(target=open_browser_delayed, args=(target_url, 1.5), daemon=True)
     browser_thread.start()
 
-    # Jalankan server Flask
-    app.run(host="0.0.0.0", port=port, debug=False)
+    # Jalankan server Flask (nonaktifkan reloader agar aman di PyInstaller EXE)
+    app.run(host="0.0.0.0", port=port, debug=False, use_reloader=False)
+
 
 if __name__ == "__main__":
     start_server()

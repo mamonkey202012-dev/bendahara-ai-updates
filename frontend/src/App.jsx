@@ -6,6 +6,8 @@ import HasilUploadPage from './pages/HasilUpload/HasilUploadPage';
 import LaporanPage from './pages/Laporan/LaporanPage';
 import RekapPajakPage from './pages/RekapPajak/RekapPajakPage';
 import RegisterPenutupanKasPage from './pages/RegisterPenutupanKas/RegisterPenutupanKasPage';
+import UpdateHalamanPage from './pages/UpdateHalaman/UpdateHalamanPage';
+import SubPageUsulKIB from './pages/Laporan/components/kib/SubPageUsulKIB';
 import { fetchSummary, fetchTransactions, fetchFiles } from './services/api';
 
 export default function App() {
@@ -13,6 +15,8 @@ export default function App() {
   const [activePage, setActivePage] = useState(() => {
     const path = window.location.pathname.toLowerCase();
     const hash = window.location.hash.toLowerCase();
+    if (path.includes('update') || hash.includes('update')) return 'update';
+    if (path.includes('kib') || path.includes('aset') || hash.includes('kib')) return 'kib';
     if (path.includes('pajak') || hash.includes('pajak')) return 'pajak';
     if (path.includes('penutupan-kas') || hash.includes('penutupan-kas')) return 'penutupan-kas';
     if (path.includes('laporan') || hash.includes('laporan')) return 'laporan';
@@ -83,7 +87,11 @@ export default function App() {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
-      if (path.includes('pajak') || hash.includes('pajak')) {
+      if (path.includes('update') || hash.includes('update')) {
+        setActivePage('update');
+      } else if (path.includes('kib') || path.includes('aset') || hash.includes('kib')) {
+        setActivePage('kib');
+      } else if (path.includes('pajak') || hash.includes('pajak')) {
         setActivePage('pajak');
       } else if (path.includes('penutupan-kas') || hash.includes('penutupan-kas')) {
         setActivePage('penutupan-kas');
@@ -99,7 +107,18 @@ export default function App() {
 
   const handleNavigate = (page) => {
     setActivePage(page);
-    const targetUrl = page === 'pajak' ? '/pajak' : page === 'penutupan-kas' ? '/penutupan-kas' : page === 'laporan' ? '/laporan' : '/';
+    const targetUrl =
+      page === 'update'
+        ? '/update'
+        : page === 'kib'
+          ? '/kib'
+          : page === 'pajak'
+            ? '/pajak'
+            : page === 'penutupan-kas'
+              ? '/penutupan-kas'
+              : page === 'laporan'
+                ? '/laporan'
+                : '/';
     window.history.pushState(null, '', targetUrl);
   };
 
@@ -186,9 +205,19 @@ export default function App() {
         }}
       />
 
-      {/* Main Content: Dynamic Switch between Kas, Laporan, Rekap Pajak, & Penutupan Kas */}
+      {/* Main Content: Dynamic Switch between Kas, Laporan, Aset/KIB, Rekap Pajak, Penutupan Kas, & Update */}
       <main style={{ flex: 1 }}>
-        {activePage === 'pajak' ? (
+        {activePage === 'update' ? (
+          <UpdateHalamanPage isDev={isDev} onRefreshData={handleRefresh} />
+        ) : activePage === 'kib' ? (
+          <div className="container animate-fade-in" style={{ padding: '24px 24px 56px' }}>
+            <SubPageUsulKIB
+              selectedYear={(summary?.available_years && summary.available_years[0]) || '2026'}
+              availableYears={summary?.available_years || ['2026', '2025', '2024', '2023']}
+              schoolName={localStorage.getItem('bosnas_school_name') || 'SDN 007 Long Ikis'}
+            />
+          </div>
+        ) : activePage === 'pajak' ? (
           <RekapPajakPage onRefreshData={handleRefresh} />
         ) : activePage === 'penutupan-kas' ? (
           <RegisterPenutupanKasPage onRefreshData={handleRefresh} />

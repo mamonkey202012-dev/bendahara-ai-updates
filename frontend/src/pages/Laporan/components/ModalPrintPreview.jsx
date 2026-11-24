@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, CheckSquare, Square, FileText, ChevronDown, ChevronUp, Settings } from 'lucide-react';
+import { printElementById, usePrintModalBodyClass } from '../../../utils/printDocument';
 import LembarCeklistSPJ, { CHECKLIST_ITEMS_SPJ, isBelanjaTransport } from '../LembarCeklistSPJ';
 import LembarCeklistTransport, { CHECKLIST_ITEMS_TRANSPORT } from './LembarCeklistTransport';
 import KuitansiSPJ from './KuitansiSPJ';
@@ -52,10 +54,28 @@ export default function ModalPrintPreview({
   printDocTab,
   setPrintDocTab
 }) {
-  if (!isOpen || !voucher) return null;
-
   const [showSettings, setShowSettings] = useState(false);
   const [selectedTripId, setSelectedTripId] = useState('all');
+
+  usePrintModalBodyClass(isOpen && Boolean(voucher), 'portrait');
+
+  // Parse active trips from trips_json
+  const tripsList = React.useMemo(() => {
+    if (!voucher) return [];
+    try {
+      if (spjFormData.trips_json) {
+        const parsed = JSON.parse(spjFormData.trips_json);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.filter(t => t.aktif !== false);
+        }
+      }
+    } catch (e) { }
+    const defaultDate = voucher.tanggal ? voucher.tanggal : "06/05/2026";
+    const defaultNominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
+    return [{ id: 1, tgl_berangkat: defaultDate, tgl_kembali: defaultDate, nominal: defaultNominal }];
+  }, [spjFormData.trips_json, voucher]);
+
+  if (!isOpen || !voucher) return null;
 
   const isTransport = isBelanjaTransport(voucher);
   const isBBJ = !isTransport && (
@@ -66,20 +86,17 @@ export default function ModalPrintPreview({
     (voucher.kode_rekening || '').startsWith('5.1.02.01')
   );
 
-  // Parse active trips from trips_json
-  const tripsList = React.useMemo(() => {
-    try {
-      if (spjFormData.trips_json) {
-        const parsed = JSON.parse(spjFormData.trips_json);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.filter(t => t.aktif !== false);
-        }
-      }
-    } catch (e) {}
-    const defaultDate = voucher.tanggal ? voucher.tanggal : "06/05/2026";
-    const defaultNominal = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 450000;
-    return [{ id: 1, tgl_berangkat: defaultDate, tgl_kembali: defaultDate, nominal: defaultNominal }];
-  }, [spjFormData.trips_json, voucher]);
+  const handlePrint = () => {
+    const docTitle = isTransport
+      ? `Berkas Perjadin - ${voucher.no_bukti || 'SPPD'}`
+      : isBBJ
+        ? `Dokumen SPJ Jasa - ${voucher.no_bukti || 'BBJ'}`
+        : `Berkas SPJ BOSNAS - ${voucher.no_bukti || 'BKU'}`;
+    printElementById('printable-document', {
+      title: docTitle,
+      orientation: 'portrait'
+    });
+  };
 
   const handleFieldChange = (field, val) => {
     if (setSpjFormData) {
@@ -94,7 +111,7 @@ export default function ModalPrintPreview({
     if (field === 'nip_bendahara') localStorage.setItem('bosnas_bendahara_nip', val);
   };
 
-  return (
+  return createPortal(
     <div className="print-modal-overlay" style={{
       position: 'fixed',
       top: 0,
@@ -146,8 +163,8 @@ export default function ModalPrintPreview({
                 {isTransport
                   ? 'Berkas Lengkap & Lampiran Perjalanan Dinas'
                   : isBBJ
-                  ? 'Paket Dokumen SPJ Jasa (BBJ)'
-                  : 'Berkas SPJ BOSNAS & Kuitansi'}
+                    ? 'Paket Dokumen SPJ Jasa (BBJ)'
+                    : 'Berkas SPJ BOSNAS & Kuitansi'}
               </span>
               <span style={{
                 fontSize: '11px',
@@ -157,28 +174,28 @@ export default function ModalPrintPreview({
                 background: isTransport
                   ? 'rgba(56, 189, 248, 0.2)'
                   : isBBJ
-                  ? 'rgba(99, 102, 241, 0.2)'
-                  : 'rgba(16, 185, 129, 0.2)',
+                    ? 'rgba(99, 102, 241, 0.2)'
+                    : 'rgba(16, 185, 129, 0.2)',
                 color: isTransport ? '#38bdf8' : isBBJ ? '#818cf8' : '#34d399',
-                border: `1px solid ${
-                  isTransport
+                border: `1px solid ${isTransport
                     ? 'rgba(56, 189, 248, 0.4)'
                     : isBBJ
-                    ? 'rgba(99, 102, 241, 0.4)'
-                    : 'rgba(16, 185, 129, 0.4)'
-                }`
+                      ? 'rgba(99, 102, 241, 0.4)'
+                      : 'rgba(16, 185, 129, 0.4)'
+                  }`
               }}>
                 {isTransport
                   ? 'Khusus Transportasi (9 Lembar SPPD Lengkap)'
                   : isBBJ
-                  ? 'Blok BBJ (4 Dokumen Jasa)'
-                  : 'Blok Belanja Umum (23 Berkas)'}
+                    ? 'Blok BBJ (4 Dokumen Jasa)'
+                    : 'Blok Belanja Umum (23 Berkas)'}
               </span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <button
-                onClick={() => window.print()}
+                type="button"
+                onClick={handlePrint}
                 style={{
                   background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                   color: '#ffffff',
@@ -277,7 +294,7 @@ export default function ModalPrintPreview({
                             borderColor: isSel ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)'
                           }}
                         >
-                          Trip #{idx + 1} ({t.tgl_berangkat} - Rp {(Number(t.nominal)||0).toLocaleString('id-ID')})
+                          Trip #{idx + 1} ({t.tgl_berangkat} - Rp {(Number(t.nominal) || 0).toLocaleString('id-ID')})
                         </button>
                       );
                     })}
@@ -778,7 +795,8 @@ export default function ModalPrintPreview({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

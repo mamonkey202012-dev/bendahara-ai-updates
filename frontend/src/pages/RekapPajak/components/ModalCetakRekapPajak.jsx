@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Printer, Filter, Settings, RefreshCw, Check } from 'lucide-react';
 import {
   parseDateInfo,
@@ -7,6 +8,7 @@ import {
   getTaxRowList,
   BULAN_OPTIONS
 } from '../rekapPajakUtils';
+import { printElementById, usePrintModalBodyClass } from '../../../utils/printDocument';
 
 /**
  * Modal Cetak Rekapitulasi Pajak
@@ -36,7 +38,7 @@ export default function ModalCetakRekapPajak({
   bendaharaName = 'Rahmat Sutanto, S.Pd',
   bendaharaNip = '199101032020121013'
 }) {
-  if (!isOpen) return null;
+  usePrintModalBodyClass(isOpen, 'landscape');
 
   // Inisialisasi judul otomatis berdasarkan bulan & tahun
   const defaultPeriod = useMemo(() => {
@@ -68,6 +70,12 @@ export default function ModalCetakRekapPajak({
   const [titleLine2, setTitleLine2] = useState(defaultPeriod.line2);
   const [onlyTaxable, setOnlyTaxable] = useState(true);
   const [showConfig, setShowConfig] = useState(false);
+
+  // Sinkronkan judul saat periode filter berubah
+  useEffect(() => {
+    setTitleLine1(defaultPeriod.line1);
+    setTitleLine2(defaultPeriod.line2);
+  }, [defaultPeriod]);
 
   // State pejabat penandatangan
   const [signerBendaharaTitle, setSignerBendaharaTitle] = useState('Bendahara BOSNAS');
@@ -113,12 +121,17 @@ export default function ModalCetakRekapPajak({
     };
   }, [displayRows]);
 
+  if (!isOpen) return null;
+
   const handlePrint = () => {
-    window.print();
+    printElementById('print-rekap-pajak-sheet', {
+      title: `${titleLine1} - ${titleLine2}`,
+      orientation: 'landscape'
+    });
   };
 
-  return (
-    <div className="modal-print-rekap-overlay" style={{
+  return createPortal(
+    <div className="print-modal-overlay modal-print-rekap-overlay" style={{
       position: 'fixed',
       top: 0,
       left: 0,
@@ -529,7 +542,8 @@ export default function ModalCetakRekapPajak({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

@@ -9,7 +9,7 @@ echo Skrip ini akan membuat paket bersih yang siap dikirim ke Klien.
 echo Folder rahasia 'license_manager/' TIDAK AKAN disertakan.
 echo.
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set OUTPUT_DIR=DIST_PAKET_KLIEN
 
 REM 1. Bersihkan folder dist sebelumnya

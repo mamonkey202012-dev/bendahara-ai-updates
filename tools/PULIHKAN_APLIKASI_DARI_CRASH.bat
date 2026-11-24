@@ -15,8 +15,10 @@ echo.
 set /p confirm="Apakah Anda yakin ingin memulihkan sistem? (Y/N): "
 if /i not "%confirm%"=="Y" goto end
 
+cd /d "%~dp0.."
 echo.
 echo [1/3] Menghentikan proses yang sedang berjalan...
+taskkill /f /im BendaharaAI.exe >nul 2>&1
 taskkill /f /im python.exe >nul 2>&1
 taskkill /f /im node.exe >nul 2>&1
 

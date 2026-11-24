@@ -37,10 +37,13 @@ backend/downloads/*.pdf
 backend/license.key
 license.key
 backup/
+old_backup/
+ui_update/
 DIST_PAKET_KLIEN/
 DIST_PAKET_EXE_KLIEN/
 *.zip
 *.spec
+!tools/BendaharaAI.spec
 
 # IDE & OS
 .DS_Store

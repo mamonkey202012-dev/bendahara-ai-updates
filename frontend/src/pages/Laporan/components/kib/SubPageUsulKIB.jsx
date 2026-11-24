@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Plus, Printer, RefreshCw, Edit2, Trash2, Image, FileText,
   Calendar, Check, X, Building2, Upload, AlertCircle, Sparkles
 } from 'lucide-react';
 import { fetchUsulKIB, saveUsulKIB, deleteUsulKIB, syncKIBFromBHM } from '../../laporanApi';
 import LembarCetakUsulKIB from './LembarCetakUsulKIB';
+import { printElementById, usePrintModalBodyClass } from '../../../../utils/printDocument';
 
 const BULAN_OPTIONS = [
   { value: 'all', label: 'Semua Bulan' },
@@ -37,6 +39,8 @@ export default function SubPageUsulKIB({
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+
+  usePrintModalBodyClass(isPrintModalOpen, 'landscape');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -928,7 +932,7 @@ export default function SubPageUsulKIB({
       {/* ============================================================== */}
       {/* MODAL PRATINJAU CETAK LEMBAR KIB                               */}
       {/* ============================================================== */}
-      {isPrintModalOpen && (
+      {isPrintModalOpen && createPortal(
         <div className="print-modal-overlay" style={{
           position: 'fixed',
           top: 0,
@@ -976,7 +980,10 @@ export default function SubPageUsulKIB({
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => printElementById('printable-kib-document', {
+                    title: `Daftar Usulan Belanja Barang Aset (KIB) TA ${kibYear}`,
+                    orientation: 'landscape'
+                  })}
                   style={{
                     background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
                     color: '#ffffff',
@@ -1022,7 +1029,8 @@ export default function SubPageUsulKIB({
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

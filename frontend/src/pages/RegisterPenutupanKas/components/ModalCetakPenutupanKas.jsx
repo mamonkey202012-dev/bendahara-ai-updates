@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Printer, FileText, CheckCircle2 } from 'lucide-react';
 import DokumenRegisterPenutupanKas from './DokumenRegisterPenutupanKas';
 import DokumenBeritaAcaraKas from './DokumenBeritaAcaraKas';
+import { printElementById, usePrintModalBodyClass } from '../../../utils/printDocument';
 
 export default function ModalCetakPenutupanKas({
   isOpen,
@@ -19,14 +21,24 @@ export default function ModalCetakPenutupanKas({
     }
   }, [isOpen, initialTab]);
 
+  usePrintModalBodyClass(isOpen, 'portrait');
+
   if (!isOpen) return null;
 
   const handlePrint = () => {
-    window.print();
+    const title = activeTab === 'register'
+      ? 'Register Penutupan Kas'
+      : activeTab === 'berita-acara'
+        ? 'Berita Acara Pemeriksaan Kas'
+        : 'Register Penutupan Kas & Berita Acara';
+    printElementById('printable-document', {
+      title,
+      orientation: 'portrait'
+    });
   };
 
-  return (
-    <div className="modal-print-overlay" style={{
+  return createPortal(
+    <div className="print-modal-overlay modal-print-overlay" style={{
       position: 'fixed',
       top: 0,
       left: 0,
@@ -185,6 +197,7 @@ export default function ModalCetakPenutupanKas({
           />
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

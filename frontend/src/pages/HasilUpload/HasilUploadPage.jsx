@@ -311,10 +311,17 @@ export default function HasilUploadPage({
             totalAll={transactions.length}
           />
 
-          <TableTransaksi
-            transactions={filteredTransactions}
-            totalAll={transactions.length}
-          />
+          <div id="printable-bku-report">
+            <div style={{ marginBottom: '12px', display: 'none' }} className="bku-print-header">
+              <h2 style={{ margin: 0, fontSize: '15px', textAlign: 'center', fontWeight: 700 }}>
+                RINCIAN BELANJA &amp; PENGELUARAN KAS (BKU) {selectedTahun !== 'all' ? `TAHUN ${selectedTahun}` : ''}
+              </h2>
+            </div>
+            <TableTransaksi
+              transactions={filteredTransactions}
+              totalAll={transactions.length}
+            />
+          </div>
         </div>
       )}
 

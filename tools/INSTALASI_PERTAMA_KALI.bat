@@ -9,7 +9,7 @@ echo Sedang memeriksa dan menginstal seluruh komponen aplikasi...
 echo Proses ini hanya perlu dilakukan 1x di awal.
 echo.
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo [1/3] Menginstal pustaka Python Backend...
 pip install -r backend\requirements.txt

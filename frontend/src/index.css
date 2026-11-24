@@ -229,50 +229,89 @@ body {
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: 210mm !important;
+    width: 100% !important;
     height: auto !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Hide all web app UI elements by default when printing */
-  body * {
+  /* Saat Modal Pratinjau Cetak terbuka (dipindahkan via React Portal ke document.body),
+     sembunyikan TOTAL seluruh Web UI (#root) dengan display: none agar tidak mencetak UI
+     dan tidak meninggalkan halaman kosong! */
+  body.print-modal-open #root {
+    display: none !important;
+  }
+
+  .no-print,
+  .ambient-glow,
+  nav,
+  aside,
+  header,
+  footer,
+  button,
+  .modal-spj-kontrol-overlay {
+    display: none !important;
     visibility: hidden !important;
   }
 
-  /* Make ONLY #printable-document, #print-rekap-pajak-sheet and their contents visible */
-  #printable-document,
-  #printable-document *,
-  #print-rekap-pajak-sheet,
-  #print-rekap-pajak-sheet * {
-    visibility: visible !important;
+  /* Reset seluruh container modal cetak agar mengalir normal lintas halaman */
+  .print-modal-overlay,
+  .modal-print-overlay,
+  .modal-print-rekap-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    width: 100% !important;
+    height: auto !important;
+    z-index: auto !important;
   }
 
-  #printable-document,
-  #print-rekap-pajak-sheet {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+  .print-modal-card {
+    box-shadow: none !important;
+    border: none !important;
     width: 100% !important;
-    margin: 0 auto !important;
+    max-width: 100% !important;
     padding: 0 !important;
-    box-sizing: border-box !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    display: block !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #000000 !important;
   }
 
-  #printable-document {
-    max-width: 210mm !important;
-    font-size: 11pt !important;
+  #printable-document,
+  #printable-kib-document,
+  #print-rekap-pajak-sheet {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10mm 12mm !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+  }
+
+  #printable-document:has(.page-print-item) {
+    padding: 0 !important;
   }
 
   #print-rekap-pajak-sheet {
-    max-width: 100% !important;
     font-size: 9.5pt !important;
   }
 
-  /* Expand all document containers to full 100% A4 width without inner double padding */
+  /* Expand all document containers to full 100% paper width without inner double padding */
   .lembar-ceklist-transport-container,
   .lembar-ceklist-container,
   .doc-telaahan-staf,
@@ -284,51 +323,33 @@ body {
   .doc-tanda-terima-laporan,
   .doc-bukti-pengeluaran-kas,
   .spk-jasa-container,
-  .tanda-terima-jasa-container {
+  .tanda-terima-jasa-container,
+  .lembar-cetak-usul-kib,
+  .doc-register-penutupan-kas,
+  .doc-berita-acara-kas {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0 !important;
     margin: 0 auto !important;
     box-sizing: border-box !important;
-  }
-
-  #printable-document table {
-    width: 100% !important;
-  }
-
-  .no-print, nav, aside, header, footer, button, .modal-spj-kontrol-overlay {
-    display: none !important;
-    visibility: hidden !important;
-  }
-
-  .glass-card {
-    border: none !important;
     box-shadow: none !important;
-    background: transparent !important;
   }
 
-  .print-modal-overlay {
-    position: static !important;
-    background: #ffffff !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+  .lembar-ceklist-transport-container,
+  .lembar-ceklist-container,
+  .doc-telaahan-staf,
+  .doc-spt-transport,
+  .doc-spd-hal1,
+  .doc-spd-hal2-visum,
+  .doc-pengeluaran-riil,
+  .doc-rincian-biaya-perjadin,
+  .doc-tanda-terima-laporan,
+  .lembar-cetak-usul-kib {
     padding: 0 !important;
-    margin: 0 !important;
+  }
+
+  .berkas-perjadin-lengkap-container {
     display: block !important;
-    overflow: visible !important;
-    z-index: 999999 !important;
-  }
-
-  .print-modal-card {
-    box-shadow: none !important;
-    border: none !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
+    gap: 0 !important;
   }
 
   .page-print-item {
@@ -343,16 +364,50 @@ body {
     background: #ffffff !important;
   }
 
+  .page-print-item:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .page-print-item > * {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .doc-register-penutupan-kas:last-child,
+  .doc-berita-acara-kas:last-child,
+  .doc-bukti-pengeluaran-kas:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
   .print-page-break {
-    page-break-after: always !important;
-    break-after: page !important;
+    page-break-before: always !important;
+    break-before: page !important;
     height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
   }
 
-  table {
+  .glass-card {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
     page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .lembar-ceklist-container table,
+  .lembar-ceklist-transport-container table {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }
