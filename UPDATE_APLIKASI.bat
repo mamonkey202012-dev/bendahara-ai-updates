@@ -15,6 +15,8 @@ REM 1. Backup Database terlebih dahulu demi keamanan data
 echo [*] Melakukan backup database lokal otomatis...
 if exist "BACKUP_DATABASE.bat" (
     call BACKUP_DATABASE.bat
+) else if exist "tools\BACKUP_DATABASE.bat" (
+    call tools\BACKUP_DATABASE.bat
 )
 
 echo.
@@ -42,7 +44,7 @@ if exist "frontend\package.json" (
 echo.
 echo =========================================================
 echo  [SUKSES] Seluruh pembaruan Bendahara AI selesai diterapkan!
-echo  Silakan jalankan ulang aplikasi melalui JALANKAN_APLIKASI.bat
+echo  Silakan jalankan ulang aplikasi melalui tools\JALANKAN_APLIKASI.bat
 echo =========================================================
 echo.
 pause

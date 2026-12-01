@@ -70,12 +70,6 @@ export default function KuitansiSPJ({
   const vendorRole = spjData.jabatan_pekerja || spjData.jabatan_vendor || "Direktur / Pemilik Toko";
 
   const totalNominal = Number(voucher.total_pengeluaran || voucher.pengeluaran || voucher.nominal) || 0;
-  const isDipungutPajak = spjData.pajak_status === 'dipungut';
-  const nominalPajak = isDipungutPajak ? (Number(spjData.pajak_nominal) || 0) : 0;
-  const nominalNetto = isDipungutPajak && nominalPajak > 0 ? (Number(spjData.pajak_netto) || Math.max(0, totalNominal - nominalPajak)) : totalNominal;
-  const hasTax = isDipungutPajak && nominalPajak > 0;
-  const pajakLabel = (spjData.pajak_tipe || 'Pajak').toUpperCase();
-  const pajakNtpn = spjData.pajak_ntpn ? `(NTPN: ${spjData.pajak_ntpn})` : '';
 
   const noBukti = voucher.no_bukti || "BNU26";
   const kodeRekening = voucher.kode_rekening || "5.2.02.10.01.0002";
@@ -85,7 +79,7 @@ export default function KuitansiSPJ({
   const formattedNo = formatNomorSurat(voucher, 'KAS', spjData.nomor_kas);
 
   const uraianBelanja = voucher.uraian || voucher.referensi_objek || "Belanja Operasional Sekolah";
-  const terbilangStr = terbilangKecil(hasTax ? nominalNetto : totalNominal);
+  const terbilangStr = terbilangKecil(totalNominal);
 
   return (
     <div className="doc-bukti-pengeluaran-kas" style={{
@@ -133,36 +127,14 @@ export default function KuitansiSPJ({
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: hasTax ? 'normal' : 'bold' }}>
-                Uang Sejumlah {hasTax ? '(Bruto)' : ''}
+              <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: 'bold' }}>
+                Uang Sejumlah
               </td>
               <td style={{ padding: '3.5px 0', verticalAlign: 'top' }}>:</td>
-              <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: hasTax ? 'normal' : 'bold' }}>
+              <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: 'bold' }}>
                 Rp {totalNominal.toLocaleString('id-ID')}
               </td>
             </tr>
-            {hasTax && (
-              <tr>
-                <td style={{ padding: '3.5px 0', verticalAlign: 'top', color: '#000000' }}>
-                  Potongan Pajak ({pajakLabel})
-                </td>
-                <td style={{ padding: '3.5px 0', verticalAlign: 'top', color: '#000000' }}>:</td>
-                <td style={{ padding: '3.5px 0', verticalAlign: 'top', color: '#000000' }}>
-                  - Rp {nominalPajak.toLocaleString('id-ID')} {pajakNtpn}
-                </td>
-              </tr>
-            )}
-            {hasTax && (
-              <tr>
-                <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: 'bold', borderTop: '1px dashed #000' }}>
-                  Jumlah Diterima Bersih (Netto)
-                </td>
-                <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: 'bold', borderTop: '1px dashed #000' }}>:</td>
-                <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontWeight: 'bold', borderTop: '1px dashed #000' }}>
-                  Rp {nominalNetto.toLocaleString('id-ID')}
-                </td>
-              </tr>
-            )}
             <tr>
               <td style={{ padding: '3.5px 0', verticalAlign: 'top' }}>Untuk Pembayaran</td>
               <td style={{ padding: '3.5px 0', verticalAlign: 'top' }}>:</td>
@@ -171,10 +143,10 @@ export default function KuitansiSPJ({
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '3.5px 0', verticalAlign: 'top' }}>Terbilang {hasTax ? '(Netto)' : ''}</td>
+              <td style={{ padding: '3.5px 0', verticalAlign: 'top' }}>Terbilang</td>
               <td style={{ padding: '3.5px 0', verticalAlign: 'top' }}>:</td>
               <td style={{ padding: '3.5px 0', verticalAlign: 'top', fontStyle: 'italic', fontWeight: 'bold' }}>
-                : {terbilangStr}
+                {terbilangStr}
               </td>
             </tr>
           </tbody>
@@ -232,9 +204,7 @@ export default function KuitansiSPJ({
             <span style={{ border: '1px solid #000', padding: '2px 8px', fontSize: '10px' }}>Paraf: ......</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>
-              Telah Di Pungut Pajak / SSP: {hasTax ? `Rp ${nominalPajak.toLocaleString('id-ID')} (${pajakLabel} ${pajakNtpn})` : spjData.pajak_status === 'bebas' ? 'Bebas Pajak (Non-Objek)' : '......'}
-            </span>
+            <span>Telah Di Pungut Pajak / SSP: ......</span>
             <span style={{ border: '1px solid #000', padding: '2px 8px', fontSize: '10px' }}>Paraf: ......</span>
           </div>
         </div>

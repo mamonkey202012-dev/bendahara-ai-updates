@@ -209,7 +209,9 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
     }
   };
 
-  if (!isOpen && licenseStatus?.activated) return null;
+  // Jangan mengunci layar saat status lisensi belum termuat (null / backend offline)
+  // Modal hanya tampil paksa jika backend secara eksplisit menyatakan activated === false
+  if (!isOpen && licenseStatus?.activated !== false) return null;
 
   const isActivated = licenseStatus?.activated;
   const isDev = Boolean(licenseStatus?.is_dev);
