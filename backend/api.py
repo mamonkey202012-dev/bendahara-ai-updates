@@ -247,6 +247,18 @@ def version_check():
         ],
         "changelog": [
             {
+                "version": "2.3.0",
+                "date": "2026-12-01",
+                "title": "Modul Persediaan Lengkap, Kartu Persediaan, Stock Opname & Import PDF BHP/BHM",
+                "changes": [
+                    "Halaman Baru Persediaan (/persediaan): Buku Penerimaan, Buku Pengeluaran Akumulasi Bulan 1 s/d 12, dan Rekap Akumulasi Bulanan",
+                    "Lampiran Cetak Kartu Persediaan Barang di kolom Aksi, Laporan Gabungan Persediaan BOSP (15 kolom I–XII), dan Berita Acara Stock Opname (Kop Surat Resmi)",
+                    "Daftar lengkap 55+ satuan barang (Botol, Kg, Eksemplar, Pak, Rim, Kaleng, dll) dengan deteksi otomatis & dropdown langsung di tabel",
+                    "Fitur Import PDF BHP ARKAS di halaman Persediaan dan Import PDF BHM ARKAS di halaman Aset / KIB",
+                    "Otomatis menambahkan 12 Kode Rekening BHP dan kode rekening baru ke Master Kode Referensi, serta perbaikan sinkronisasi BHM (BKU) ke KIB"
+                ]
+            },
+            {
                 "version": "2.2.0",
                 "date": "2026-11-24",
                 "title": "Halaman Update Mandiri, Tab Aset/KIB & Cetak Dokumen Terisolasi",

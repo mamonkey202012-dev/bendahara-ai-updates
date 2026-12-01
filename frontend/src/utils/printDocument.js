@@ -157,6 +157,7 @@ export function printElementById(elementId, options = {}) {
     /* Reset container pembungkus dokumen agar pas dengan lebar kertas */
     #printable-document,
     #printable-kib-document,
+    #printable-persediaan-document,
     #print-rekap-pajak-sheet,
     #printable-bku-report {
       position: static !important;
@@ -212,6 +213,7 @@ export function printElementById(elementId, options = {}) {
     .spk-jasa-container,
     .tanda-terima-jasa-container,
     .lembar-cetak-usul-kib,
+    .lembar-cetak-persediaan,
     .doc-register-penutupan-kas,
     .doc-berita-acara-kas {
       width: 100% !important;
@@ -231,7 +233,8 @@ export function printElementById(elementId, options = {}) {
     .doc-pengeluaran-riil,
     .doc-rincian-biaya-perjadin,
     .doc-tanda-terima-laporan,
-    .lembar-cetak-usul-kib {
+    .lembar-cetak-usul-kib,
+    .lembar-cetak-persediaan {
       padding: 0 !important;
     }
 

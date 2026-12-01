@@ -620,18 +620,159 @@ REFERENSI_KODE_REKENING_DATA = [
 ]
 
 
+# Daftar 12 Kode Rekening Resmi Belanja Barang Habis Pakai (Persediaan)
+BHP_PERSEDIAAN_REKENING_DATA = [
+    {
+        "kode_rekening": "5.1.02.01.01.0024",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Tulis Kantor",
+        "nama_singkat": "Alat Tulis Kantor",
+        "kode_barang_prefix": "1.1.12.01.03.0001",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Alat Tulis Kantor (ATK)"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0025",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Kertas dan Cover",
+        "nama_singkat": "Kertas dan cover",
+        "kode_barang_prefix": "1.1.12.01.03.0002",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Kertas HVS, Folio, Bufalo dan Cover"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0026",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Bahan Cetak",
+        "nama_singkat": "Bahan Cetak",
+        "kode_barang_prefix": "1.1.12.01.03.0003",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Bahan Cetak / Fotokopi / Penjilidan"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0027",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Benda Pos",
+        "nama_singkat": "Benda Pos",
+        "kode_barang_prefix": "1.1.12.01.03.0004",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Materai & Perangko"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0029",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Bahan Komputer",
+        "nama_singkat": "Bahan Komputer",
+        "kode_barang_prefix": "1.1.12.01.03.0006",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Tinta Printer, Kabel HDMI, Flashdisk, Bahan Komputer"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0031",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Listrik",
+        "nama_singkat": "Alat Listrik",
+        "kode_barang_prefix": "1.1.12.01.03.0008",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Lampu, Kabel, Steker, Saklar, Alat Listrik"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0034",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Perlengkapan Pendukung Olah Raga",
+        "nama_singkat": "Pendukung Olah Raga",
+        "kode_barang_prefix": "1.1.12.01.03.0011",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Pendukung Olah Raga / Perlengkapan Peserta Kegiatan"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0037",
+        "rincian_objek": "Belanja Obat-Obatan Lainnya (UKS)",
+        "nama_singkat": "Obat-Obatan Lainnya (UKS)",
+        "kode_barang_prefix": "1.1.12.01.04.0001",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Obat-Obatan UKS / P3K"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0030",
+        "rincian_objek": "Belanja Alat/Bahan untuk Kegiatan Kantor-Perabot Kantor",
+        "nama_singkat": "Perabot Kantor",
+        "kode_barang_prefix": "1.1.12.01.03.0007",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Perabot Kantor Habis Pakai (Sapu, Pel, Tempat Sampah, dll)"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0001",
+        "rincian_objek": "Belanja Bahan-Bahan Bangunan dan Konstruksi",
+        "nama_singkat": "Bahan Bangunan dan Kontruksi",
+        "kode_barang_prefix": "1.1.12.01.01.0001",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Bahan Bangunan dan Konstruksi (Cat, Semen, Paku, Kayu, dll)"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0004",
+        "rincian_objek": "Belanja Bahan-Bahan Bakar dan Pelumas",
+        "nama_singkat": "Bahan Bakar dan Pelumas",
+        "kode_barang_prefix": "1.1.12.01.01.0004",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "BBM / Bahan Bakar dan Pelumas"
+    },
+    {
+        "kode_rekening": "5.1.02.01.01.0038",
+        "rincian_objek": "Belanja Obat-Obatan Lainnya (Obat Rumput, dll)",
+        "nama_singkat": "Obat-Obatan Lainnya (Obat Rumput, dll)",
+        "kode_barang_prefix": "1.1.12.01.04.0002",
+        "ppn": True, "pph21": False, "pph23": False, "pph4": False, "sspd": False,
+        "blok_belanja": "bhp", "keterangan": "Obat Rumput / Herbisida / Obat-Obatan Lainnya"
+    },
+]
+
+
+def ensure_bhp_persediaan_referensi():
+    """
+    Memastikan seluruh 12 Kode Rekening Belanja Barang Habis Pakai (Persediaan)
+    tersedia di tabel referensi_kode_rekening (baik untuk DB baru maupun DB lama).
+    """
+    session = SessionLocal()
+    added_codes = []
+    try:
+        existing = {
+            (r.kode_rekening or "").replace(" ", "").strip()
+            for r in session.query(ReferensiRekening).all()
+        }
+        for item in BHP_PERSEDIAAN_REKENING_DATA:
+            kode_clean = item["kode_rekening"].replace(" ", "").strip()
+            if kode_clean not in existing:
+                ref = ReferensiRekening(
+                    kode_rekening=kode_clean,
+                    rincian_objek=item["rincian_objek"],
+                    ppn=item["ppn"],
+                    pph21=item["pph21"],
+                    pph23=item["pph23"],
+                    pph4=item["pph4"],
+                    sspd=item["sspd"],
+                    blok_belanja=item["blok_belanja"],
+                    keterangan=item["keterangan"],
+                )
+                session.add(ref)
+                added_codes.append(kode_clean)
+        if added_codes:
+            session.commit()
+            logger.info(f"Menambahkan {len(added_codes)} kode referensi BHP Persediaan baru: {added_codes}")
+        return added_codes
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Gagal memastikan kode referensi BHP Persediaan: {e}")
+        return []
+    finally:
+        session.close()
+
+
 def seed_referensi_rekening():
-    """Menyuntikkan data referensi 97 item ke database SQLite terpisah laporan_referensi.db jika masih kosong."""
+    """Menyuntikkan data referensi ke database SQLite terpisah laporan_referensi.db dan memastikan 12 kode BHP Persediaan selalu ada."""
     session = SessionLocal()
     try:
         count = session.query(ReferensiRekening).count()
         if count == 0:
-            logger.info("Database laporan_referensi.db kosong. Menyuntikkan 97 data kode referensi...")
+            logger.info("Database laporan_referensi.db kosong. Menyuntikkan data kode referensi awal...")
             for item in REFERENSI_KODE_REKENING_DATA:
                 ref = ReferensiRekening(**item)
                 session.add(ref)
             session.commit()
-            logger.info("Berhasil menyimpan 97 kode referensi ke laporan_referensi.db!")
+            logger.info("Berhasil menyimpan data kode referensi awal ke laporan_referensi.db!")
         else:
             logger.info(f"Database laporan_referensi.db telah memiliki {count} data referensi.")
     except Exception as e:
@@ -639,6 +780,9 @@ def seed_referensi_rekening():
         logger.error(f"Gagal melakukan seeding data referensi: {e}")
     finally:
         session.close()
+
+    # Pastikan 12 Kode Rekening Belanja Barang Habis Pakai (Persediaan) selalu terdaftar di Master Referensi
+    ensure_bhp_persediaan_referensi()
 
 
 def seed_sample_spj_kontrol():

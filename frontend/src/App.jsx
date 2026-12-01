@@ -8,6 +8,7 @@ import RekapPajakPage from './pages/RekapPajak/RekapPajakPage';
 import RegisterPenutupanKasPage from './pages/RegisterPenutupanKas/RegisterPenutupanKasPage';
 import UpdateHalamanPage from './pages/UpdateHalaman/UpdateHalamanPage';
 import SubPageUsulKIB from './pages/Laporan/components/kib/SubPageUsulKIB';
+import PersediaanPage from './pages/Persediaan/PersediaanPage';
 import { fetchSummary, fetchTransactions, fetchFiles } from './services/api';
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
     const path = window.location.pathname.toLowerCase();
     const hash = window.location.hash.toLowerCase();
     if (path.includes('update') || hash.includes('update')) return 'update';
+    if (path.includes('persediaan') || hash.includes('persediaan')) return 'persediaan';
     if (path.includes('kib') || path.includes('aset') || hash.includes('kib')) return 'kib';
     if (path.includes('pajak') || hash.includes('pajak')) return 'pajak';
     if (path.includes('penutupan-kas') || hash.includes('penutupan-kas')) return 'penutupan-kas';
@@ -89,6 +91,8 @@ export default function App() {
       const hash = window.location.hash.toLowerCase();
       if (path.includes('update') || hash.includes('update')) {
         setActivePage('update');
+      } else if (path.includes('persediaan') || hash.includes('persediaan')) {
+        setActivePage('persediaan');
       } else if (path.includes('kib') || path.includes('aset') || hash.includes('kib')) {
         setActivePage('kib');
       } else if (path.includes('pajak') || hash.includes('pajak')) {
@@ -110,15 +114,17 @@ export default function App() {
     const targetUrl =
       page === 'update'
         ? '/update'
-        : page === 'kib'
-          ? '/kib'
-          : page === 'pajak'
-            ? '/pajak'
-            : page === 'penutupan-kas'
-              ? '/penutupan-kas'
-              : page === 'laporan'
-                ? '/laporan'
-                : '/';
+        : page === 'persediaan'
+          ? '/persediaan'
+          : page === 'kib'
+            ? '/kib'
+            : page === 'pajak'
+              ? '/pajak'
+              : page === 'penutupan-kas'
+                ? '/penutupan-kas'
+                : page === 'laporan'
+                  ? '/laporan'
+                  : '/';
     window.history.pushState(null, '', targetUrl);
   };
 
@@ -209,6 +215,11 @@ export default function App() {
       <main style={{ flex: 1 }}>
         {activePage === 'update' ? (
           <UpdateHalamanPage isDev={isDev} onRefreshData={handleRefresh} />
+        ) : activePage === 'persediaan' ? (
+          <PersediaanPage
+            availableYears={summary?.available_years?.length ? summary.available_years : ['2026', '2025', '2024', '2023']}
+            onRefreshData={handleRefresh}
+          />
         ) : activePage === 'kib' ? (
           <div className="container animate-fade-in" style={{ padding: '24px 24px 56px' }}>
             <SubPageUsulKIB

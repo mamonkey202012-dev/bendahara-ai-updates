@@ -253,6 +253,111 @@ class UsulKIB(Base):
         }
 
 
+class PersediaanBHP(Base):
+    """
+    Model Database untuk Pencatatan Aset Habis Pakai (Buku Penerimaan Persediaan).
+    Terhubung dengan transaksi Belanja Barang Habis Pakai (BHP) dan 12 kode rekening persediaan.
+    Format lampiran cetak mengikuti Buku Penerimaan Persediaan resmi (Permendagri 47/2021).
+    """
+    __tablename__ = "persediaan_bhp"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tx_id = Column(Integer, nullable=True, index=True)  # ID baris transaksi di bendahara.db (mencegah duplikat sync)
+    jenis_transaksi = Column(String(20), default="penerimaan", index=True)  # "penerimaan" | "pengeluaran"
+    sumber_penerimaan_id = Column(Integer, nullable=True, index=True)  # Link ke id penerimaan bila disalin ke pengeluaran
+    tahun = Column(String(10), default="2026", index=True)
+    bulan = Column(String(10), default="all", index=True)  # "01".."12"
+    tanggal = Column(String(50), nullable=True)
+
+    # Identitas Rekening Belanja Barang Habis Pakai
+    kode_rekening = Column(String(50), nullable=True, index=True)
+    kategori_barang = Column(String(150), nullable=True)
+
+    # Kolom Dokumen (Nomor | Nama) & Laporan Gabungan BOSP (Dari / BA Penerimaan)
+    dokumen_nomor = Column(String(100), nullable=True, index=True)  # Contoh: PO6A8EE5CC997E9 / BNU01
+    dokumen_nama = Column(String(100), default="Nota Pesanan")  # Nota Pesanan / Kwitansi / Faktur
+    penyedia = Column(String(150), default="")  # Kolom "Dari" (Vendor / Toko Penyedia)
+    ba_penerimaan_nomor = Column(String(120), default="")  # Nomor BA/Surat Penerimaan (BAST)
+    ba_penerimaan_tanggal = Column(String(50), default="")  # Tanggal BA/Surat Penerimaan
+
+    # Identitas Barang & Spesifikasi
+    kode_barang = Column(String(100), nullable=True)  # Contoh: 1.1.12.01.03.0006.00359
+    nama_barang = Column(String(255), nullable=False)
+    nusp = Column(String(50), default="-")
+    spesifikasi_barang = Column(String(255), default="-")
+    gudang = Column(String(100), default="Gudang Sekolah")
+    merk = Column(String(150), default="")
+    penggunaan = Column(String(150), default="")
+
+    # Kuantitas & Nilai
+    saldo_awal = Column(Float, default=0.0)
+    jumlah = Column(Float, default=1.0)
+    satuan_barang = Column(String(50), default="Pcs")
+    harga_satuan = Column(Float, default=0.0)
+    nilai_total = Column(Float, default=0.0)
+    keterangan = Column(String(255), default="")
+
+    # Pejabat Penandatangan
+    nama_kepsek = Column(String(100), nullable=True)
+    nip_kepsek = Column(String(50), nullable=True)
+    nama_pengurus_barang = Column(String(100), nullable=True)
+    nip_pengurus_barang = Column(String(50), nullable=True)
+    tgl_dokumen = Column(String(50), nullable=True)
+
+    created_at = Column(DateTime, default=get_utc_now)
+    updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
+
+    def to_dict(self):
+        jml_raw = getattr(self, "jumlah", 1.0)
+        jml = float(jml_raw) if jml_raw is not None else 1.0
+        jml_clean = int(jml) if jml == int(jml) else round(jml, 2)
+        sa_raw = getattr(self, "saldo_awal", 0.0)
+        sa = float(sa_raw) if sa_raw is not None else 0.0
+        sa_clean = int(sa) if sa == int(sa) else round(sa, 2)
+        hrg_raw = getattr(self, "harga_satuan", 0.0)
+        hrg = float(hrg_raw) if hrg_raw is not None else 0.0
+        tot_raw = getattr(self, "nilai_total", None)
+        tot = float(tot_raw) if tot_raw is not None else float(jml * hrg)
+        c_at = getattr(self, "created_at", None)
+        u_at = getattr(self, "updated_at", None)
+        return {
+            "id": getattr(self, "id", None),
+            "tx_id": getattr(self, "tx_id", None),
+            "jenis_transaksi": str(getattr(self, "jenis_transaksi", None) or "penerimaan"),
+            "sumber_penerimaan_id": getattr(self, "sumber_penerimaan_id", None),
+            "tahun": str(getattr(self, "tahun", None) or "2026"),
+            "bulan": str(getattr(self, "bulan", None) or "all"),
+            "tanggal": str(getattr(self, "tanggal", None) or ""),
+            "kode_rekening": str(getattr(self, "kode_rekening", None) or ""),
+            "kategori_barang": str(getattr(self, "kategori_barang", None) or ""),
+            "dokumen_nomor": str(getattr(self, "dokumen_nomor", None) or ""),
+            "dokumen_nama": str(getattr(self, "dokumen_nama", None) or "Nota Pesanan"),
+            "penyedia": str(getattr(self, "penyedia", None) or ""),
+            "ba_penerimaan_nomor": str(getattr(self, "ba_penerimaan_nomor", None) or ""),
+            "ba_penerimaan_tanggal": str(getattr(self, "ba_penerimaan_tanggal", None) or ""),
+            "kode_barang": str(getattr(self, "kode_barang", None) or ""),
+            "nama_barang": str(getattr(self, "nama_barang", None) or ""),
+            "nusp": str(getattr(self, "nusp", None) or "-"),
+            "spesifikasi_barang": str(getattr(self, "spesifikasi_barang", None) or "-"),
+            "gudang": str(getattr(self, "gudang", None) or "Gudang Sekolah"),
+            "merk": str(getattr(self, "merk", None) or ""),
+            "penggunaan": str(getattr(self, "penggunaan", None) or ""),
+            "saldo_awal": sa_clean,
+            "jumlah": jml_clean,
+            "satuan_barang": str(getattr(self, "satuan_barang", None) or "Pcs"),
+            "harga_satuan": hrg,
+            "nilai_total": tot,
+            "keterangan": str(getattr(self, "keterangan", None) or ""),
+            "nama_kepsek": str(getattr(self, "nama_kepsek", None) or ""),
+            "nip_kepsek": str(getattr(self, "nip_kepsek", None) or ""),
+            "nama_pengurus_barang": str(getattr(self, "nama_pengurus_barang", None) or ""),
+            "nip_pengurus_barang": str(getattr(self, "nip_pengurus_barang", None) or ""),
+            "tgl_dokumen": str(getattr(self, "tgl_dokumen", None) or ""),
+            "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else None,
+            "updated_at": u_at.isoformat() if hasattr(u_at, "isoformat") else None,
+        }
+
+
 def init_laporan_db():
     """
     Inisialisasi tabel di laporan_referensi.db dan lakukan auto-seed
@@ -330,6 +435,29 @@ def init_laporan_db():
         if ref_cols and "pb1" not in ref_cols:
             conn.exec_driver_sql("ALTER TABLE referensi_kode_rekening ADD COLUMN pb1 BOOLEAN DEFAULT 0")
             conn.commit()
+
+        # Migrasi tabel persediaan_bhp bila belum ada jenis_transaksi & sumber_penerimaan_id
+        pers_cursor = conn.exec_driver_sql("PRAGMA table_info(persediaan_bhp)")
+        pers_cols = [row[1] for row in pers_cursor.fetchall()]
+        if pers_cols and "jenis_transaksi" not in pers_cols:
+            conn.exec_driver_sql("ALTER TABLE persediaan_bhp ADD COLUMN jenis_transaksi VARCHAR(20) DEFAULT 'penerimaan'")
+            conn.exec_driver_sql("UPDATE persediaan_bhp SET jenis_transaksi = 'penerimaan' WHERE jenis_transaksi IS NULL OR jenis_transaksi = ''")
+            conn.commit()
+        if pers_cols and "sumber_penerimaan_id" not in pers_cols:
+            conn.exec_driver_sql("ALTER TABLE persediaan_bhp ADD COLUMN sumber_penerimaan_id INTEGER")
+            conn.commit()
+        for pcol, pdef in [
+            ("gudang", "VARCHAR(100) DEFAULT 'Gudang Sekolah'"),
+            ("merk", "VARCHAR(150) DEFAULT ''"),
+            ("penggunaan", "VARCHAR(150) DEFAULT ''"),
+            ("penyedia", "VARCHAR(150) DEFAULT ''"),
+            ("ba_penerimaan_nomor", "VARCHAR(120) DEFAULT ''"),
+            ("ba_penerimaan_tanggal", "VARCHAR(50) DEFAULT ''"),
+            ("saldo_awal", "FLOAT DEFAULT 0.0"),
+        ]:
+            if pers_cols and pcol not in pers_cols:
+                conn.exec_driver_sql(f"ALTER TABLE persediaan_bhp ADD COLUMN {pcol} {pdef}")
+                conn.commit()
 
     logger.info(f"Database referensi terpisah 'laporan_referensi.db' berhasil disiapkan di {LAPORAN_DB_PATH}")
 

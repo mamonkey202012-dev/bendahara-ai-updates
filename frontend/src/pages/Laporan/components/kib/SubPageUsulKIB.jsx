@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Plus, Printer, RefreshCw, Edit2, Trash2, Image, FileText,
-  Calendar, Check, X, Building2, Upload, AlertCircle, Sparkles
+  Calendar, Check, X, Building2, Upload, AlertCircle, Sparkles, FileUp, CheckCircle2
 } from 'lucide-react';
 import { fetchUsulKIB, saveUsulKIB, deleteUsulKIB, syncKIBFromBHM } from '../../laporanApi';
 import LembarCetakUsulKIB from './LembarCetakUsulKIB';
+import ModalImportPdfKIB from './ModalImportPdfKIB';
 import { printElementById, usePrintModalBodyClass } from '../../../../utils/printDocument';
 
 const BULAN_OPTIONS = [
@@ -37,8 +38,10 @@ export default function SubPageUsulKIB({
 
   // Modal State
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [isImportPdfModalOpen, setIsImportPdfModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [statusBanner, setStatusBanner] = useState(null);
 
   usePrintModalBodyClass(isPrintModalOpen, 'landscape');
 
@@ -248,6 +251,28 @@ export default function SubPageUsulKIB({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <button
             type="button"
+            onClick={() => setIsImportPdfModalOpen(true)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: '6px',
+              background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+              color: '#ffffff',
+              border: 'none',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(99, 102, 241, 0.35)'
+            }}
+          >
+            <FileUp size={14} />
+            <span>Import PDF BHM</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleSyncFromBHM}
             disabled={syncing}
             style={{
@@ -313,6 +338,36 @@ export default function SubPageUsulKIB({
           </button>
         </div>
       </div>
+
+      {/* Status Notification Banner */}
+      {statusBanner && (
+        <div style={{
+          marginBottom: '14px',
+          padding: '10px 16px',
+          borderRadius: '8px',
+          fontSize: '12.5px',
+          fontWeight: 600,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          background: 'rgba(16, 185, 129, 0.14)',
+          color: '#34d399',
+          border: '1px solid rgba(16, 185, 129, 0.35)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={16} />
+            <span>{statusBanner}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusBanner(null)}
+            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Filter Toolbar (Tahun & Bulan) */}
       <div style={{
@@ -641,6 +696,46 @@ export default function SubPageUsulKIB({
 
             {/* Modal Body Form */}
             <form onSubmit={handleSaveItem} style={{ padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {!editingItem && (
+                <div style={{
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  background: 'rgba(99, 102, 241, 0.12)',
+                  border: '1px solid rgba(99, 102, 241, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap'
+                }}>
+                  <div style={{ fontSize: '12px', color: '#c7d2fe' }}>
+                    <strong>Punya PDF BHM ARKAS?</strong> Tarik otomatis daftar Barang Modal / Aset beserta Jumlah Unit &amp; Harga langsung dari PDF!
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFormModalOpen(false);
+                      setIsImportPdfModalOpen(true);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                      color: '#ffffff',
+                      border: 'none',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <FileUp size={13} /> Import PDF BHM
+                  </button>
+                </div>
+              )}
+
               {formError && (
                 <div style={{
                   padding: '8px 12px',
@@ -1032,6 +1127,25 @@ export default function SubPageUsulKIB({
         </div>,
         document.body
       )}
+
+      {/* ============================================================== */}
+      {/* MODAL IMPORT PDF BHM (BARANG MODAL / ASET ARKAS)               */}
+      {/* ============================================================== */}
+      <ModalImportPdfKIB
+        isOpen={isImportPdfModalOpen}
+        onClose={() => setIsImportPdfModalOpen(false)}
+        kepsekName={formData.nama_kepsek}
+        kepsekNip={formData.nip_kepsek}
+        penyimpanName={formData.nama_penyimpan}
+        penyimpanNip={formData.nip_penyimpan}
+        onImportSuccess={async (res, meta) => {
+          if (meta?.tahun && meta.tahun !== kibYear) {
+            setKibYear(meta.tahun);
+          }
+          await loadKIBData();
+          setStatusBanner(res.message || 'Import PDF BHM berhasil disimpan ke Daftar Usulan KIB!');
+        }}
+      />
     </div>
   );
 }

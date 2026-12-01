@@ -22,7 +22,7 @@ from typing import Optional, Tuple, Dict, Any
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.3.0"
 DEFAULT_GITHUB_REPO = "mamonkey202012-dev/app-bendahara-ai"
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -144,7 +144,9 @@ def detect_modules_in_dist(dist_path: str) -> list:
     checks = [
         ("upload", "Kas & Upload BKU", "Kas & Upload"),
         ("laporan", "Laporan Realisasi & SPJ", "Laporan & SPJ"),
-        ("usul_kib", "Modul Aset / Usulan KIB", "Aset / KIB"),
+        ("usul_kib", "Modul Aset / Usulan KIB + Import PDF BHM", "Import PDF BHM"),
+        ("persediaan", "Persediaan BHP, Kartu, Gabungan BOSP & Stock Opname", "BERITA ACARA INVENTARISASI BARANG PERSEDIAAN"),
+        ("import_pdf_bhp", "Import PDF BHP ARKAS (Persediaan)", "Import PDF BHP"),
         ("pajak", "Rekap Pajak & NTPN", "Rekap Pajak"),
         ("penutupan_kas", "Register Penutupan Kas & Berita Acara", "Register Penutupan Kas"),
         ("isolated_print", "Cetak Dokumen Bersih (Tanpa Web UI)", "bendahara-isolated-print-frame"),
@@ -229,10 +231,11 @@ def get_update_status(is_dev: bool = False) -> Dict[str, Any]:
         "last_updated_at": meta.get("applied_at") if has_patch else None,
         "patch_source": meta.get("source") if has_patch else None,
         "changelog": meta.get("changelog") or [
-            "Halaman Update Mandiri (Upload Patch Offline & Cek Update Online)",
-            "Perbaikan cetak dokumen terisolasi (hanya dokumen resmi, tanpa Web UI)",
-            "Modul lengkap: Kas & Upload, Laporan & SPJ, Usul KIB, Rekap Pajak, Penutupan Kas",
-            "Anti-cache otomatis agar halaman terbaru selalu langsung tampil di klien"
+            "Halaman Baru Persediaan BHP Lengkap (Buku Penerimaan, Pengeluaran Akumulasi Bln 1–12, Rekap Akumulasi)",
+            "Cetak Lampiran Kartu Persediaan Barang, Laporan Gabungan Persediaan BOSP, & Berita Acara Stock Opname",
+            "Daftar Lengkap 55+ Satuan Barang Otomatis & Master 12 Kode Rekening Persediaan BHP",
+            "Import PDF BHP ARKAS langsung di Halaman Persediaan & Import PDF BHM ARKAS langsung di Halaman Aset/KIB",
+            "Perbaikan Sinkronisasi BHM (BKU) ke Usulan KIB & cetak dokumen bersih tanpa Web UI"
         ],
         "saved_update_url": get_saved_update_url(),
         "default_github_repo": DEFAULT_GITHUB_REPO,

@@ -871,7 +871,7 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <ShieldCheck size={20} color="#10b981" />
                   <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
-                    Distribusi Klien v{exportMeta?.version || '2.2.0'}: Lindungi Source Code &amp; Hak Cipta
+                    Distribusi Klien v{exportMeta?.version || '2.3.0'}: Lindungi Source Code &amp; Hak Cipta
                   </h4>
                 </div>
                 <button
@@ -1167,7 +1167,7 @@ export default function LicenseModal({ isOpen, onClose, onActivationSuccess }) {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
                   <Check size={14} color="#38bdf8" />
-                  <span><strong>Pre-built UI:</strong> Dashboard v{exportMeta?.version || '2.2.0'} siap saji</span>
+                  <span><strong>Pre-built UI:</strong> Dashboard v{exportMeta?.version || '2.3.0'} siap saji</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: '8px' }}>
                   <Check size={14} color="#38bdf8" />

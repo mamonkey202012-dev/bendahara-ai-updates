@@ -1,5 +1,5 @@
 """
-Export Service - Bendahara AI Pro v2.2.0
+Export Service - Bendahara AI Pro v2.3.0
 Menghasilkan paket distribusi bersih (ZIP) yang siap dikirimkan ke Klien/Sekolah atau Server:
 1. Paket Portable (.EXE Standalone Windows) - Bebas source code, tidak butuh Python/Node.js.
 2. Paket Patch Update Halaman Ringan (.ZIP ~160 KB) - Untuk pembaruan cepat klien v2.2.0+ via menu Update.

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Percent, FileCheck, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key, Send, Package } from 'lucide-react';
+import { RefreshCw, Printer, Sun, Moon, Landmark, UploadCloud, BookOpen, Percent, FileCheck, Sparkles, CheckCircle, ArrowUpCircle, X, Terminal, Key, Send, Package, ClipboardList } from 'lucide-react';
 import { printElementById } from '../utils/printDocument';
 
 export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, activePage, onNavigate, onOpenLicense, isDev, onOpenTelegram, telegramStatus }) {
@@ -208,6 +208,29 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
 
             <button
               type="button"
+              onClick={() => onNavigate && onNavigate('persediaan')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '9999px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: 'none',
+                background: activePage === 'persediaan' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'transparent',
+                color: activePage === 'persediaan' ? '#ffffff' : 'var(--text-secondary)',
+                boxShadow: activePage === 'persediaan' ? '0 2px 10px rgba(16, 185, 129, 0.4)' : 'none',
+                transition: 'all 0.18s ease'
+              }}
+            >
+              <ClipboardList size={14} />
+              <span>Persediaan</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => onNavigate && onNavigate('pajak')}
               style={{
                 display: 'inline-flex',
@@ -298,7 +321,7 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               }}
             >
               <Sparkles size={12} color="#818cf8" />
-              <span>v{versionInfo?.current_version || '2.2.0'}</span>
+              <span>v{versionInfo?.current_version || '2.3.0'}</span>
             </button>
 
             {/* Status Indicator Pill */}

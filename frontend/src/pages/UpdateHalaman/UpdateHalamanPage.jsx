@@ -248,13 +248,13 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
 
   const sampleManifest = JSON.stringify(
     {
-      version: status?.app_version || '2.2.0',
+      version: status?.app_version || '2.3.0',
       released_at: new Date().toISOString().slice(0, 10),
-      download_url: `https://github.com/${status?.default_github_repo || 'owner/repo'}/releases/latest/download/BendaharaAI_Update_Halaman_v${status?.app_version || '2.2.0'}.zip`,
+      download_url: `https://github.com/${status?.default_github_repo || 'owner/repo'}/releases/latest/download/BendaharaAI_Update_Halaman_v${status?.app_version || '2.3.0'}.zip`,
       changelog: [
-        'Halaman Update Mandiri (Offline & Online)',
-        'Perbaikan cetak dokumen tanpa Web UI',
-        'Pembaruan seluruh halaman laporan, KIB, Pajak & Penutupan Kas'
+        'Halaman Persediaan Lengkap (Penerimaan, Pengeluaran Akumulasi Bln 1–12, Kartu Persediaan, Gabungan BOSP & Stock Opname)',
+        'Import PDF BHP ARKAS di Persediaan & Import PDF BHM ARKAS di Aset/KIB',
+        '55+ Satuan Barang Otomatis & Perbaikan Sinkronisasi BHM ke KIB'
       ]
     },
     null,
@@ -317,7 +317,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
                   border: '1px solid rgba(16, 185, 129, 0.3)'
                 }}
               >
-                v{status?.active_ui_version || '2.2.0'}
+                v{status?.active_ui_version || '2.3.0'}
               </span>
             </div>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
@@ -365,7 +365,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
             Versi Halaman Aktif
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
-            v{status?.active_ui_version || '2.2.0'}
+            v{status?.active_ui_version || '2.3.0'}
           </div>
           <div style={{ fontSize: '12px', color: '#38bdf8', marginTop: '4px', fontWeight: 600 }}>
             Sumber: {status?.dist_source_label || 'Memeriksa...'}
@@ -849,7 +849,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
               <span>
                 {buildingPatch
                   ? 'Mengemas Patch Halaman...'
-                  : `Buat & Unduh Patch v${status?.app_version || '2.2.0'} (.zip)`}
+                  : `Buat & Unduh Patch v${status?.app_version || '2.3.0'} (.zip)`}
               </span>
             </button>
           </div>

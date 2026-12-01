@@ -13,7 +13,20 @@ try:
         get_usul_kib_list,
         save_usul_kib_item,
         delete_usul_kib_item,
-        sync_kib_from_bhm
+        sync_kib_from_bhm,
+        get_bhp_persediaan_rekening_list,
+        get_persediaan_list,
+        save_persediaan_item,
+        delete_persediaan_item,
+        sync_persediaan_from_bhp,
+        sync_pengeluaran_from_penerimaan,
+        get_persediaan_akumulasi_bulanan,
+        get_persediaan_satuan_list,
+        auto_fill_persediaan_satuan,
+        preview_bhp_pdf_import,
+        commit_bhp_pdf_import,
+        preview_kib_pdf_import,
+        commit_kib_pdf_import
     )
 except ImportError:
     try:
@@ -29,7 +42,20 @@ except ImportError:
             get_usul_kib_list,
             save_usul_kib_item,
             delete_usul_kib_item,
-            sync_kib_from_bhm
+            sync_kib_from_bhm,
+            get_bhp_persediaan_rekening_list,
+            get_persediaan_list,
+            save_persediaan_item,
+            delete_persediaan_item,
+            sync_persediaan_from_bhp,
+            sync_pengeluaran_from_penerimaan,
+            get_persediaan_akumulasi_bulanan,
+            get_persediaan_satuan_list,
+            auto_fill_persediaan_satuan,
+            preview_bhp_pdf_import,
+            commit_bhp_pdf_import,
+            preview_kib_pdf_import,
+            commit_kib_pdf_import
         )
     except ImportError:
         from backend.laporan.laporan_service import (
@@ -44,7 +70,20 @@ except ImportError:
             get_usul_kib_list,
             save_usul_kib_item,
             delete_usul_kib_item,
-            sync_kib_from_bhm
+            sync_kib_from_bhm,
+            get_bhp_persediaan_rekening_list,
+            get_persediaan_list,
+            save_persediaan_item,
+            delete_persediaan_item,
+            sync_persediaan_from_bhp,
+            sync_pengeluaran_from_penerimaan,
+            get_persediaan_akumulasi_bulanan,
+            get_persediaan_satuan_list,
+            auto_fill_persediaan_satuan,
+            preview_bhp_pdf_import,
+            commit_bhp_pdf_import,
+            preview_kib_pdf_import,
+            commit_kib_pdf_import
         )
 
 
@@ -231,5 +270,224 @@ def route_sync_kib():
         return jsonify(result)
     except Exception as e:
         logger.error(f"Error route_sync_kib: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+# ==============================================================
+# ENDPOINT PENCATATAN ASET HABIS PAKAI (BUKU PENERIMAAN PERSEDIAAN)
+# ==============================================================
+
+@laporan_bp.route("/laporan/persediaan/kode-rekening", methods=["GET"])
+def route_get_persediaan_kode_rekening():
+    """Mengembalikan 12 kode rekening resmi Belanja Barang Habis Pakai & statusnya di Master Referensi."""
+    try:
+        items = get_bhp_persediaan_rekening_list()
+        return jsonify({"success": True, "items": items, "count": len(items)})
+    except Exception as e:
+        logger.error(f"Error route_get_persediaan_kode_rekening: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan", methods=["GET"])
+def route_get_persediaan():
+    """Mengambil daftar Buku Penerimaan / Pengeluaran Persediaan berdasarkan filter tahun, bulan / rentang bulan, kode rekening, dan jenis."""
+    tahun = request.args.get("tahun", None)
+    bulan = request.args.get("bulan", None)
+    kode_rekening = request.args.get("kode_rekening", None)
+    jenis = request.args.get("jenis", "penerimaan")
+    start_month = request.args.get("start_month", None)
+    end_month = request.args.get("end_month", None)
+    try:
+        items = get_persediaan_list(
+            tahun=tahun,
+            bulan=bulan,
+            kode_rekening=kode_rekening,
+            jenis=jenis,
+            start_month=start_month,
+            end_month=end_month
+        )
+        return jsonify({"success": True, "items": items, "count": len(items)})
+    except Exception as e:
+        logger.error(f"Error route_get_persediaan: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/sync-pengeluaran", methods=["POST"])
+def route_sync_persediaan_pengeluaran():
+    """Menyalin otomatis data Penerimaan Persediaan (Bln 1-12) ke Buku Pengeluaran Persediaan."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        tahun = payload.get("tahun", None)
+        result = sync_pengeluaran_from_penerimaan(tahun=tahun)
+        return jsonify(result)
+    except Exception as e:
+        logger.error(f"Error route_sync_persediaan_pengeluaran: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/akumulasi", methods=["GET"])
+def route_get_persediaan_akumulasi():
+    """Mengembalikan rekapitulasi akumulasi Penerimaan & Pengeluaran Persediaan Bulan 1 s/d 12."""
+    tahun = request.args.get("tahun", None)
+    try:
+        data = get_persediaan_akumulasi_bulanan(tahun=tahun)
+        return jsonify({"success": True, **data})
+    except Exception as e:
+        logger.error(f"Error route_get_persediaan_akumulasi: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/satuan", methods=["GET"])
+def route_get_persediaan_satuan():
+    """Mengembalikan daftar lengkap satuan barang standar (Botol, Kg, Eksemplar, Pak, Rim, dll)."""
+    try:
+        items = get_persediaan_satuan_list()
+        return jsonify({"success": True, "items": items})
+    except Exception as e:
+        logger.error(f"Error route_get_persediaan_satuan: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/auto-satuan", methods=["POST"])
+def route_auto_fill_persediaan_satuan():
+    """Mengisi otomatis satuan barang pada seluruh item persediaan yang belum sesuai/kosong."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        tahun = payload.get("tahun", None)
+        result = auto_fill_persediaan_satuan(tahun=tahun, overwrite_generic=True)
+        return jsonify(result)
+    except Exception as e:
+        logger.error(f"Error route_auto_fill_persediaan_satuan: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan", methods=["POST"])
+def route_save_persediaan():
+    """Menyimpan atau memperbarui satu item Buku Penerimaan Persediaan."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        result = save_persediaan_item(payload)
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+    except Exception as e:
+        logger.error(f"Error route_save_persediaan: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/<int:item_id>", methods=["DELETE"])
+def route_delete_persediaan(item_id):
+    """Menghapus satu item Buku Penerimaan Persediaan."""
+    try:
+        result = delete_persediaan_item(item_id)
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+    except Exception as e:
+        logger.error(f"Error route_delete_persediaan: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/sync", methods=["POST"])
+def route_sync_persediaan():
+    """Sinkronisasi transaksi Belanja Barang Habis Pakai (BHP) dari BKU ke Buku Penerimaan Persediaan."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        tahun = payload.get("tahun", None)
+        result = sync_persediaan_from_bhp(tahun=tahun)
+        return jsonify(result)
+    except Exception as e:
+        logger.error(f"Error route_sync_persediaan: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/import-pdf", methods=["POST"])
+def route_import_persediaan_pdf_preview():
+    """
+    Menerima unggahan 1 atau beberapa file PDF 'REKAPITULASI REALISASI BELANJA DANA BOSP (BARANG HABIS PAKAI)',
+    mengekstrak baris tabel (Tanggal, Kode Rekening, No. Bukti, ID Barang, Uraian, Jumlah Barang, Harga Satuan, Realisasi)
+    untuk pratinjau sebelum disimpan.
+    """
+    try:
+        uploaded_files = request.files.getlist("files") or request.files.getlist("file")
+        if not uploaded_files:
+            return jsonify({"success": False, "error": "Pilih minimal 1 file PDF BHP terlebih dahulu."}), 400
+
+        files_payload = []
+        for f in uploaded_files:
+            if not f or not f.filename:
+                continue
+            if not f.filename.lower().endswith(".pdf"):
+                return jsonify({"success": False, "error": f"File '{f.filename}' bukan format PDF (.pdf)."}), 400
+            raw = f.read()
+            if not raw:
+                continue
+            files_payload.append((f.filename, raw))
+
+        if not files_payload:
+            return jsonify({"success": False, "error": "File PDF kosong atau tidak terbaca."}), 400
+
+        result = preview_bhp_pdf_import(files_payload)
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+    except Exception as e:
+        logger.error(f"Error route_import_persediaan_pdf_preview: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/import-pdf/confirm", methods=["POST"])
+def route_import_persediaan_pdf_confirm():
+    """Menyimpan item hasil pratinjau Import PDF BHP ke database persediaan_bhp."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        result = commit_bhp_pdf_import(payload)
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+    except Exception as e:
+        logger.error(f"Error route_import_persediaan_pdf_confirm: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/kib/import-pdf", methods=["POST"])
+def route_import_kib_pdf_preview():
+    """
+    Menerima unggahan 1 atau beberapa file PDF 'REKAPITULASI REALISASI BELANJA DANA BOSP (BARANG MODAL / ASET)' (BHM)
+    untuk pratinjau sebelum disimpan ke Daftar Usulan KIB.
+    """
+    try:
+        uploaded_files = request.files.getlist("files") or request.files.getlist("file")
+        if not uploaded_files:
+            return jsonify({"success": False, "error": "Pilih minimal 1 file PDF BHM (Barang Modal/Aset) terlebih dahulu."}), 400
+
+        files_payload = []
+        for f in uploaded_files:
+            if not f or not f.filename:
+                continue
+            if not f.filename.lower().endswith(".pdf"):
+                return jsonify({"success": False, "error": f"File '{f.filename}' bukan format PDF (.pdf)."}), 400
+            raw = f.read()
+            if not raw:
+                continue
+            files_payload.append((f.filename, raw))
+
+        if not files_payload:
+            return jsonify({"success": False, "error": "File PDF kosong atau tidak terbaca."}), 400
+
+        result = preview_kib_pdf_import(files_payload)
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+    except Exception as e:
+        logger.error(f"Error route_import_kib_pdf_preview: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/kib/import-pdf/confirm", methods=["POST"])
+def route_import_kib_pdf_confirm():
+    """Menyimpan hasil pratinjau Import PDF BHM ke tabel usul_kib."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        result = commit_kib_pdf_import(payload)
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+    except Exception as e:
+        logger.error(f"Error route_import_kib_pdf_confirm: {e}")
         return jsonify({"success": False, "error": str(e)}), 500
 
