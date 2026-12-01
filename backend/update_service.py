@@ -60,31 +60,39 @@ MAX_UPDATE_ZIP_BYTES = 160 * 1024 * 1024  # 160 MB (mendukung patch kecil maupun
 def get_active_frontend_dist() -> Tuple[str, str]:
     """
     Mengembalikan (dist_path, source_label) berdasarkan urutan prioritas:
-    1. ui_update/dist (hasil patch update klien terbaru — langsung aktif tanpa ganti EXE!)
-    2. <exe_dir>/frontend/dist (jika diletakkan manual di sebelah EXE)
-    3. <_MEIPASS>/frontend/dist (bundle bawaan di dalam PyInstaller EXE)
-    4. <project_root>/frontend/dist (mode development / server)
+    - Pada mode EXE klien (frozen): ui_update/dist selalu prioritas #1 agar patch klien langsung aktif.
+    - Pada mode Developer (non-frozen): jika frontend/dist lebih baru dari ui_update/dist (habis npm run build),
+      otomatis pakai frontend/dist terbaru agar tidak tertimpa cache uji coba patch lama.
     """
-    if os.path.exists(os.path.join(UI_UPDATE_DIST, "index.html")):
-        return UI_UPDATE_DIST, "patch_update"
+    ui_index = os.path.join(UI_UPDATE_DIST, "index.html")
+    dev_dist = os.path.join(PROJECT_ROOT_DIR, "frontend", "dist")
+    dev_index = os.path.join(dev_dist, "index.html")
 
     if getattr(sys, "frozen", False):
+        if os.path.exists(ui_index):
+            return UI_UPDATE_DIST, "patch_update"
+
         exe_dir = os.path.dirname(sys.executable)
         external_dist = os.path.join(exe_dir, "frontend", "dist")
         if os.path.exists(os.path.join(external_dist, "index.html")):
             return external_dist, "external_dist"
 
-    if hasattr(sys, "_MEIPASS"):
-        meipass_dist = os.path.join(getattr(sys, "_MEIPASS"), "frontend", "dist")
-        if os.path.exists(os.path.join(meipass_dist, "index.html")):
-            return meipass_dist, "bundled_exe"
+        if hasattr(sys, "_MEIPASS"):
+            meipass_dist = os.path.join(getattr(sys, "_MEIPASS"), "frontend", "dist")
+            if os.path.exists(os.path.join(meipass_dist, "index.html")):
+                return meipass_dist, "bundled_exe"
 
-    if getattr(sys, "frozen", False):
-        internal_dist = os.path.join(os.path.dirname(sys.executable), "_internal", "frontend", "dist")
+        internal_dist = os.path.join(exe_dir, "_internal", "frontend", "dist")
         if os.path.exists(os.path.join(internal_dist, "index.html")):
             return internal_dist, "bundled_exe"
 
-    dev_dist = os.path.join(PROJECT_ROOT_DIR, "frontend", "dist")
+        return dev_dist, "dev_dist"
+
+    # Mode Developer (non-frozen): prioritaskan yang paling baru antara frontend/dist dan ui_update/dist
+    if os.path.exists(ui_index):
+        if not os.path.exists(dev_index) or os.path.getmtime(ui_index) > os.path.getmtime(dev_index):
+            return UI_UPDATE_DIST, "patch_update"
+
     return dev_dist, "dev_dist"
 
 
