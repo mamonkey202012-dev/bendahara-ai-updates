@@ -43,20 +43,26 @@ try:
     from export_service import (
         create_clean_client_zip,
         create_clean_portable_zip,
+        create_clean_patch_zip,
         create_clean_server_zip,
+        rebuild_portable_exe_package,
         get_export_status,
         OUTPUT_ZIP_PATH,
         PORTABLE_ZIP_PATH,
+        PATCH_ZIP_PATH,
         SERVER_ZIP_PATH
     )
 except ImportError:
     from backend.export_service import (
         create_clean_client_zip,
         create_clean_portable_zip,
+        create_clean_patch_zip,
         create_clean_server_zip,
+        rebuild_portable_exe_package,
         get_export_status,
         OUTPUT_ZIP_PATH,
         PORTABLE_ZIP_PATH,
+        PATCH_ZIP_PATH,
         SERVER_ZIP_PATH
     )
 
@@ -479,18 +485,24 @@ def export_status_route():
 
 @app.route("/api/export/build-client-package", methods=["POST"])
 def export_build_client_package_route():
-    """Membuat arsip ZIP paket klien bersih (Bebas license_manager, source code & .git)."""
+    """Membuat atau membangun ulang arsip ZIP paket klien bersih (Portable EXE, Patch Ringan, atau Server Linux)."""
     if not is_developer_environment():
         return jsonify({"success": False, "message": "Akses Ditolak: Fitur ini hanya untuk Pemilik Aplikasi."}), 403
 
     data = request.get_json(silent=True) or {}
     pkg_type = request.args.get("type") or data.get("type", "portable")
+    rebuild = bool(data.get("rebuild", False))
 
     try:
         if pkg_type in ("server", "linux"):
-            res = create_clean_server_zip()
+            res = create_clean_server_zip(rebuild_frontend=rebuild)
+        elif pkg_type == "patch":
+            res = create_clean_patch_zip(rebuild_frontend=rebuild)
         else:
-            res = create_clean_portable_zip()
+            if rebuild:
+                res = rebuild_portable_exe_package()
+            else:
+                res = create_clean_portable_zip()
         return jsonify(res), 200
     except Exception as e:
         logger.error(f"Gagal membuat paket ({pkg_type}): {e}")
@@ -499,17 +511,18 @@ def export_build_client_package_route():
 
 @app.route("/api/export/download-client-package", methods=["GET"])
 def export_download_client_package_route():
-    """Mengunduh file arsip paket distribusi."""
+    """Mengunduh file arsip paket distribusi (Portable EXE, Patch Ringan, atau Server Linux)."""
     if not is_developer_environment():
         return jsonify({"success": False, "message": "Akses Ditolak"}), 403
 
     pkg_type = request.args.get("type", "portable")
-    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     if pkg_type == "portable":
-        zip_path = os.path.join(root_dir, "BendaharaAI_SiapPakai_Portable.zip")
+        zip_path = PORTABLE_ZIP_PATH
+    elif pkg_type == "patch":
+        zip_path = PATCH_ZIP_PATH
     elif pkg_type in ("server", "linux"):
-        zip_path = os.path.join(root_dir, "BendaharaAI_Server_Linux.zip")
+        zip_path = SERVER_ZIP_PATH
     else:
         zip_path = OUTPUT_ZIP_PATH
 
@@ -520,11 +533,16 @@ def export_download_client_package_route():
             except Exception as e:
                 return jsonify({
                     "success": False,
-                    "message": f"Paket Portable belum siap: {e}. Silakan jalankan 'BUAT_PAKET_EXE_KLIEN.bat' terlebih dahulu."
+                    "message": f"Paket Portable belum siap: {e}. Klik 'Bangun Ulang EXE Terbaru' terlebih dahulu."
                 }), 404
+        elif pkg_type == "patch":
+            try:
+                create_clean_patch_zip(rebuild_frontend=False)
+            except Exception as e:
+                return jsonify({"success": False, "message": f"Gagal membuat paket patch: {e}"}), 500
         elif pkg_type in ("server", "linux"):
             try:
-                create_clean_server_zip()
+                create_clean_server_zip(rebuild_frontend=False)
             except Exception as e:
                 return jsonify({"success": False, "message": f"Gagal membuat arsip server Linux: {e}"}), 500
         else:
