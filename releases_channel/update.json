@@ -3,14 +3,16 @@
   "version": "2.3.1",
   "min_exe_version": "2.3.0",
   "released_at": "2026-12-12",
-  "built_at": "2026-12-12 12:40:31",
+  "built_at": "2026-12-12 12:53:13",
   "file_name": "BendaharaAI_Update_Halaman_v2.3.1.zip",
   "size_kb": 191.4,
-  "sha256": "c7d3fd3ecea6e58650ad67245c51e86d74a1907476d0bc1feb2f275daa18ecfc",
+  "sha256": "eb3429b8fc9e29d6f0a0b9ed0bc170e11cfc2c22f70989fca7a43cd1c35507b7",
   "download_url": "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/app-bendahara-ai@main/releases_channel/latest_ui_patch.zip",
   "download_urls": [
     "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/app-bendahara-ai@main/releases_channel/latest_ui_patch.zip",
-    "https://raw.githubusercontent.com/mamonkey202012-dev/app-bendahara-ai/main/releases_channel/latest_ui_patch.zip"
+    "https://raw.githubusercontent.com/mamonkey202012-dev/app-bendahara-ai/main/releases_channel/latest_ui_patch.zip",
+    "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/app-bendahara-ai@main/latest_ui_patch.zip",
+    "https://raw.githubusercontent.com/mamonkey202012-dev/app-bendahara-ai/main/latest_ui_patch.zip"
   ],
   "modules": [
     "Kas & Upload BKU",

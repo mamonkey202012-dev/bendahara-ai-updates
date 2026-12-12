@@ -485,11 +485,26 @@ def _http_get_json(url: str, timeout: int = 12) -> Any:
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _normalize_download_url(url: str) -> str:
+    """
+    Menormalkan URL unduhan termasuk konversi otomatis link share Google Drive:
+      https://drive.google.com/file/d/<ID>/view?usp=sharing
+      -> https://drive.google.com/uc?export=download&id=<ID>
+    """
+    clean = (url or "").strip()
+    m_gd = re.search(r"drive\.google\.com/file/d/([A-Za-z0-9_-]+)", clean)
+    if m_gd:
+        return f"https://drive.google.com/uc?export=download&id={m_gd.group(1)}"
+    m_gd2 = re.search(r"drive\.google\.com/open\?id=([A-Za-z0-9_-]+)", clean)
+    if m_gd2:
+        return f"https://drive.google.com/uc?export=download&id={m_gd2.group(1)}"
+    return clean
+
+
 def _build_cdn_manifest_mirrors(gh_repo: str) -> List[Tuple[str, str]]:
     """
     Daftar mirror HTTPS publik (TANPA perlu Git & TANPA perlu login GitHub di laptop klien):
-    1. jsDelivr Global CDN (cepat, bebas limit API GitHub)
-    2. Raw GitHub HTTPS (cadangan langsung)
+    Mendukung baik struktur 'releases_channel/update.json' maupun 'update.json' di root repo rilis publik.
     """
     return [
         (
@@ -500,6 +515,14 @@ def _build_cdn_manifest_mirrors(gh_repo: str) -> List[Tuple[str, str]]:
             "Server Cadangan HTTPS (Raw)",
             f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/releases_channel/update.json"
         ),
+        (
+            "Server CDN Root (jsDelivr)",
+            f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/update.json"
+        ),
+        (
+            "Server Cadangan Root (Raw)",
+            f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/update.json"
+        ),
     ]
 
 
@@ -507,6 +530,8 @@ def _build_cdn_zip_mirrors(gh_repo: str) -> List[str]:
     return [
         f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/releases_channel/latest_ui_patch.zip",
         f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/releases_channel/latest_ui_patch.zip",
+        f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/latest_ui_patch.zip",
+        f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/latest_ui_patch.zip",
     ]
 
 
@@ -579,23 +604,27 @@ def check_online_update(custom_url: Optional[str] = None, timeout: int = 12) -> 
     status = get_update_status()
     current_ver = status.get("active_ui_version", APP_VERSION)
 
-    # 1. Direct ZIP URL
-    if source_url.lower().endswith(".zip") and source_url.lower().startswith(("http://", "https://")):
+    # 1. Direct ZIP URL atau Link Share Google Drive
+    norm_source = _normalize_download_url(source_url)
+    if (
+        (norm_source.lower().endswith(".zip") or "drive.google.com/uc?export=download" in norm_source.lower())
+        and norm_source.lower().startswith(("http://", "https://"))
+    ):
         return {
             "success": True,
             "internet_connected": True,
             "source_type": "direct_zip",
-            "mirror_used": "Direct HTTPS ZIP",
+            "mirror_used": "Google Drive HTTPS" if "drive.google.com" in norm_source.lower() else "Direct HTTPS ZIP",
             "current_version": current_ver,
             "latest_version": "Paket ZIP Langsung",
             "update_available": True,
             "has_downloadable_asset": True,
-            "download_url": source_url,
-            "download_urls": [source_url],
+            "download_url": norm_source,
+            "download_urls": [norm_source],
             "sha256": "",
             "released_at": datetime.now().strftime("%Y-%m-%d"),
-            "changelog": ["Mengunduh langsung paket pembaruan halaman dari URL ZIP."],
-            "message": "URL file ZIP siap diunduh dan diterapkan."
+            "changelog": ["Mengunduh langsung paket pembaruan halaman dari URL publik."],
+            "message": "Link paket pembaruan siap diunduh dan diterapkan."
         }
 
     # 2. Repositori / Channel Resmi -> Multi-Mirror CDN HTTPS (Zero Git, Zero Login!)
@@ -670,7 +699,7 @@ def check_online_update(custom_url: Optional[str] = None, timeout: int = 12) -> 
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return {
-                    "success": True,
+                    "success": False,
                     "internet_connected": True,
                     "source_type": "cdn_channel",
                     "current_version": current_ver,
@@ -680,7 +709,10 @@ def check_online_update(custom_url: Optional[str] = None, timeout: int = 12) -> 
                     "download_url": "",
                     "download_urls": [],
                     "changelog": [],
-                    "message": "Server update terhubung, namun belum ada paket rilis terbaru yang dipublikasikan. Anda tetap bisa memakai Upload Patch .zip offline."
+                    "message": (
+                        f"Sumber update '{gh_repo}' tidak dapat diakses publik (HTTP 404 — repositori bersifat Private atau belum memiliki channel publik). "
+                        "Gunakan URL server update publik (update.json / Google Drive / repo rilis publik khusus tanpa source code) atau gunakan Upload Patch .zip offline."
+                    )
                 }
             mirror_errors.append(f"GitHub Releases: HTTP {e.code}")
         except Exception as e:
@@ -732,7 +764,7 @@ def download_and_apply_online_update(
     """
     candidates = []
     for u in ([download_url] + list(download_urls or [])):
-        cu = (u or "").strip()
+        cu = _normalize_download_url(u)
         if cu.lower().startswith(("http://", "https://")) and cu not in candidates:
             candidates.append(cu)
 
