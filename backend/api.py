@@ -95,6 +95,7 @@ try:
         save_update_config,
         check_online_update,
         download_and_apply_online_update,
+        auto_sync_online_update,
         create_ui_patch_zip,
         PROJECT_ROOT_DIR
     )
@@ -108,6 +109,7 @@ except ImportError:
         save_update_config,
         check_online_update,
         download_and_apply_online_update,
+        auto_sync_online_update,
         create_ui_patch_zip,
         PROJECT_ROOT_DIR
     )
@@ -247,6 +249,17 @@ def version_check():
         ],
         "changelog": [
             {
+                "version": "2.3.1",
+                "date": "2026-12-12",
+                "title": "Sistem Auto-Update Online Stabil Tanpa Git / Akun GitHub (Multi-Mirror CDN + SHA-256)",
+                "changes": [
+                    "Klien tidak perlu install Git atau punya akun GitHub — update online otomatis lewat Server CDN HTTPS (jsDelivr + cadangan Raw HTTPS + GitHub Releases)",
+                    "Otomatis mendeteksi koneksi internet dan mengunduh & memasang update stabil dengan verifikasi checksum SHA-256",
+                    "Tombol 1-klik 'Cek & Pasang Update Sekarang' + pengaturan Auto-Update Otomatis Saat Online",
+                    "Pengembang cukup klik Buat Patch & git push — channel rilis (releases_channel/update.json) otomatis terbit untuk seluruh klien"
+                ]
+            },
+            {
                 "version": "2.3.0",
                 "date": "2026-12-01",
                 "title": "Modul Persediaan Lengkap, Kartu Persediaan, Stock Opname & Import PDF BHP/BHM",
@@ -315,9 +328,23 @@ def update_status_route():
 
 @app.route("/api/update/config", methods=["POST"])
 def update_config_route():
-    """Menyimpan URL sumber update online (GitHub repo / Manifest JSON / Direct ZIP)."""
+    """Menyimpan URL sumber update online dan status auto-update saat terhubung internet."""
     data = request.get_json(silent=True) or {}
-    res = save_update_config(data.get("update_url", ""))
+    update_url = data.get("update_url") if "update_url" in data else None
+    auto_enabled = data.get("auto_update_enabled") if "auto_update_enabled" in data else None
+    res = save_update_config(update_url=update_url, auto_update_enabled=auto_enabled)
+    return jsonify(res), 200
+
+
+@app.route("/api/update/auto-sync", methods=["POST"])
+def update_auto_sync_route():
+    """
+    Sinkronisasi update otomatis saat laptop klien terhubung internet (tanpa Git/GitHub).
+    Jika offline, langsung selesai aman tanpa error.
+    """
+    data = request.get_json(silent=True) or {}
+    force_apply = bool(data.get("force_apply", False))
+    res = auto_sync_online_update(force_apply=force_apply)
     return jsonify(res), 200
 
 
@@ -357,16 +384,24 @@ def update_upload_route():
 
 @app.route("/api/update/apply-online", methods=["POST"])
 def update_apply_online_route():
-    """Mengunduh dan memasang paket update halaman dari URL online."""
+    """Mengunduh dan memasang paket update halaman dari URL online (dengan failover multi-mirror & SHA-256)."""
     data = request.get_json(silent=True) or {}
     download_url = (data.get("download_url") or "").strip()
+    download_urls = data.get("download_urls") or []
+    expected_sha256 = (data.get("sha256") or "").strip() or None
     version = data.get("version")
     changelog = data.get("changelog")
 
-    if not download_url:
+    if not download_url and not download_urls:
         return jsonify({"success": False, "message": "URL unduhan paket update tidak tersedia."}), 400
 
-    res = download_and_apply_online_update(download_url=download_url, version=version, changelog=changelog)
+    res = download_and_apply_online_update(
+        download_url=download_url,
+        download_urls=download_urls,
+        expected_sha256=expected_sha256,
+        version=version,
+        changelog=changelog
+    )
     return jsonify(res), (200 if res.get("success") else 400)
 
 

@@ -321,7 +321,7 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               }}
             >
               <Sparkles size={12} color="#818cf8" />
-              <span>v{versionInfo?.current_version || '2.3.0'}</span>
+              <span>v{versionInfo?.current_version || '2.3.1'}</span>
             </button>
 
             {/* Status Indicator Pill */}

@@ -42,6 +42,7 @@ ui_update/
 DIST_PAKET_KLIEN/
 DIST_PAKET_EXE_KLIEN/
 *.zip
+!releases_channel/latest_ui_patch.zip
 *.spec
 !tools/BendaharaAI.spec
 

@@ -32,6 +32,8 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
 
   // Online update state
   const [updateUrl, setUpdateUrl] = useState('');
+  const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(true);
+  const [showAdvancedUrl, setShowAdvancedUrl] = useState(false);
   const [savingUrl, setSavingUrl] = useState(false);
   const [checkingOnline, setCheckingOnline] = useState(false);
   const [onlineResult, setOnlineResult] = useState(null);
@@ -54,6 +56,9 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
         const data = await res.json();
         setStatus(data);
         setUpdateUrl((prev) => prev || data.saved_update_url || data.default_github_repo || '');
+        if (typeof data.auto_update_enabled === 'boolean') {
+          setAutoUpdateEnabled(data.auto_update_enabled);
+        }
       }
     } catch (err) {
       console.error('Gagal memuat status pembaruan:', err);
@@ -115,7 +120,66 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
     }
   };
 
-  // --- ONLINE CHECK & APPLY ---
+  // --- ONLINE CHECK, AUTO-SYNC & APPLY ---
+  const handleToggleAutoUpdate = async (nextVal) => {
+    setAutoUpdateEnabled(nextVal);
+    try {
+      const res = await fetch('/api/update/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auto_update_enabled: nextVal })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOnlineMsg({
+          type: 'success',
+          text: nextVal
+            ? 'Auto-Update Otomatis AKTIF: saat laptop terhubung internet, pembaruan stabil akan diunduh otomatis.'
+            : 'Auto-Update Otomatis dinonaktifkan (Anda tetap bisa cek & pasang manual kapan saja).'
+        });
+      }
+    } catch {
+      setOnlineMsg({ type: 'error', text: 'Gagal menyimpan pengaturan Auto-Update.' });
+    }
+  };
+
+  const handleOneClickAutoSync = async () => {
+    setApplyingOnline(true);
+    setOnlineMsg(null);
+    try {
+      const res = await fetch('/api/update/auto-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ force_apply: true })
+      });
+      const data = await res.json();
+      if (data.status === 'updated') {
+        setOnlineMsg({
+          type: 'success',
+          text: `${data.message}${data.sha256_verified ? ' (SHA-256 Terverifikasi ✓)' : ''} — Memuat ulang halaman...`
+        });
+        await loadStatus();
+        setTimeout(() => forceHardReload(), 1500);
+      } else if (data.status === 'up_to_date') {
+        setOnlineMsg({
+          type: 'success',
+          text: data.message || `Aplikasi sudah menggunakan versi stabil terbaru (v${data.current_version || status?.active_ui_version || '2.3.1'}).`
+        });
+      } else if (data.status === 'offline') {
+        setOnlineMsg({
+          type: 'error',
+          text: 'Laptop sedang tidak terhubung ke internet (Mode Offline). Anda tetap dapat menggunakan metode Upload Patch .zip di sebelah kiri.'
+        });
+      } else {
+        setOnlineMsg({ type: 'error', text: data.message || 'Gagal menerapkan pembaruan online.' });
+      }
+    } catch {
+      setOnlineMsg({ type: 'error', text: 'Tidak dapat menghubungi backend lokal saat sinkronisasi update.' });
+    } finally {
+      setApplyingOnline(false);
+    }
+  };
+
   const handleSaveUrl = async () => {
     setSavingUrl(true);
     setOnlineMsg(null);
@@ -123,7 +187,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
       const res = await fetch('/api/update/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ update_url: updateUrl.trim() })
+        body: JSON.stringify({ update_url: updateUrl.trim(), auto_update_enabled: autoUpdateEnabled })
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -162,7 +226,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
   };
 
   const handleApplyOnline = async () => {
-    if (!onlineResult?.download_url) return;
+    if (!onlineResult?.download_url && !(onlineResult?.download_urls?.length)) return;
     setApplyingOnline(true);
     setOnlineMsg(null);
     try {
@@ -171,13 +235,18 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           download_url: onlineResult.download_url,
+          download_urls: onlineResult.download_urls || [],
+          sha256: onlineResult.sha256 || '',
           version: onlineResult.latest_version,
           changelog: onlineResult.changelog
         })
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setOnlineMsg({ type: 'success', text: data.message });
+        setOnlineMsg({
+          type: 'success',
+          text: `${data.message}${data.sha256_verified ? ' (Integritas SHA-256 Terverifikasi ✓)' : ''}`
+        });
         await loadStatus();
         setTimeout(() => {
           forceHardReload();
@@ -248,9 +317,9 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
 
   const sampleManifest = JSON.stringify(
     {
-      version: status?.app_version || '2.3.0',
+      version: status?.app_version || '2.3.1',
       released_at: new Date().toISOString().slice(0, 10),
-      download_url: `https://github.com/${status?.default_github_repo || 'owner/repo'}/releases/latest/download/BendaharaAI_Update_Halaman_v${status?.app_version || '2.3.0'}.zip`,
+      download_url: `https://github.com/${status?.default_github_repo || 'owner/repo'}/releases/latest/download/BendaharaAI_Update_Halaman_v${status?.app_version || '2.3.1'}.zip`,
       changelog: [
         'Halaman Persediaan Lengkap (Penerimaan, Pengeluaran Akumulasi Bln 1–12, Kartu Persediaan, Gabungan BOSP & Stock Opname)',
         'Import PDF BHP ARKAS di Persediaan & Import PDF BHM ARKAS di Aset/KIB',
@@ -317,7 +386,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
                   border: '1px solid rgba(16, 185, 129, 0.3)'
                 }}
               >
-                v{status?.active_ui_version || '2.3.0'}
+                v{status?.active_ui_version || '2.3.1'}
               </span>
             </div>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
@@ -365,7 +434,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
             Versi Halaman Aktif
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
-            v{status?.active_ui_version || '2.3.0'}
+            v{status?.active_ui_version || '2.3.1'}
           </div>
           <div style={{ fontSize: '12px', color: '#38bdf8', marginTop: '4px', fontWeight: 600 }}>
             Sumber: {status?.dist_source_label || 'Memeriksa...'}
@@ -573,7 +642,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
           </button>
         </div>
 
-        {/* CARD 2: UPDATE ONLINE VIA GITHUB RELEASES / URL */}
+        {/* CARD 2: UPDATE ONLINE OTOMATIS STABIL (TANPA INSTALL GIT / AKUN GITHUB) */}
         <div className="glass-card" style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
@@ -581,8 +650,8 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
                 width: '38px',
                 height: '38px',
                 borderRadius: '10px',
-                background: 'rgba(6, 182, 212, 0.16)',
-                color: '#38bdf8',
+                background: 'rgba(16, 185, 129, 0.16)',
+                color: '#34d399',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -592,64 +661,147 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                2. Update Online (GitHub / URL Server)
+                2. Update Online Otomatis (Tanpa Git / GitHub)
               </h3>
               <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                Cek &amp; unduh pembaruan otomatis dari GitHub Releases, URL manifest <code>.json</code>, atau link langsung <code>.zip</code>.
+                Cukup terhubung internet — otomatis mengunduh dari <strong>Server CDN Resmi</strong> (3 server cadangan + cek SHA-256).
               </div>
             </div>
           </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Sumber Update (GitHub <code>owner/repo</code>, URL Manifest JSON, atau Link ZIP):
-            </label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input
-                type="text"
-                value={updateUrl}
-                onChange={(e) => setUpdateUrl(e.target.value)}
-                placeholder="contoh: mamonkey202012-dev/app-bendahara-ai"
-                style={{
-                  flex: 1,
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  background: 'var(--bg-primary)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                  outline: 'none'
-                }}
-              />
-              <button
-                type="button"
-                onClick={handleSaveUrl}
-                disabled={savingUrl}
-                className="btn btn-secondary"
-                title="Simpan alamat sumber update"
-              >
-                <Save size={14} />
-                <span>{savingUrl ? '...' : 'Simpan'}</span>
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleCheckOnline}
-            disabled={checkingOnline || !updateUrl.trim()}
-            className="btn btn-secondary"
+          {/* Info Zero-Git + Toggle Auto-Update */}
+          <div
             style={{
-              justifyContent: 'center',
-              padding: '10px 16px',
-              background: 'rgba(56, 189, 248, 0.14)',
-              borderColor: 'rgba(56, 189, 248, 0.35)',
-              color: '#38bdf8'
+              padding: '11px 14px',
+              borderRadius: '10px',
+              background: 'rgba(16, 185, 129, 0.08)',
+              border: '1px solid rgba(16, 185, 129, 0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap'
             }}
           >
-            <RefreshCw size={15} className={checkingOnline ? 'animate-spin' : ''} />
-            <span>{checkingOnline ? 'Memeriksa Server Pembaruan...' : 'Cek Pembaruan Online Sekarang'}</span>
-          </button>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45, flex: 1 }}>
+              <strong style={{ color: '#34d399' }}>Auto-Update Saat Terhubung Internet:</strong>{' '}
+              Laptop klien <strong>tidak perlu install Git / akun GitHub</strong>. Begitu ada internet, pembaruan stabil otomatis terunduh &amp; siap dipakai.
+            </div>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: autoUpdateEnabled ? '#34d399' : 'var(--text-muted)',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={autoUpdateEnabled}
+                onChange={(e) => handleToggleAutoUpdate(e.target.checked)}
+                style={{ width: '16px', height: '16px', accentColor: '#10b981', cursor: 'pointer' }}
+              />
+              <span>{autoUpdateEnabled ? 'AKTIF' : 'NONAKTIF'}</span>
+            </label>
+          </div>
+
+          {/* Tombol Utama 1-Klik: Cek & Pasang Langsung + Cek Detail */}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleOneClickAutoSync}
+              disabled={applyingOnline || checkingOnline}
+              className="btn btn-primary"
+              style={{
+                flex: 1,
+                minWidth: '210px',
+                justifyContent: 'center',
+                padding: '10px 16px',
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)'
+              }}
+            >
+              <Download size={15} />
+              <span>{applyingOnline ? 'Mengunduh & Memasang...' : 'Cek & Pasang Update Sekarang'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCheckOnline}
+              disabled={checkingOnline || applyingOnline}
+              className="btn btn-secondary"
+              style={{
+                justifyContent: 'center',
+                padding: '10px 14px',
+                background: 'rgba(56, 189, 248, 0.14)',
+                borderColor: 'rgba(56, 189, 248, 0.35)',
+                color: '#38bdf8'
+              }}
+            >
+              <RefreshCw size={15} className={checkingOnline ? 'animate-spin' : ''} />
+              <span>{checkingOnline ? 'Memeriksa...' : 'Cek Detail Versi'}</span>
+            </button>
+          </div>
+
+          {/* Pengaturan Lanjutan (Opsional: Server Kustom / URL Privat) */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowAdvancedUrl((prev) => !prev)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--text-muted)',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textDecoration: 'underline'
+              }}
+            >
+              {showAdvancedUrl ? 'Sembunyikan pengaturan server kustom' : 'Pengaturan lanjutan: Ubah URL server update kustom (opsional)'}
+            </button>
+
+            {showAdvancedUrl && (
+              <div style={{ marginTop: '8px' }}>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '5px' }}>
+                  Alamat Server Update (Default Channel Resmi, URL Manifest <code>update.json</code>, atau Link <code>.zip</code>):
+                </label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input
+                    type="text"
+                    value={updateUrl}
+                    onChange={(e) => setUpdateUrl(e.target.value)}
+                    placeholder="mamonkey202012-dev/app-bendahara-ai atau https://server-anda/update.json"
+                    style={{
+                      flex: 1,
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      background: 'var(--bg-primary)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12px',
+                      outline: 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveUrl}
+                    disabled={savingUrl}
+                    className="btn btn-secondary"
+                    title="Simpan alamat sumber update"
+                  >
+                    <Save size={14} />
+                    <span>{savingUrl ? '...' : 'Simpan'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {onlineMsg && (
             <div
@@ -849,7 +1001,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
               <span>
                 {buildingPatch
                   ? 'Mengemas Patch Halaman...'
-                  : `Buat & Unduh Patch v${status?.app_version || '2.3.0'} (.zip)`}
+                  : `Buat & Unduh Patch v${status?.app_version || '2.3.1'} (.zip)`}
               </span>
             </button>
           </div>

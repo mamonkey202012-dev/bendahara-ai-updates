@@ -40,6 +40,50 @@ export default function App() {
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [telegramStatus, setTelegramStatus] = useState(null);
 
+  // Auto-update online banner state (saat klien terhubung internet)
+  const [autoUpdateNotice, setAutoUpdateNotice] = useState(null);
+
+  const runSilentAutoUpdate = useCallback(async () => {
+    try {
+      const res = await fetch('/api/update/auto-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ force_apply: false })
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.status === 'updated' && data?.needs_reload) {
+        setAutoUpdateNotice({
+          type: 'updated',
+          version: data.new_version,
+          message: `Pembaruan Bendahara AI v${data.new_version} berhasil diunduh otomatis & siap dipakai!`
+        });
+      } else if (data?.status === 'update_available' && data?.latest_version) {
+        setAutoUpdateNotice({
+          type: 'available',
+          version: data.latest_version,
+          message: `Tersedia pembaruan online baru v${data.latest_version}.`
+        });
+      }
+    } catch {
+      // Mode offline: abaikan diam-diam
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      runSilentAutoUpdate();
+    }, 2200);
+    const handleOnline = () => {
+      runSilentAutoUpdate();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [runSilentAutoUpdate]);
+
   const fetchTelegramStatus = useCallback(async () => {
     try {
       const res = await fetch('/api/telegram/status');
@@ -193,6 +237,81 @@ export default function App() {
         onOpenTelegram={() => setShowTelegramModal(true)}
         telegramStatus={telegramStatus}
       />
+
+      {/* Banner Notifikasi Auto-Update Online (muncul otomatis saat update siap dipakai) */}
+      {autoUpdateNotice && (
+        <div
+          className="no-print"
+          style={{
+            background: autoUpdateNotice.type === 'updated'
+              ? 'linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 182, 212, 0.22) 100%)'
+              : 'linear-gradient(90deg, rgba(99, 102, 241, 0.2) 0%, rgba(56, 189, 248, 0.2) 100%)',
+            borderBottom: '1px solid rgba(16, 185, 129, 0.35)',
+            padding: '8px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            flexWrap: 'wrap',
+            fontSize: '12.5px',
+            fontWeight: 600,
+            color: 'var(--text-primary)'
+          }}
+        >
+          <span>✨ {autoUpdateNotice.message}</span>
+          {autoUpdateNotice.type === 'updated' ? (
+            <button
+              type="button"
+              onClick={() => window.location.replace(`${window.location.origin}${window.location.pathname}?v=${Date.now()}`)}
+              style={{
+                padding: '4px 12px',
+                borderRadius: '9999px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                color: '#ffffff',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Muat Ulang &amp; Pakai Sekarang
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                handleNavigate('update');
+                setAutoUpdateNotice(null);
+              }}
+              style={{
+                padding: '4px 12px',
+                borderRadius: '9999px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
+                color: '#ffffff',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Buka Halaman Update
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setAutoUpdateNotice(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontSize: '12px'
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* License Modal Gate */}
       <LicenseModal
