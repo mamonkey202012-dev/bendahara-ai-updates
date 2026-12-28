@@ -2,11 +2,11 @@
   "app_name": "Bendahara AI Pro",
   "version": "2.3.1",
   "min_exe_version": "2.3.0",
-  "released_at": "2026-12-12",
-  "built_at": "2026-12-12 14:34:08",
+  "released_at": "2026-12-28",
+  "built_at": "2026-12-28 10:32:50",
   "file_name": "BendaharaAI_Update_Halaman_v2.3.1.zip",
-  "size_kb": 191.4,
-  "sha256": "26a4090fffd890d67554f4c9bb8ce13e3a1da1f97759c17948c1d2ad237328ac",
+  "size_kb": 195.3,
+  "sha256": "12e1bea18e24f7c63ee0e07ed5f3afbe6a9fcd5f8dbe62b698a78b104ab74d0a",
   "download_url": "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/bendahara-ai-updates@main/latest_ui_patch.zip",
   "download_urls": [
     "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/bendahara-ai-updates@main/latest_ui_patch.zip",
@@ -24,10 +24,10 @@
     "Halaman Update Mandiri"
   ],
   "changelog": [
+    "Tampilan halaman awal Enterprise & Data-Dense (ERP/CRM): topbar 1 baris, 6-kolom KPI strip, upload PDF inline, filter bulan/tahun/rekening, toggle kepadatan Padat/Normal, & ekspor CSV",
+    "Panel kanan interaktif: Inspektor Transaksi, Top Kode Rekening (klik untuk filter), Realisasi Bulanan (klik untuk filter), & Pintasan Modul ERP",
     "Sistem Auto-Update Online Stabil Multi-Mirror CDN + Verifikasi SHA-256 (Tanpa Git/GitHub di laptop klien)",
-    "Halaman Persediaan BHP Lengkap (Penerimaan, Pengeluaran Akumulasi Bln 1–12, Rekap Akumulasi)",
-    "Lampiran Cetak Kartu Persediaan Barang, Laporan Gabungan BOSP (15 kolom), & Berita Acara Stock Opname",
-    "Daftar Lengkap 55+ Satuan Barang Otomatis & Master 12 Kode Rekening BHP",
+    "Halaman Persediaan BHP Lengkap (Penerimaan, Pengeluaran Akumulasi Bln 1–12, Rekap Akumulasi) & Stock Opname",
     "Import PDF BHP ARKAS di Halaman Persediaan & Import PDF BHM ARKAS di Halaman Aset/KIB"
   ]
 }
