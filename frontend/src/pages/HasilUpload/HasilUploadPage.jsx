@@ -76,7 +76,7 @@ export default function HasilUploadPage({
   const [isClearing, setIsClearing] = useState(false);
   const [selectedRowKey, setSelectedRowKey] = useState(null);
   const [copiedField, setCopiedField] = useState('');
-  const [appVersion, setAppVersion] = useState('2.3.1');
+  const [appVersion, setAppVersion] = useState('2.3.2');
 
   useEffect(() => {
     fetch('/api/version')

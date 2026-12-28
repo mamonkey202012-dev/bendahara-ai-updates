@@ -25,8 +25,8 @@ from typing import Optional, Tuple, Dict, Any, List
 
 logger = logging.getLogger(__name__)
 
-APP_VERSION = "2.3.1"
-DEFAULT_GITHUB_REPO = "mamonkey202012-dev/app-bendahara-ai"
+APP_VERSION = "2.3.2"
+DEFAULT_GITHUB_REPO = "mamonkey202012-dev/bendahara-ai-updates"
 DEFAULT_CHANNEL_BRANCH = "main"
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -504,8 +504,27 @@ def _normalize_download_url(url: str) -> str:
 def _build_cdn_manifest_mirrors(gh_repo: str) -> List[Tuple[str, str]]:
     """
     Daftar mirror HTTPS publik (TANPA perlu Git & TANPA perlu login GitHub di laptop klien):
-    Mendukung baik struktur 'releases_channel/update.json' maupun 'update.json' di root repo rilis publik.
+    Mendukung baik struktur 'update.json' di root repo rilis publik maupun 'releases_channel/update.json'.
     """
+    if "updates" in (gh_repo or "").lower():
+        return [
+            (
+                "Server CDN Resmi (jsDelivr)",
+                f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/update.json"
+            ),
+            (
+                "Server Cadangan HTTPS (Raw)",
+                f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/update.json"
+            ),
+            (
+                "Server CDN Channel (jsDelivr)",
+                f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/releases_channel/update.json"
+            ),
+            (
+                "Server Cadangan Channel (Raw)",
+                f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/releases_channel/update.json"
+            ),
+        ]
     return [
         (
             "Server CDN Resmi (jsDelivr)",
@@ -527,6 +546,13 @@ def _build_cdn_manifest_mirrors(gh_repo: str) -> List[Tuple[str, str]]:
 
 
 def _build_cdn_zip_mirrors(gh_repo: str) -> List[str]:
+    if "updates" in (gh_repo or "").lower():
+        return [
+            f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/latest_ui_patch.zip",
+            f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/latest_ui_patch.zip",
+            f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/releases_channel/latest_ui_patch.zip",
+            f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/releases_channel/latest_ui_patch.zip",
+        ]
     return [
         f"https://cdn.jsdelivr.net/gh/{gh_repo}@{DEFAULT_CHANNEL_BRANCH}/releases_channel/latest_ui_patch.zip",
         f"https://raw.githubusercontent.com/{gh_repo}/{DEFAULT_CHANNEL_BRANCH}/releases_channel/latest_ui_patch.zip",
@@ -936,11 +962,11 @@ def create_ui_patch_zip(changelog: Optional[list] = None) -> Dict[str, Any]:
     patch_zip_path = os.path.join(PROJECT_ROOT_DIR, patch_zip_name)
 
     default_changelog = changelog or [
-        "Sistem Auto-Update Online Stabil Multi-Mirror CDN + Verifikasi SHA-256 (Tanpa Git/GitHub di laptop klien)",
-        "Halaman Persediaan BHP Lengkap (Penerimaan, Pengeluaran Akumulasi Bln 1–12, Rekap Akumulasi)",
-        "Lampiran Cetak Kartu Persediaan Barang, Laporan Gabungan BOSP (15 kolom), & Berita Acara Stock Opname",
-        "Daftar Lengkap 55+ Satuan Barang Otomatis & Master 12 Kode Rekening BHP",
-        "Import PDF BHP ARKAS di Halaman Persediaan & Import PDF BHM ARKAS di Halaman Aset/KIB"
+        "Tampilan halaman awal Enterprise & Data-Dense (ERP/CRM): topbar 1 baris, 6-kolom KPI strip, upload PDF inline, filter bulan/tahun/rekening, toggle kepadatan Padat/Normal, & ekspor CSV",
+        "Panel kanan interaktif: Inspektor Transaksi, Top Kode Rekening (klik untuk filter), Realisasi Bulanan (klik untuk filter), & Pintasan Modul ERP",
+        "Perbaikan channel auto-update online (default langsung ke bendahara-ai-updates publik) & diagnosa error sinkronisasi yang lebih jelas",
+        "Stabilitas EXE klien ditingkatkan: model OCR rapidocr_onnxruntime terpaket, tanpa UPX, server Waitress di 127.0.0.1, auto-fallback port, & log startup bendahara_startup.log",
+        "Mendukung Patch UI Ringan (.zip ~195 KB) maupun Patch Lengkap (EXE + UI aman tanpa menimpa database & lisensi klien)"
     ]
 
     modules = detect_modules_in_dist(dist_src)

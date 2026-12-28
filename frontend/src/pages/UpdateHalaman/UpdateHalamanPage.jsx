@@ -152,7 +152,29 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ force_apply: true })
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
+
+      if (res.status === 404) {
+        setOnlineMsg({
+          type: 'error',
+          text: 'Fitur auto-sync belum tersedia di EXE versi lama Anda (HTTP 404). Silakan pasang Patch Lengkap (.zip) atau gunakan Upload Patch .zip Offline di sebelah kiri.'
+        });
+        return;
+      }
+      if (!res.ok && !data.status) {
+        setOnlineMsg({
+          type: 'error',
+          text: data.message || `Server lokal mengembalikan galat HTTP ${res.status}. Pastikan BendaharaAI.exe terbaru sedang berjalan.`
+        });
+        return;
+      }
+
       if (data.status === 'updated') {
         setOnlineMsg({
           type: 'success',
@@ -163,7 +185,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
       } else if (data.status === 'up_to_date') {
         setOnlineMsg({
           type: 'success',
-          text: data.message || `Aplikasi sudah menggunakan versi stabil terbaru (v${data.current_version || status?.active_ui_version || '2.3.1'}).`
+          text: data.message || `Aplikasi sudah menggunakan versi stabil terbaru (v${data.current_version || status?.active_ui_version || '2.3.2'}).`
         });
       } else if (data.status === 'offline') {
         setOnlineMsg({
@@ -174,7 +196,10 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
         setOnlineMsg({ type: 'error', text: data.message || 'Gagal menerapkan pembaruan online.' });
       }
     } catch {
-      setOnlineMsg({ type: 'error', text: 'Tidak dapat menghubungi backend lokal saat sinkronisasi update.' });
+      setOnlineMsg({
+        type: 'error',
+        text: 'Tidak dapat menghubungi backend lokal saat sinkronisasi update. Pastikan aplikasi BendaharaAI.exe masih aktif (tidak tertutup), lalu klik Muat Ulang atau gunakan Patch Lengkap .zip.'
+      });
     } finally {
       setApplyingOnline(false);
     }
@@ -776,7 +801,7 @@ export default function UpdateHalamanPage({ isDev = false, onRefreshData }) {
                     type="text"
                     value={updateUrl}
                     onChange={(e) => setUpdateUrl(e.target.value)}
-                    placeholder="mamonkey202012-dev/app-bendahara-ai atau https://server-anda/update.json"
+                    placeholder="mamonkey202012-dev/bendahara-ai-updates atau https://server-anda/update.json"
                     style={{
                       flex: 1,
                       padding: '8px 11px',
