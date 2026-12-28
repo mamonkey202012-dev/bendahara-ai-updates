@@ -1,0 +1,54 @@
+================================================================================
+       PANDUAN LENGKAP INSTALASI & AKTIVASI BENDAHARA AI PRO (KLIEN)
+================================================================================
+
+Selamat datang di Bendahara AI Pro!
+Sistem Manajemen Kas, BKU, SPJ Kontrol, Persediaan BHP, Aset/KIB, & Pajak.
+
+--------------------------------------------------------------------------------
+1. CARA MEMASANG & MENJALANKAN APLIKASI (WAJIB DIEKSTRAK DULU!)
+--------------------------------------------------------------------------------
+PENTING:
+- Anda 100% TIDAK PERLU menginstal Python atau Node.js!
+- JANGAN jalankan aplikasi langsung dari dalam jendela pratinjau ZIP.
+
+Langkah pemasangan:
+1. Klik kanan file "BendaharaAI_SiapPakai_Portable.zip"
+2. Pilih "Extract All..." (Ekstrak Semua)
+3. Simpan di folder yang bebas izin, misalnya:
+   C:\BendaharaAI   atau   D:\BendaharaAI   atau   Documents\BendaharaAI
+   (HINDARI menaruh di dalam "C:\Program Files"!)
+4. Buka folder hasil ekstrak, lalu klik ganda:
+   KLIK_UNTUK_MEMBUKA_APLIKASI.bat
+   (atau masuk ke folder BendaharaAI\ lalu klik ganda BendaharaAI.exe)
+5. Tunggu beberapa detik — browser (Chrome/Edge) akan terbuka otomatis.
+
+--------------------------------------------------------------------------------
+2. CARA AKTIVASI LISENSI RESMI (HANYA PERLU 1X)
+--------------------------------------------------------------------------------
+Saat aplikasi pertama kali dibuka, akan muncul jendela Aktivasi Lisensi:
+1. Salin "Kode Mesin" komputer Anda (contoh: BND-882A-91FC-102C).
+2. Kirimkan kode mesin tersebut ke Developer / Penyedia via WhatsApp.
+3. Masukkan Kunci Lisensi resmi (LIC-eyJjIjoi...) pada kolom aktivasi.
+4. Klik "Aktifkan Aplikasi Sekarang".
+
+--------------------------------------------------------------------------------
+3. JIKA TERJADI MASALAH SAAT MEMBUKA APLIKASI
+--------------------------------------------------------------------------------
+- Jika muncul peringatan Windows SmartScreen ("Windows protected your PC"):
+  Klik "More info" -> klik "Run anyway".
+- Jika file BendaharaAI.exe hilang atau diblokir Antivirus/Windows Defender:
+  Tambahkan folder C:\BendaharaAI ke daftar Exclusion (Pengecualian) di
+  Windows Security -> Virus & threat protection -> Manage settings -> Exclusions,
+  lalu ekstrak ulang file ZIP.
+- Jika port 5000 sedang dipakai aplikasi lain, Bendahara AI Pro akan otomatis
+  berpindah ke port kosong berikutnya (5001, 5002, dst) dan membuka browser.
+- Jika muncul kotak pesan error, silakan foto / kirimkan file:
+  BendaharaAI\bendahara_startup.log
+
+--------------------------------------------------------------------------------
+4. PENCADANGAN DATABASE (BACKUP)
+--------------------------------------------------------------------------------
+- Jalankan BACKUP_DATABASE.bat secara berkala (misal setiap akhir bulan) untuk
+  mencadangkan data keuangan (bendahara.db & laporan_referensi.db).
+================================================================================

@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
+from PyInstaller.utils.hooks import collect_data_files
 
 # SPECPATH selalu mengarah ke folder lokasi file .spec ini (tools/)
 ROOT_DIR = os.path.abspath(os.path.join(SPECPATH, '..'))
@@ -13,11 +14,18 @@ if not os.path.exists(os.path.join(FRONTEND_DIST, 'index.html')):
         "Jalankan 'npm run build' di folder frontend terlebih dahulu."
     )
 
+# Sertakan file model & config.yaml milik rapidocr_onnxruntime agar OCR PDF scan berfungsi di laptop klien
+extra_datas = []
+try:
+    extra_datas.extend(collect_data_files('rapidocr_onnxruntime'))
+except Exception:
+    pass
+
 a = Analysis(
     [LAUNCHER_SCRIPT],
     pathex=[ROOT_DIR, BACKEND_DIR],
     binaries=[],
-    datas=[(FRONTEND_DIST, 'frontend/dist')],
+    datas=[(FRONTEND_DIST, 'frontend/dist')] + extra_datas,
     hiddenimports=[
         'backend',
         'backend.api',
@@ -58,7 +66,6 @@ a = Analysis(
         'update_service',
         'openpyxl',
         'reportlab',
-        'pandas',
         'sqlalchemy',
         'pdfplumber',
         'pypdfium2',
@@ -90,7 +97,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -103,7 +110,7 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     name='BendaharaAI',
 )

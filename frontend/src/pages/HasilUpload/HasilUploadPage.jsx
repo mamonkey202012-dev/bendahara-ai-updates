@@ -1,5 +1,28 @@
-import React, { useState, useMemo } from 'react';
-import { Table, FileText, Bot, FileSpreadsheet, CheckCircle2, Trash2, Send, Key, Settings, ExternalLink, Sparkles, ArrowUpCircle } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Table,
+  FileText,
+  Bot,
+  Trash2,
+  Send,
+  Key,
+  ExternalLink,
+  Sparkles,
+  Download,
+  Copy,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  BookOpen,
+  Package,
+  ClipboardList,
+  Percent,
+  FileCheck,
+  BarChart3,
+  PieChart,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import SummaryCards from '../../components/SummaryCards';
 import FilterToolbar from '../../components/FilterToolbar';
 import TableTransaksi from './TableTransaksi';
@@ -7,88 +30,144 @@ import DocumentHistory from './DocumentHistory';
 import DirectUploadSection from './DirectUploadSection';
 import UpdateAppSection from './UpdateAppSection';
 import { clearAllTransactions } from './uploadApi';
+import { formatRupiah } from '../../services/api';
+
+const BULAN_LABELS = {
+  '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
+  '05': 'Mei', '06': 'Jun', '07': 'Jul', '08': 'Agu',
+  '09': 'Sep', '10': 'Okt', '11': 'Nov', '12': 'Des',
+};
+
+function extractYear(t) {
+  if (t?.tahun) return String(t.tahun);
+  const m = t?.tanggal && String(t.tanggal).match(/\b(20\d{2}|19\d{2})\b/);
+  return m ? m[1] : '';
+}
+
+function extractMonth(t) {
+  if (!t?.tanggal) return '';
+  const s = String(t.tanggal);
+  // DD-MM-YYYY / DD/MM/YYYY
+  let m = s.match(/^\s*\d{1,2}[-/\.](\d{1,2})[-/\.]\d{4}/);
+  if (m) return m[1].padStart(2, '0');
+  // YYYY-MM-DD
+  m = s.match(/^\s*\d{4}[-/\.](\d{1,2})[-/\.]\d{1,2}/);
+  if (m) return m[1].padStart(2, '0');
+  return '';
+}
 
 export default function HasilUploadPage({
   summary,
-  transactions,
-  files,
+  transactions = [],
+  files = [],
+  isOnline = true,
+  onNavigate,
   onRefreshData,
   onOpenTelegram,
-  telegramStatus
+  telegramStatus,
 }) {
-  const [activeTab, setActiveTab] = useState('table'); // 'table' | 'history' | 'info'
+  const [activeTab, setActiveTab] = useState('table'); // 'table' | 'history' | 'info' | 'update'
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('id:asc');
   const [selectedTahun, setSelectedTahun] = useState('all');
+  const [selectedBulan, setSelectedBulan] = useState('all');
+  const [selectedRekening, setSelectedRekening] = useState('all');
+  const [density, setDensity] = useState('compact');
   const [isClearing, setIsClearing] = useState(false);
+  const [selectedRowKey, setSelectedRowKey] = useState(null);
+  const [copiedField, setCopiedField] = useState('');
+  const [appVersion, setAppVersion] = useState('2.3.1');
+
+  useEffect(() => {
+    fetch('/api/version')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.current_version) setAppVersion(d.current_version);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleCopy = (label, value) => {
+    if (!value) return;
+    navigator.clipboard?.writeText(String(value));
+    setCopiedField(label);
+    setTimeout(() => setCopiedField(''), 1500);
+  };
 
   const handleClearAll = async () => {
     const confirmed = window.confirm(
-      "⚠️ PERINGATAN PENGHAPUSAN DATABASE:\n\nApakah Anda yakin ingin MENGHAPUS SELURUH data transaksi di database SQLite?\n\nTindakan ini akan mengosongkan tabel belanja agar Anda dapat mengunggah ulang dokumen PDF yang bersih."
+      'PERINGATAN PENGHAPUSAN DATABASE:\n\nApakah Anda yakin ingin MENGHAPUS SELURUH data transaksi di database SQLite?\n\nTindakan ini akan mengosongkan tabel belanja agar Anda dapat mengunggah ulang dokumen PDF yang bersih.'
     );
     if (!confirmed) return;
 
     setIsClearing(true);
     try {
       const res = await clearAllTransactions();
-      alert(`✅ Berhasil! Seluruh data (${res.deleted_count || 0} baris) telah dikosongkan dari SQLite.`);
+      setSelectedRowKey(null);
+      alert(`Berhasil! Seluruh data (${res.deleted_count || 0} baris) telah dikosongkan dari SQLite.`);
       if (onRefreshData) onRefreshData();
     } catch (err) {
-      alert("Gagal mengosongkan database: " + err.message);
+      alert('Gagal mengosongkan database: ' + err.message);
     } finally {
       setIsClearing(false);
     }
   };
 
-  // Deteksi seluruh tahun anggaran yang ada di dataset
   const availableYears = useMemo(() => {
     if (summary?.available_years && summary.available_years.length > 0) {
       return summary.available_years;
     }
     const setYears = new Set();
-    (transactions || []).forEach(t => {
-      if (t.tahun) {
-        setYears.add(String(t.tahun));
-      } else if (t.tanggal) {
-        const m = String(t.tanggal).match(/\b(20\d{2}|19\d{2})\b/);
-        if (m) setYears.add(m[1]);
-      }
+    transactions.forEach((t) => {
+      const y = extractYear(t);
+      if (y) setYears.add(y);
     });
     return Array.from(setYears).sort().reverse();
   }, [summary, transactions]);
 
-  // Filter & Sorting Logic for Transactions (mencegah data bertumpuk dan mendukung filter tahun)
-  const filteredTransactions = useMemo(() => {
-    let list = [...(transactions || [])];
+  // Transaksi terfilter tahun (untuk dropdown bulan & grafik)
+  const yearScopedTransactions = useMemo(() => {
+    if (selectedTahun === 'all') return transactions;
+    return transactions.filter((t) => extractYear(t) === selectedTahun);
+  }, [transactions, selectedTahun]);
 
-    // Filter Berdasarkan Tahun Anggaran
-    if (selectedTahun !== 'all') {
-      list = list.filter(t => {
-        const yr = String(t.tahun || (t.tanggal && String(t.tanggal).match(/\b(20\d{2}|19\d{2})\b/)?.[1]) || '');
-        return yr === selectedTahun;
-      });
+  const availableMonths = useMemo(() => {
+    const setM = new Set();
+    yearScopedTransactions.forEach((t) => {
+      const mm = extractMonth(t);
+      if (mm) setM.add(mm);
+    });
+    return Array.from(setM).sort();
+  }, [yearScopedTransactions]);
+
+  // Filtered & sorted rows
+  const filteredTransactions = useMemo(() => {
+    let list = [...yearScopedTransactions];
+
+    if (selectedBulan !== 'all') {
+      list = list.filter((t) => extractMonth(t) === selectedBulan);
     }
 
-    // Search Term Filter
+    if (selectedRekening !== 'all') {
+      list = list.filter((t) => (t.kode_rekening || '') === selectedRekening);
+    }
+
     if (searchTerm.trim() !== '') {
       const q = searchTerm.toLowerCase();
-      list = list.filter(t => {
-        return (
+      list = list.filter(
+        (t) =>
           (t.tanggal && t.tanggal.toLowerCase().includes(q)) ||
           (t.uraian && t.uraian.toLowerCase().includes(q)) ||
           (t.no_bukti && t.no_bukti.toLowerCase().includes(q)) ||
           (t.kode_kegiatan && t.kode_kegiatan.toLowerCase().includes(q)) ||
           (t.kode_rekening && t.kode_rekening.toLowerCase().includes(q))
-        );
-      });
+      );
     }
 
-    // Sort
     const [col, dir] = sortOption.split(':');
     list.sort((a, b) => {
-      let valA = a[col] ?? '';
-      let valB = b[col] ?? '';
-
+      const valA = a[col] ?? '';
+      const valB = b[col] ?? '';
       if (typeof valA === 'number' && typeof valB === 'number') {
         return dir === 'asc' ? valA - valB : valB - valA;
       }
@@ -98,500 +177,776 @@ export default function HasilUploadPage({
     });
 
     return list;
-  }, [transactions, selectedTahun, searchTerm, sortOption]);
+  }, [yearScopedTransactions, selectedBulan, selectedRekening, searchTerm, sortOption]);
 
-  // Ringkasan Finansial yang dinamis sesuai tahun anggaran aktif
   const activeSummary = useMemo(() => {
-    if (selectedTahun === 'all') {
+    const hasNarrowFilter =
+      selectedTahun !== 'all' ||
+      selectedBulan !== 'all' ||
+      selectedRekening !== 'all' ||
+      searchTerm.trim() !== '';
+
+    if (!hasNarrowFilter && summary) {
       return summary;
     }
     const totalPengeluaran = filteredTransactions.reduce((acc, t) => acc + (t.pengeluaran || 0), 0);
     const totalPenerimaan = filteredTransactions.reduce((acc, t) => acc + (t.penerimaan || 0), 0);
     const totalTransaksi = filteredTransactions.length;
-    const saldoAkhir = totalPenerimaan - totalPengeluaran;
-    const rataRata = totalTransaksi > 0 ? totalPengeluaran / totalTransaksi : 0;
     return {
       total_transaksi: totalTransaksi,
       total_pengeluaran: totalPengeluaran,
       total_penerimaan: totalPenerimaan,
-      saldo_akhir: saldoAkhir,
-      rata_rata_pengeluaran: rataRata,
+      saldo_akhir: totalPenerimaan - totalPengeluaran,
+      rata_rata_pengeluaran: totalTransaksi > 0 ? totalPengeluaran / totalTransaksi : 0,
       available_years: availableYears,
-      selected_tahun: selectedTahun
+      selected_tahun: selectedTahun,
     };
-  }, [summary, selectedTahun, filteredTransactions, availableYears]);
+  }, [summary, selectedTahun, selectedBulan, selectedRekening, searchTerm, filteredTransactions, availableYears]);
+
+  const kpiMetrics = useMemo(() => {
+    const uniqueBukti = new Set(filteredTransactions.map((t) => t.no_bukti).filter(Boolean)).size;
+    const uniqueRekening = new Set(filteredTransactions.map((t) => t.kode_rekening).filter(Boolean)).size;
+    const uniqueKegiatan = new Set(filteredTransactions.map((t) => t.kode_kegiatan).filter(Boolean)).size;
+    const maxTx = filteredTransactions.reduce((acc, t) => Math.max(acc, t.pengeluaran || 0), 0);
+    return {
+      uniqueBukti,
+      uniqueRekening,
+      uniqueKegiatan,
+      maxTx,
+      docCount: files?.length || 0,
+    };
+  }, [filteredTransactions, files]);
+
+  // Top Kode Rekening breakdown (interactive cross-filter!)
+  const topRekening = useMemo(() => {
+    const map = {};
+    let total = 0;
+    yearScopedTransactions.forEach((t) => {
+      const amt = t.pengeluaran || 0;
+      if (amt <= 0) return;
+      const key = t.kode_rekening || 'Tanpa Rekening';
+      if (!map[key]) map[key] = { kode: key, amount: 0, count: 0 };
+      map[key].amount += amt;
+      map[key].count += 1;
+      total += amt;
+    });
+    return Object.values(map)
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 6)
+      .map((item) => ({ ...item, pct: total > 0 ? (item.amount / total) * 100 : 0 }));
+  }, [yearScopedTransactions]);
+
+  // Monthly distribution breakdown (interactive cross-filter!)
+  const monthlyStats = useMemo(() => {
+    const map = {};
+    yearScopedTransactions.forEach((t) => {
+      const mm = extractMonth(t);
+      if (!mm) return;
+      if (!map[mm]) map[mm] = { mm, label: BULAN_LABELS[mm] || mm, amount: 0, count: 0 };
+      map[mm].amount += t.pengeluaran || 0;
+      map[mm].count += 1;
+    });
+    const list = Object.values(map).sort((a, b) => a.mm.localeCompare(b.mm));
+    const maxAmt = list.reduce((acc, x) => Math.max(acc, x.amount), 0) || 1;
+    return list.map((x) => ({ ...x, barPct: (x.amount / maxAmt) * 100 }));
+  }, [yearScopedTransactions]);
+
+  // Row inspector: selected row or fallback to largest expenditure row
+  const inspectedRow = useMemo(() => {
+    if (filteredTransactions.length === 0) return null;
+    if (selectedRowKey !== null) {
+      const found = filteredTransactions.find((t, i) => (t.id ?? i) === selectedRowKey);
+      if (found) return { row: found, isAuto: false };
+    }
+    const largest = [...filteredTransactions].sort((a, b) => (b.pengeluaran || 0) - (a.pengeluaran || 0))[0];
+    return largest ? { row: largest, isAuto: true } : null;
+  }, [filteredTransactions, selectedRowKey]);
+
+  const handleExportCsv = () => {
+    if (filteredTransactions.length === 0) return;
+    const headers = ['No', 'Tanggal', 'Tahun', 'Kode Kegiatan', 'Kode Rekening', 'No. Bukti', 'Uraian Belanja', 'Pengeluaran', 'Penerimaan', 'Sumber File'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredTransactions.map((t, i) => [
+      i + 1,
+      t.tanggal || '',
+      extractYear(t),
+      t.kode_kegiatan || '',
+      t.kode_rekening || '',
+      t.no_bukti || '',
+      t.uraian || '',
+      t.pengeluaran || 0,
+      t.penerimaan || 0,
+      t.sumber_file || '',
+    ].map(esc).join(','));
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BKU_Belanja_${selectedTahun !== 'all' ? selectedTahun : 'Semua'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setSelectedTahun('all');
+    setSelectedBulan('all');
+    setSelectedRekening('all');
+  };
+
+  const totalOutAll = activeSummary?.total_pengeluaran || 0;
 
   return (
-    <div className="container animate-fade-in" style={{ padding: '28px 24px 48px' }}>
-      {/* Page Title & Status */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'flex-end',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px',
-        marginBottom: '4px'
-      }}>
-        <div>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '12px',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-            color: 'var(--accent-primary)',
-            marginBottom: '6px'
-          }}>
-            <FileSpreadsheet size={15} />
-            <span>Modul Hasil Unggahan & BKU Digital</span>
+    <div className="erp-shell animate-fade-in">
+      {/* 1. Compact Single-Row ERP Command Header */}
+      <div
+        className="no-print"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+          marginBottom: '10px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{
+              fontSize: '10px',
+              fontWeight: 700,
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: 'var(--erp-accent-text)',
+              lineHeight: 1.1,
+            }}>
+              Bendahara AI ERP / Kas &amp; BKU Digital
+            </div>
+            <h1 style={{
+              fontSize: '18px',
+              fontWeight: 800,
+              letterSpacing: '-0.02em',
+              color: 'var(--text-primary)',
+              margin: '2px 0 0 0',
+              lineHeight: 1.15,
+            }}>
+              Buku Kas Umum &amp; Realisasi Belanja
+            </h1>
           </div>
-          <h1 style={{ fontSize: '26px', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-            Rincian Belanja & Pengeluaran Kas
-          </h1>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Menampilkan baris belanja operasional riil yang tersimpan di database SQLite (terisolasi per tahun anggaran agar tidak saling menimpa).
-          </p>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+            <span
+              className="erp-mono"
+              style={{
+                fontSize: '10.5px',
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: '999px',
+                background: 'var(--income-bg)',
+                color: 'var(--income)',
+                border: '1px solid var(--income-border)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              <span style={{ width: '5.5px', height: '5.5px', borderRadius: '50%', background: 'var(--income)' }} />
+              {selectedTahun !== 'all' ? `TA ${selectedTahun}` : 'Semua TA'} · {filteredTransactions.length} baris
+            </span>
+            <span
+              style={{
+                fontSize: '10.5px',
+                fontWeight: 600,
+                padding: '2px 8px',
+                borderRadius: '999px',
+                background: 'var(--erp-chip-bg)',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--erp-border)',
+              }}
+            >
+              Auto-Dedup Aktif
+            </span>
+          </div>
         </div>
 
-        {/* Status Badge & Update Quick Link */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        {/* Right Command Actions: Inline Upload PDF + Telegram + Export CSV + Update */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <DirectUploadSection
+            compact
+            onUploadSuccess={() => {
+              if (onRefreshData) onRefreshData();
+            }}
+            onOpenTelegram={onOpenTelegram}
+            telegramStatus={telegramStatus}
+          />
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredTransactions.length === 0}
+            className="erp-btn-xs"
+            style={{ height: '30px' }}
+            title="Ekspor baris tabel terfilter ke file CSV (Excel)"
+          >
+            <Download size={12.5} />
+            <span>Ekspor CSV</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('update')}
-            className="btn btn-secondary"
+            className="erp-btn-xs"
             style={{
-              padding: '7px 14px',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              borderRadius: 'var(--radius-full)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: activeTab === 'update' ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.3) 0%, rgba(6, 182, 212, 0.3) 100%)' : 'rgba(99, 102, 241, 0.1)',
-              color: '#a5b4fc',
-              border: '1px solid rgba(99, 102, 241, 0.3)',
-              boxShadow: activeTab === 'update' ? '0 0 12px rgba(99, 102, 241, 0.3)' : 'none'
+              height: '30px',
+              background: activeTab === 'update' ? 'var(--erp-accent-soft)' : undefined,
+              borderColor: activeTab === 'update' ? 'var(--accent-primary)' : undefined,
+              color: activeTab === 'update' ? 'var(--erp-accent-text)' : undefined,
             }}
-            title="Buka Menu Pusat Pembaruan & Backup Aplikasi"
+            title="Buka Pusat Update & Backup Database"
           >
-            <Sparkles size={14} color="#818cf8" />
-            <span>Update Aplikasi</span>
+            <Sparkles size={12} />
+            <span>Update v{appVersion}</span>
           </button>
-
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '7px 14px',
-            borderRadius: 'var(--radius-full)',
-            backgroundColor: 'rgba(99, 102, 241, 0.12)',
-            border: '1px solid rgba(99, 102, 241, 0.28)',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: '#a5b4fc'
-          }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--income)' }} />
-            <span>
-              {selectedTahun !== 'all' ? `Tahun ${selectedTahun}: ` : 'Total: '}
-              {filteredTransactions.length} Baris Belanja Tercatat
-            </span>
-          </div>
         </div>
       </div>
 
-      {/* 4 KPI Financial Cards */}
-      <SummaryCards summary={activeSummary} />
+      {/* 2. Ultra-Compact 6-Column ERP KPI Strip */}
+      <SummaryCards summary={activeSummary} metrics={kpiMetrics} />
 
-      {/* Direct Upload Form & Sync Section */}
-      <div className="no-print">
-        <DirectUploadSection
-          onUploadSuccess={() => {
-            if (onRefreshData) onRefreshData();
-          }}
-          onOpenTelegram={onOpenTelegram}
-          telegramStatus={telegramStatus}
-        />
-      </div>
-
-      {/* Sub-Navigation Tabs */}
-      <div className="no-print" style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '8px',
-        borderBottom: '1px solid var(--border-subtle)',
-        marginBottom: '20px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => setActiveTab('table')}
+      {/* 3. Main Data-Dense Two-Column Workspace */}
+      <div className="erp-workspace-grid">
+        {/* LEFT COLUMN: Primary Data Grid & Sub-Tabs */}
+        <div className="erp-panel" style={{ overflow: 'hidden', minWidth: 0 }}>
+          {/* Compact Sub-Tab Header */}
+          <div
+            className="no-print"
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '12px 18px',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'table' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-              color: activeTab === 'table' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              transition: 'var(--transition)'
-            }}
-          >
-            <Table size={16} />
-            <span>Tabel Baris Belanja ({transactions.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('history')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '12px 18px',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'history' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-              color: activeTab === 'history' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              transition: 'var(--transition)'
-            }}
-          >
-            <FileText size={16} />
-            <span>Riwayat Dokumen Terproses ({files?.length || 0})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('info')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '12px 18px',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'info' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-              color: activeTab === 'info' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              transition: 'var(--transition)'
-            }}
-          >
-            <Bot size={16} />
-            <span>Integrasi Bot Telegram & SQLite</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('update')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '12px 18px',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'update' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-              color: activeTab === 'update' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontSize: '14px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              transition: 'var(--transition)'
-            }}
-          >
-            <Sparkles size={16} color={activeTab === 'update' ? 'var(--accent-primary)' : '#818cf8'} />
-            <span>Pusat Update Aplikasi</span>
-            <span style={{
-              background: 'rgba(99, 102, 241, 0.2)',
-              color: '#a5b4fc',
-              fontSize: '10px',
-              padding: '1px 6px',
-              borderRadius: '9999px',
-              fontWeight: 700
-            }}>
-              v2.1.0
-            </span>
-          </button>
-        </div>
-
-        {transactions.length > 0 && (
-          <button
-            onClick={handleClearAll}
-            disabled={isClearing}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              marginBottom: '6px',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-              color: '#ef4444',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              cursor: isClearing ? 'not-allowed' : 'pointer',
-              transition: 'var(--transition)'
-            }}
-            title="Hapus seluruh transaksi dari database SQLite"
-          >
-            <Trash2 size={14} />
-            <span>{isClearing ? 'Mengosongkan...' : 'Kosongkan Seluruh Database'}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Tab 1: Table View */}
-      {activeTab === 'table' && (
-        <div className="animate-fade-in">
-          <FilterToolbar
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            sortOption={sortOption}
-            setSortOption={setSortOption}
-            selectedTahun={selectedTahun}
-            setSelectedTahun={setSelectedTahun}
-            availableYears={availableYears}
-            totalShown={filteredTransactions.length}
-            totalAll={transactions.length}
-          />
-
-          <div id="printable-bku-report">
-            <div style={{ marginBottom: '12px', display: 'none' }} className="bku-print-header">
-              <h2 style={{ margin: 0, fontSize: '15px', textAlign: 'center', fontWeight: 700 }}>
-                RINCIAN BELANJA &amp; PENGELUARAN KAS (BKU) {selectedTahun !== 'all' ? `TAHUN ${selectedTahun}` : ''}
-              </h2>
-            </div>
-            <TableTransaksi
-              transactions={filteredTransactions}
-              totalAll={transactions.length}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Tab 2: Document History View */}
-      {activeTab === 'history' && (
-        <div className="animate-fade-in">
-          <DocumentHistory files={files} onFileDeleted={onRefreshData} />
-        </div>
-      )}
-
-      {/* Tab 3: System Architecture & Bot Info */}
-      {activeTab === 'info' && (
-        <div className="animate-fade-in" style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '24px'
-        }}>
-          {/* Card: Status & Konfigurasi Bot Telegram */}
-          <div className="glass-card" style={{ padding: '24px', gridColumn: '1 / -1' }}>
-            <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: '16px',
-              borderBottom: '1px solid var(--border-subtle)',
-              paddingBottom: '18px',
-              marginBottom: '18px'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #2AABEE 0%, #229ED9 100%)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ffffff',
-                  boxShadow: '0 4px 14px rgba(34, 158, 217, 0.4)'
-                }}>
-                  <Send size={22} style={{ transform: 'translate(-1px, 1px)' }} />
-                </div>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                      Integrasi Bot Telegram & API Token
-                    </h3>
-                    <span style={{
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '9999px',
-                      backgroundColor: telegramStatus?.has_token ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                      color: telegramStatus?.has_token ? '#34d399' : '#fbbf24',
-                      border: telegramStatus?.has_token ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}>
-                      <span style={{
-                        width: '6px',
-                        height: '6px',
-                        borderRadius: '50%',
-                        backgroundColor: telegramStatus?.has_token ? '#10b981' : '#f59e0b'
-                      }} />
-                      {telegramStatus?.has_token ? (telegramStatus.bot_info?.username ? `@${telegramStatus.bot_info.username}` : 'Token Terpasang') : 'Token Belum Diatur'}
-                    </span>
-                  </div>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-                    Kirimkan dokumen PDF BKU langsung ke chat Telegram bot untuk diimpor secara otomatis ke database SQLite.
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {telegramStatus?.bot_info?.username && (
-                  <a
-                    href={`https://t.me/${telegramStatus.bot_info.username}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-secondary"
+              gap: '6px',
+              padding: '0 10px',
+              borderBottom: '1px solid var(--erp-border)',
+              background: 'var(--erp-surface)',
+              minHeight: '38px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '2px', overflowX: 'auto' }}>
+              {[
+                { id: 'table', icon: <Table size={13} />, label: `Buku Kas (${transactions.length})` },
+                { id: 'history', icon: <FileText size={13} />, label: `Dokumen (${files?.length || 0})` },
+                { id: 'info', icon: <Bot size={13} />, label: 'Telegram & DB' },
+                { id: 'update', icon: <Sparkles size={13} />, label: 'Update Aplikasi', badge: `v${appVersion}` },
+              ].map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 14px',
-                      fontSize: '12.5px',
-                      borderRadius: '8px',
-                      textDecoration: 'none'
+                      gap: '5px',
+                      padding: '9px 11px',
+                      background: 'none',
+                      border: 'none',
+                      borderBottom: isActive ? '2px solid var(--accent-primary)' : '2px solid transparent',
+                      color: isActive ? 'var(--erp-accent-text)' : 'var(--text-secondary)',
+                      fontSize: '12px',
+                      fontWeight: isActive ? 700 : 600,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      whiteSpace: 'nowrap',
+                      transition: 'color 0.15s ease',
                     }}
                   >
-                    <Send size={13} color="#2AABEE" />
-                    <span>Buka Chat Bot</span>
-                    <ExternalLink size={12} />
-                  </a>
-                )}
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                    {tab.badge && (
+                      <span
+                        className="erp-mono"
+                        style={{
+                          fontSize: '9.5px',
+                          padding: '1px 5px',
+                          borderRadius: '4px',
+                          background: 'var(--erp-accent-soft)',
+                          color: 'var(--erp-accent-text)',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
+            {transactions.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                disabled={isClearing}
+                className="erp-btn-xs"
+                style={{
+                  height: '24px',
+                  padding: '0 8px',
+                  fontSize: '11px',
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  color: '#ef4444',
+                  borderColor: 'rgba(239, 68, 68, 0.28)',
+                }}
+                title="Hapus seluruh transaksi dari database SQLite"
+              >
+                <Trash2 size={11.5} />
+                <span>{isClearing ? 'Mengosongkan...' : 'Kosongkan DB'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Tab 1: Data-Dense Ledger Table */}
+          {activeTab === 'table' && (
+            <div>
+              <FilterToolbar
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                sortOption={sortOption}
+                setSortOption={setSortOption}
+                selectedTahun={selectedTahun}
+                setSelectedTahun={setSelectedTahun}
+                availableYears={availableYears}
+                selectedBulan={selectedBulan}
+                setSelectedBulan={setSelectedBulan}
+                availableMonths={availableMonths}
+                selectedRekening={selectedRekening}
+                setSelectedRekening={setSelectedRekening}
+                density={density}
+                setDensity={setDensity}
+                totalShown={filteredTransactions.length}
+                totalAll={transactions.length}
+                onResetFilters={handleResetFilters}
+              />
+
+              <div id="printable-bku-report">
+                <div style={{ marginBottom: '12px', display: 'none' }} className="bku-print-header">
+                  <h2 style={{ margin: 0, fontSize: '15px', textAlign: 'center', fontWeight: 700 }}>
+                    RINCIAN BELANJA &amp; PENGELUARAN KAS (BKU) {selectedTahun !== 'all' ? `TAHUN ${selectedTahun}` : ''}
+                  </h2>
+                </div>
+                <TableTransaksi
+                  transactions={filteredTransactions}
+                  totalAll={transactions.length}
+                  density={density}
+                  selectedId={inspectedRow && !inspectedRow.isAuto ? (inspectedRow.row.id ?? null) : selectedRowKey}
+                  onSelectRow={(row, key) => setSelectedRowKey(key)}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Tab 2: Document History */}
+          {activeTab === 'history' && (
+            <div style={{ padding: '12px' }}>
+              <DocumentHistory files={files} onFileDeleted={onRefreshData} />
+            </div>
+          )}
+
+          {/* Tab 3: Telegram & SQLite Architecture */}
+          {activeTab === 'info' && (
+            <div style={{ padding: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '12px' }}>
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  padding: '14px',
+                  borderRadius: '8px',
+                  background: 'var(--erp-surface-elevated)',
+                  border: '1px solid var(--erp-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #2AABEE 0%, #229ED9 100%)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#fff',
+                  }}>
+                    <Send size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Integrasi Bot Telegram &amp; API Token
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                      {telegramStatus?.has_token
+                        ? `Terhubung ke ${telegramStatus.bot_info?.username ? `@${telegramStatus.bot_info.username}` : 'Bot Aktif'} · Token: ${telegramStatus.token_masked || '***'}`
+                        : 'Token bot belum dikonfigurasi. Klik tombol untuk mengatur token.'}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {telegramStatus?.bot_info?.username && (
+                    <a
+                      href={`https://t.me/${telegramStatus.bot_info.username}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="erp-btn-xs"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <ExternalLink size={12} />
+                      <span>Buka Bot</span>
+                    </a>
+                  )}
+                  <button type="button" onClick={onOpenTelegram} className="erp-btn-xs erp-btn-primary-xs">
+                    <Key size={12} />
+                    <span>{telegramStatus?.has_token ? 'Ganti Token' : 'Atur Token'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ padding: '14px', borderRadius: '8px', background: 'var(--erp-surface-elevated)', border: '1px solid var(--erp-border)' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, marginBottom: '10px', color: 'var(--text-primary)' }}>
+                  Prinsip Pengolahan Data BKU
+                </div>
+                <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {[
+                    'Baris saldo awal & setor tunai otomatis disaring.',
+                    'Anti-duplikasi otomatis saat PDF yang sama diunggah ulang.',
+                    'File PDF fisik langsung dihapus setelah masuk SQLite.',
+                    'Data terisolasi per Tahun Anggaran agar aman.',
+                  ].map((txt, i) => (
+                    <li key={i} style={{ display: 'flex', gap: '7px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      <CheckCircle2 size={14} style={{ color: 'var(--income)', flexShrink: 0, marginTop: '2px' }} />
+                      <span>{txt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div style={{ padding: '14px', borderRadius: '8px', background: 'var(--erp-surface-elevated)', border: '1px solid var(--erp-border)' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, marginBottom: '10px', color: 'var(--text-primary)' }}>
+                  Perintah &amp; Lokasi Database
+                </div>
+                <div className="erp-mono" style={{ fontSize: '11px', lineHeight: 1.75, color: 'var(--text-secondary)' }}>
+                  <div><b style={{ color: 'var(--text-primary)' }}>BKU DB:</b> bendahara.db (SQLite)</div>
+                  <div><b style={{ color: 'var(--text-primary)' }}>Ref DB:</b> laporan_referensi.db</div>
+                  <div><b style={{ color: 'var(--text-primary)' }}>Bot Cmd:</b> /start · /rekap · /riwayat</div>
+                  <div><b style={{ color: 'var(--text-primary)' }}>Status:</b> {isOnline ? 'API Online' : 'Offline Mode'}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 4: Update & Backup */}
+          {activeTab === 'update' && (
+            <div style={{ padding: '12px' }}>
+              <UpdateAppSection onRefreshData={onRefreshData} />
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN: Enterprise Inspector + Analytics + Quick Modules */}
+        <aside className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: '10px', position: 'sticky', top: '52px' }}>
+          {/* Panel A: Row Inspector */}
+          <div className="erp-panel" style={{ overflow: 'hidden' }}>
+            <div style={{
+              padding: '7px 11px',
+              background: 'var(--erp-header-bg)',
+              borderBottom: '1px solid var(--erp-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <span style={{ fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                {inspectedRow && !inspectedRow.isAuto ? 'Inspektor Transaksi' : 'Belanja Terbesar'}
+              </span>
+              {inspectedRow && !inspectedRow.isAuto && (
                 <button
                   type="button"
-                  onClick={onOpenTelegram}
-                  className="btn btn-primary"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 18px',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
-                    color: '#ffffff',
-                    border: 'none',
-                    boxShadow: '0 2px 10px rgba(79, 70, 229, 0.35)',
-                    cursor: 'pointer'
-                  }}
+                  onClick={() => setSelectedRowKey(null)}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex' }}
+                  title="Tutup pilihan"
                 >
-                  <Key size={14} />
-                  <span>{telegramStatus?.has_token ? 'Pindah / Ganti Token Bot' : 'Input Token Bot Telegram'}</span>
+                  <X size={12} />
                 </button>
-              </div>
+              )}
             </div>
 
-            {/* Quick Status details */}
+            {inspectedRow ? (
+              <div style={{ padding: '10px 11px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '4px' }}>
+                  <span className="erp-mono" style={{ fontSize: '10.5px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'var(--erp-accent-soft)', color: 'var(--erp-accent-text)', border: '1px solid var(--erp-accent-border)' }}>
+                    {inspectedRow.row.no_bukti || 'Tanpa Bukti'}
+                  </span>
+                  <span className="erp-mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                    {inspectedRow.row.tanggal || '-'}
+                  </span>
+                </div>
+
+                <div className="erp-mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--expense)', margin: '4px 0' }}>
+                  {formatRupiah(inspectedRow.row.pengeluaran || 0)}
+                </div>
+
+                <div style={{ fontSize: '11.5px', color: 'var(--text-primary)', lineHeight: 1.4, marginBottom: '8px' }}>
+                  {inspectedRow.row.uraian || '-'}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '86px minmax(0, 1fr)', gap: '4px 6px', fontSize: '10.5px', borderTop: '1px solid var(--erp-border)', paddingTop: '7px' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Kode Rek</span>
+                  <span className="erp-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', color: 'var(--text-primary)' }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{inspectedRow.row.kode_rekening || '-'}</span>
+                    {inspectedRow.row.kode_rekening && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('rek', inspectedRow.row.kode_rekening)}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
+                        title="Salin Kode Rekening"
+                      >
+                        {copiedField === 'rek' ? <Check size={11} color="#10b981" /> : <Copy size={11} />}
+                      </button>
+                    )}
+                  </span>
+
+                  <span style={{ color: 'var(--text-muted)' }}>Kegiatan</span>
+                  <span className="erp-mono" style={{ color: 'var(--text-secondary)' }}>
+                    {inspectedRow.row.kode_kegiatan || '-'}
+                  </span>
+
+                  <span style={{ color: 'var(--text-muted)' }}>Porsi Belanja</span>
+                  <span className="erp-mono" style={{ color: 'var(--balance)', fontWeight: 700 }}>
+                    {totalOutAll > 0 ? `${(((inspectedRow.row.pengeluaran || 0) / totalOutAll) * 100).toFixed(1)}%` : '0%'} dari total
+                  </span>
+
+                  {inspectedRow.row.sumber_file && (
+                    <>
+                      <span style={{ color: 'var(--text-muted)' }}>Sumber</span>
+                      <span style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={inspectedRow.row.sumber_file}>
+                        {inspectedRow.row.sumber_file}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div style={{ padding: '16px 11px', fontSize: '11.5px', color: 'var(--text-muted)', textAlign: 'center' }}>
+                Klik baris tabel untuk melihat detail transaksi.
+              </div>
+            )}
+          </div>
+
+          {/* Panel B: Top Kode Rekening (Interactive Filter) */}
+          <div className="erp-panel" style={{ overflow: 'hidden' }}>
             <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '14px',
-              backgroundColor: 'var(--bg-secondary)',
-              borderRadius: '10px',
-              padding: '14px 18px',
-              border: '1px solid var(--border-subtle)',
-              fontSize: '12.5px'
+              padding: '7px 11px',
+              background: 'var(--erp-header-bg)',
+              borderBottom: '1px solid var(--erp-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
             }}>
-              <div>
-                <span style={{ color: 'var(--text-muted)' }}>Status Koneksi:</span>{' '}
-                <strong style={{ color: telegramStatus?.has_token ? '#34d399' : '#fbbf24' }}>
-                  {telegramStatus?.has_token ? '✅ Terhubung & Aktif' : '⚠️ Belum Ada Token'}
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--text-muted)' }}>Token API:</span>{' '}
-                <code style={{ color: '#cbd5e1' }}>
-                  {telegramStatus?.token_masked || 'Belum disetel'}
-                </code>
-              </div>
-              <div>
-                <span style={{ color: 'var(--text-muted)' }}>Perintah Bot:</span>{' '}
-                <span style={{ color: '#38bdf8', fontWeight: 600 }}>/start, /rekap, /riwayat</span>
-              </div>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                <PieChart size={11.5} color="var(--accent-primary)" />
+                Top Kode Rekening
+              </span>
+              {selectedRekening !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRekening('all')}
+                  style={{ background: 'none', border: 'none', fontSize: '10px', fontWeight: 700, color: 'var(--erp-accent-text)', cursor: 'pointer' }}
+                >
+                  Semua
+                </button>
+              )}
+            </div>
+
+            <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+              {topRekening.length === 0 ? (
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', padding: '8px 0' }}>
+                  Belum ada data belanja.
+                </div>
+              ) : (
+                topRekening.map((rk) => {
+                  const active = selectedRekening === rk.kode;
+                  return (
+                    <button
+                      key={rk.kode}
+                      type="button"
+                      onClick={() => setSelectedRekening(active ? 'all' : rk.kode)}
+                      style={{
+                        textAlign: 'left',
+                        background: active ? 'var(--erp-row-selected)' : 'transparent',
+                        border: active ? '1px solid var(--erp-accent-border)' : '1px solid transparent',
+                        borderRadius: '5px',
+                        padding: '4px 5px',
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                        transition: 'background-color 0.12s ease',
+                      }}
+                      title="Klik untuk memfilter tabel berdasarkan Kode Rekening ini"
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '6px', marginBottom: '3px' }}>
+                        <span className="erp-mono" style={{ fontSize: '10.5px', fontWeight: 600, color: active ? 'var(--erp-accent-text)' : 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {rk.kode}
+                        </span>
+                        <span className="erp-mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                          {rk.pct.toFixed(0)}%
+                        </span>
+                      </div>
+                      <div style={{ height: '4px', borderRadius: '99px', background: 'var(--erp-chip-bg)', overflow: 'hidden', marginBottom: '2px' }}>
+                        <div style={{ width: `${Math.max(4, rk.pct)}%`, height: '100%', background: active ? 'var(--accent-primary)' : 'linear-gradient(90deg, #6366f1, #06b6d4)', borderRadius: '99px' }} />
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', color: 'var(--text-muted)' }}>
+                        <span>{rk.count} transaksi</span>
+                        <span className="erp-mono">{formatRupiah(rk.amount)}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 
-          <div className="glass-card" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Bot size={18} style={{ color: 'var(--accent-primary)' }} />
-              <span>Prinsip Pengolahan Data BKU</span>
-            </h3>
-            <ul style={{ listStyle: 'none', padding: 0 }}>
+          {/* Panel C: Monthly Trend Bars (Interactive Filter) */}
+          {monthlyStats.length > 0 && (
+            <div className="erp-panel" style={{ overflow: 'hidden' }}>
+              <div style={{
+                padding: '7px 11px',
+                background: 'var(--erp-header-bg)',
+                borderBottom: '1px solid var(--erp-border)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                  <BarChart3 size={11.5} color="var(--balance)" />
+                  Realisasi Bulanan
+                </span>
+                {selectedBulan !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBulan('all')}
+                    style={{ background: 'none', border: 'none', fontSize: '10px', fontWeight: 700, color: 'var(--erp-accent-text)', cursor: 'pointer' }}
+                  >
+                    Semua
+                  </button>
+                )}
+              </div>
+              <div style={{ padding: '10px 10px 8px', display: 'flex', alignItems: 'flex-end', gap: '5px', height: '84px' }}>
+                {monthlyStats.map((m) => {
+                  const active = selectedBulan === m.mm;
+                  return (
+                    <button
+                      key={m.mm}
+                      type="button"
+                      onClick={() => setSelectedBulan(active ? 'all' : m.mm)}
+                      style={{
+                        flex: 1,
+                        minWidth: '20px',
+                        height: '100%',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                        gap: '3px',
+                        padding: 0,
+                      }}
+                      title={`${m.label}: ${formatRupiah(m.amount)} (${m.count} baris)`}
+                    >
+                      <div style={{
+                        width: '100%',
+                        maxWidth: '28px',
+                        height: `${Math.max(10, Math.round(m.barPct * 0.72))}%`,
+                        borderRadius: '3px 3px 0 0',
+                        background: active
+                          ? 'linear-gradient(180deg, #818cf8, #4f46e5)'
+                          : 'linear-gradient(180deg, rgba(6, 182, 212, 0.85), rgba(99, 102, 241, 0.55))',
+                        opacity: selectedBulan !== 'all' && !active ? 0.35 : 1,
+                      }} />
+                      <span className="erp-mono" style={{ fontSize: '9.5px', fontWeight: active ? 700 : 500, color: active ? 'var(--erp-accent-text)' : 'var(--text-muted)' }}>
+                        {m.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Panel D: System Health & Quick ERP Modules */}
+          <div className="erp-panel" style={{ overflow: 'hidden' }}>
+            <div style={{
+              padding: '7px 11px',
+              background: 'var(--erp-header-bg)',
+              borderBottom: '1px solid var(--erp-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                <ShieldCheck size={11.5} color="var(--income)" />
+                Pintasan Modul ERP
+              </span>
+              <span className="erp-mono" style={{ fontSize: '9.5px', color: isOnline ? 'var(--income)' : '#f59e0b', fontWeight: 700 }}>
+                {isOnline ? 'SQLite OK' : 'Offline'}
+              </span>
+            </div>
+
+            <div style={{ padding: '4px 0' }}>
               {[
-                { title: "Baris Saldo & Setor Tunai Dihapus", desc: "Sesuai kebutuhan, baris saldo awal dan setor tunai tidak dimasukkan ke dalam daftar belanja." },
-                { title: "Pencegahan Data Tertumpuk", desc: "Jika dokumen dengan transaksi yang sama diunggah ulang, data otomatis diperbaiki tanpa menciptakan baris ganda." },
-                { title: "Penambahan Baris Baru", desc: "Data transaksi baru yang belum pernah tercatat akan otomatis ditambahkan ke baris terbaru." },
-                { title: "Pembersihan Berkas PDF Fisik", desc: "Setelah data selesai diekstrak dan tersimpan di database SQLite, berkas PDF dihapus dari penyimpanan disk lokal." }
-              ].map((item, i) => (
-                <li key={i} style={{ marginBottom: '14px', display: 'flex', gap: '10px' }}>
-                  <CheckCircle2 size={17} style={{ color: 'var(--income)', flexShrink: 0, marginTop: '2px' }} />
-                  <div>
-                    <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>{item.title}</strong>
-                    <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>{item.desc}</div>
-                  </div>
-                </li>
+                { id: 'laporan', label: 'Laporan & Kontrol SPJ', icon: <BookOpen size={13} color="#818cf8" /> },
+                { id: 'kib', label: 'Aset / Usulan KIB', icon: <Package size={13} color="#f59e0b" /> },
+                { id: 'persediaan', label: 'Persediaan BHP & Opname', icon: <ClipboardList size={13} color="#10b981" /> },
+                { id: 'pajak', label: 'Rekap Pajak & NTPN', icon: <Percent size={13} color="#14b8a6" /> },
+                { id: 'penutupan-kas', label: 'Register Penutupan Kas', icon: <FileCheck size={13} color="#38bdf8" /> },
+              ].map((mod) => (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() => onNavigate && onNavigate(mod.id)}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '6.5px 11px',
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: '1px solid var(--erp-border)',
+                    color: 'var(--text-primary)',
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    transition: 'background-color 0.12s ease',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--erp-row-hover)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                    {mod.icon}
+                    <span>{mod.label}</span>
+                  </span>
+                  <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />
+                </button>
               ))}
-            </ul>
-          </div>
-
-          <div className="glass-card" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '14px' }}>
-              📁 Arsitektur Modular 1:1 (Backend ↔ Frontend)
-            </h3>
-            <div style={{
-              backgroundColor: 'var(--bg-secondary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              padding: '14px 18px',
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: '12px',
-              lineHeight: 1.7,
-              color: '#cbd5e1'
-            }}>
-              backend/<br/>
-              ├── telegram_service.py &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Layanan Token & Bot Telegram)<br/>
-              └── upload/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Modul Backend Upload)<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── pdf_parser.py<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── upload_service.py<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;└── upload_router.py<br/>
-              <br/>
-              frontend/src/pages/<br/>
-              └── HasilUpload/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Modul Halaman Frontend)<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── HasilUploadPage.jsx<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── TableTransaksi.jsx<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── DocumentHistory.jsx<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;├── DirectUploadSection.jsx<br/>
-              &nbsp;&nbsp;&nbsp;&nbsp;└── UpdateAppSection.jsx
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Tab 4: Update & Version Management View */}
-      {activeTab === 'update' && (
-        <UpdateAppSection onRefreshData={onRefreshData} />
-      )}
+        </aside>
+      </div>
     </div>
   );
 }

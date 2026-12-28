@@ -128,6 +128,15 @@ REM Buat shortcut/launcher ramah pengguna di root paket
 (
 echo @echo off
 echo title Membuka Bendahara AI
+echo cd /d "%%~dp0"
+echo if not exist "BendaharaAI\BendaharaAI.exe" ^(
+echo     echo [ERROR] File BendaharaAI\BendaharaAI.exe tidak ditemukan!
+echo     echo Pastikan Anda sudah MENGEKSTRAK file ZIP terlebih dahulu ^(klik kanan -^> Extract All^).
+echo     echo Jangan membuka aplikasi langsung dari dalam pratinjau file ZIP.
+echo     echo.
+echo     pause
+echo     exit /b 1
+echo ^)
 echo cd /d "%%~dp0BendaharaAI"
 echo start "" "BendaharaAI.exe"
 ) > "%OUTPUT_DIR%\KLIK_UNTUK_MEMBUKA_APLIKASI.bat"
@@ -140,7 +149,7 @@ REM 5. Kompresi ZIP untuk Dikirim ke Klien + Buat Patch Update Halaman Ringan
 echo.
 echo [4/4] Membuat arsip ZIP Siap Kirim (%ZIP_FILE%) dan Patch Update Halaman...
 if exist "%ZIP_FILE%" del /f /q "%ZIP_FILE%" >nul 2>&1
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path '%OUTPUT_DIR%\*' -DestinationPath '%ZIP_FILE%' -Force"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Compress-Archive -Path '%OUTPUT_DIR%\*' -DestinationPath '%ZIP_FILE%' -Force"
 if errorlevel 1 (
     echo [ERROR] Gagal membuat arsip ZIP "%ZIP_FILE%".
     goto :fail

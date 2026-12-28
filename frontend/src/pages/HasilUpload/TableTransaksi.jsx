@@ -1,176 +1,232 @@
 import React from 'react';
 import { formatRupiah } from '../../services/api';
 
-export default function TableTransaksi({ transactions, totalAll }) {
+export default function TableTransaksi({
+  transactions,
+  totalAll,
+  density = 'compact',
+  selectedId = null,
+  onSelectRow,
+}) {
   if (!transactions || transactions.length === 0) {
     return (
-      <div className="glass-card" style={{
-        padding: '60px 20px',
-        textAlign: 'center',
-        color: 'var(--text-muted)'
-      }}>
-        <div style={{ fontSize: '36px', marginBottom: '10px' }}>🔍</div>
-        <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-          Tidak ada baris belanja yang sesuai
+      <div
+        style={{
+          padding: '44px 20px',
+          textAlign: 'center',
+          color: 'var(--text-muted)',
+        }}
+      >
+        <div style={{ fontSize: '26px', marginBottom: '6px' }}>📭</div>
+        <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+          Tidak ada baris belanja yang sesuai filter
         </div>
-        <div style={{ fontSize: '13px', marginTop: '6px' }}>
-          Gunakan kata kunci pencarian yang lain untuk menemukan data pengeluaran.
+        <div style={{ fontSize: '11.5px', marginTop: '4px' }}>
+          Ubah kata kunci pencarian, reset filter aktif, atau unggah dokumen PDF BKU baru.
         </div>
       </div>
     );
   }
 
-  // Calculate cumulative sum of pengeluaran
   const sumOut = transactions.reduce((acc, t) => acc + (t.pengeluaran || 0), 0);
+  const sumIn = transactions.reduce((acc, t) => acc + (t.penerimaan || 0), 0);
+  const maxOut = transactions.reduce((acc, t) => Math.max(acc, t.pengeluaran || 0), 0) || 1;
+  const uniqueBukti = new Set(transactions.map((t) => t.no_bukti).filter(Boolean)).size;
 
   return (
-    <div className="glass-card" style={{ overflow: 'hidden' }}>
-      <div style={{ overflowX: 'auto', width: '100%' }}>
-        <table style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          textAlign: 'left',
-          fontSize: '13px'
-        }}>
+    <div>
+      <div className="erp-table-scroll">
+        <table className={`erp-table ${density === 'comfortable' ? 'erp-density-comfortable' : ''}`}>
           <thead>
-            <tr style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderBottom: '1px solid var(--border-subtle)'
-            }}>
-              <th style={{ padding: '14px 16px', width: '50px', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>No</th>
-              <th style={{ padding: '14px 16px', width: '110px', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>Tanggal</th>
-              <th style={{ padding: '14px 16px', width: '110px', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>Kode Kegiatan</th>
-              <th style={{ padding: '14px 16px', width: '170px', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>Kode Rekening</th>
-              <th style={{ padding: '14px 16px', width: '95px', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>No. Bukti</th>
-              <th style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>Uraian Belanja</th>
-              <th style={{ padding: '14px 16px', width: '150px', textAlign: 'right', color: 'var(--text-secondary)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase' }}>Pengeluaran (Rp)</th>
+            <tr>
+              <th style={{ width: '40px', textAlign: 'center' }}>#</th>
+              <th style={{ width: '98px' }}>Tanggal</th>
+              <th style={{ width: '94px' }}>Kegiatan</th>
+              <th style={{ width: '148px' }}>Kode Rekening</th>
+              <th style={{ width: '78px' }}>No. Bukti</th>
+              <th>Uraian Belanja</th>
+              <th style={{ width: '150px', textAlign: 'right' }}>Pengeluaran (Rp)</th>
             </tr>
           </thead>
           <tbody>
-            {transactions.map((item, idx) => (
-              <tr key={item.id || idx} style={{
-                borderBottom: '1px solid var(--border-subtle)',
-                transition: 'background-color 0.15s ease'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.04)'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-              >
-                <td style={{ padding: '13px 16px', color: 'var(--text-muted)', fontSize: '11px' }}>
-                  #{idx + 1}
-                </td>
-                <td style={{ padding: '13px 16px', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>{item.tanggal || '-'}</span>
-                    {(item.tahun || (item.tanggal && item.tanggal.match(/\b(20\d{2}|19\d{2})\b/)?.[1])) && (
-                      <span style={{
-                        fontSize: '10px',
-                        fontWeight: 700,
-                        padding: '1px 5px',
-                        borderRadius: '4px',
-                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
-                        color: '#a5b4fc',
-                        border: '1px solid rgba(99, 102, 241, 0.25)'
-                      }}>
-                        {item.tahun || item.tanggal.match(/\b(20\d{2}|19\d{2})\b/)[1]}
+            {transactions.map((item, idx) => {
+              const rowKey = item.id ?? idx;
+              const isSelected = selectedId !== null && selectedId === rowKey;
+              const amount = item.pengeluaran || 0;
+              const pctOfTotal = sumOut > 0 ? (amount / sumOut) * 100 : 0;
+              const barWidth = Math.min(100, (amount / maxOut) * 100);
+              const year =
+                item.tahun ||
+                (item.tanggal && String(item.tanggal).match(/\b(20\d{2}|19\d{2})\b/)?.[1]) ||
+                '';
+
+              return (
+                <tr
+                  key={rowKey}
+                  className={isSelected ? 'erp-row-selected' : ''}
+                  onClick={() => onSelectRow && onSelectRow(item, rowKey)}
+                  style={{ cursor: onSelectRow ? 'pointer' : 'default' }}
+                  title={onSelectRow ? 'Klik untuk melihat detail transaksi di panel kanan' : undefined}
+                >
+                  <td
+                    className="erp-mono"
+                    style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '10.5px' }}
+                  >
+                    {idx + 1}
+                  </td>
+                  <td className="erp-mono" style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
+                    <span style={{ fontWeight: 600 }}>{item.tanggal || '-'}</span>
+                    {year && !String(item.tanggal || '').includes(year) && (
+                      <span
+                        style={{
+                          marginLeft: '4px',
+                          fontSize: '9.5px',
+                          padding: '0 4px',
+                          borderRadius: '3px',
+                          background: 'var(--erp-accent-soft)',
+                          color: 'var(--erp-accent-text)',
+                        }}
+                      >
+                        {year}
                       </span>
                     )}
-                  </div>
-                </td>
-                <td style={{ padding: '13px 16px' }}>
-                  {item.kode_kegiatan ? (
-                    <span style={{
-                      display: 'inline-block',
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: '11px',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)'
-                    }}>
-                      {item.kode_kegiatan}
-                    </span>
-                  ) : (
-                    <span style={{ color: 'var(--text-muted)' }}>-</span>
-                  )}
-                </td>
-                <td style={{ padding: '13px 16px' }}>
-                  {item.kode_rekening ? (
-                    <span style={{
-                      display: 'inline-block',
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: '11px',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)'
-                    }}>
-                      {item.kode_rekening}
-                    </span>
-                  ) : (
-                    <span style={{ color: 'var(--text-muted)' }}>-</span>
-                  )}
-                </td>
-                <td style={{ padding: '13px 16px' }}>
-                  {item.no_bukti ? (
-                    <span style={{
-                      display: 'inline-block',
-                      fontWeight: 700,
-                      fontSize: '11px',
-                      padding: '3px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'rgba(99, 102, 241, 0.15)',
-                      color: '#a5b4fc',
-                      border: '1px solid rgba(99, 102, 241, 0.3)'
-                    }}>
-                      {item.no_bukti}
-                    </span>
-                  ) : (
-                    <span style={{ color: 'var(--text-muted)' }}>-</span>
-                  )}
-                </td>
-                <td style={{ padding: '13px 16px', lineHeight: 1.45 }}>
-                  {item.uraian || '-'}
-                </td>
-                <td style={{
-                  padding: '13px 16px',
-                  textAlign: 'right',
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontWeight: 700,
-                  color: 'var(--expense)'
-                }}>
-                  {formatRupiah(item.pengeluaran || 0)}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="erp-mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                    {item.kode_kegiatan || '-'}
+                  </td>
+                  <td className="erp-mono" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
+                    {item.kode_rekening ? (
+                      <span
+                        style={{
+                          padding: '1px 5px',
+                          borderRadius: '4px',
+                          background: 'var(--erp-chip-bg)',
+                          color: 'var(--erp-chip-text)',
+                          border: '1px solid var(--erp-border)',
+                        }}
+                      >
+                        {item.kode_rekening}
+                      </span>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)' }}>-</span>
+                    )}
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {item.no_bukti ? (
+                      <span
+                        className="erp-mono"
+                        style={{
+                          display: 'inline-block',
+                          fontWeight: 700,
+                          fontSize: '10.5px',
+                          padding: '1px 6px',
+                          borderRadius: '4px',
+                          background: 'var(--erp-accent-soft)',
+                          color: 'var(--erp-accent-text)',
+                          border: '1px solid var(--erp-accent-border)',
+                        }}
+                      >
+                        {item.no_bukti}
+                      </span>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)' }}>-</span>
+                    )}
+                  </td>
+                  <td
+                    style={{
+                      maxWidth: '460px',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: density === 'compact' ? 'nowrap' : 'normal',
+                    }}
+                    title={item.uraian || ''}
+                  >
+                    {item.uraian || '-'}
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div
+                      className="erp-mono"
+                      style={{ fontWeight: 700, fontSize: '11.5px', color: 'var(--expense)' }}
+                    >
+                      {formatRupiah(amount)}
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        gap: '5px',
+                        marginTop: '2px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '54px',
+                          height: '3px',
+                          borderRadius: '99px',
+                          background: 'var(--erp-chip-bg)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${barWidth}%`,
+                            height: '100%',
+                            background: 'var(--expense)',
+                            opacity: 0.72,
+                            borderRadius: '99px',
+                          }}
+                        />
+                      </div>
+                      <span className="erp-mono" style={{ fontSize: '9.5px', color: 'var(--text-muted)', minWidth: '30px' }}>
+                        {pctOfTotal.toFixed(1)}%
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
-      {/* Table Footer with Total Pengeluaran */}
-      <div style={{
-        padding: '14px 20px',
-        backgroundColor: 'var(--bg-secondary)',
-        borderTop: '1px solid var(--border-subtle)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '12px',
-        fontSize: '12.5px',
-        color: 'var(--text-secondary)'
-      }}>
-        <span>
-          Total Baris Belanja: <b>{transactions.length}</b> ({transactions.length === totalAll ? 'Semua Baris Belanja' : `Filter aktif dari ${totalAll} baris`})
-        </span>
-        <div style={{
+      {/* Compact ERP Totals Footer */}
+      <div
+        style={{
+          padding: '8px 12px',
+          background: 'var(--erp-header-bg)',
+          borderTop: '1px solid var(--erp-border-strong)',
           display: 'flex',
-          gap: '24px',
-          fontFamily: "'JetBrains Mono', monospace",
-          fontSize: '14px'
-        }}>
-          <span>Total Pengeluaran: <b style={{ color: 'var(--expense)' }}>{formatRupiah(sumOut)}</b></span>
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+          fontSize: '11.5px',
+          color: 'var(--text-secondary)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <span>
+            Baris: <b className="erp-mono" style={{ color: 'var(--text-primary)' }}>{transactions.length}</b>
+            {transactions.length !== totalAll && (
+              <span style={{ color: 'var(--text-muted)' }}> (dari {totalAll})</span>
+            )}
+          </span>
+          <span style={{ color: 'var(--erp-border-strong)' }}>|</span>
+          <span>
+            No. Bukti Unik: <b className="erp-mono" style={{ color: 'var(--text-primary)' }}>{uniqueBukti}</b>
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          {sumIn > 0 && (
+            <span>
+              Penerimaan: <b className="erp-mono" style={{ color: 'var(--income)' }}>{formatRupiah(sumIn)}</b>
+            </span>
+          )}
+          <span style={{ fontSize: '12.5px' }}>
+            Total Pengeluaran:{' '}
+            <b className="erp-mono" style={{ color: 'var(--expense)' }}>{formatRupiah(sumOut)}</b>
+          </span>
         </div>
       </div>
     </div>

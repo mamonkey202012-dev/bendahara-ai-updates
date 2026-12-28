@@ -1,130 +1,136 @@
 import React from 'react';
-import { ArrowUpRight, FileSpreadsheet, Calculator, Database } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, Receipt, Calculator, Layers, Database } from 'lucide-react';
 import { formatRupiah } from '../services/api';
 
-export default function SummaryCards({ summary }) {
+export default function SummaryCards({ summary, metrics }) {
   const s = summary || {
     total_transaksi: 0,
     total_pengeluaran: 0,
+    total_penerimaan: 0,
     rata_rata_pengeluaran: 0
   };
 
-  const avg = s.rata_rata_pengeluaran || (s.total_transaksi > 0 ? (s.total_pengeluaran / s.total_transaksi) : 0);
+  const m = metrics || {
+    uniqueBukti: 0,
+    uniqueRekening: 0,
+    uniqueKegiatan: 0,
+    maxTx: 0,
+    docCount: 0,
+    hasIncome: false,
+  };
 
-  const cards = [
+  const avg = s.rata_rata_pengeluaran || (s.total_transaksi > 0 ? s.total_pengeluaran / s.total_transaksi : 0);
+
+  const cells = [
     {
-      title: "Total Pengeluaran",
-      value: formatRupiah(s.total_pengeluaran),
-      subtext: "Total belanja & operasional riil",
-      trend: "Belanja Kas",
-      color: "var(--expense)",
-      bg: "var(--expense-bg)",
-      icon: <ArrowUpRight size={20} />
+      label: 'Total Pengeluaran',
+      value: formatRupiah(s.total_pengeluaran || 0),
+      sub: m.maxTx > 0 ? `Tertinggi ${formatRupiah(m.maxTx)}` : 'Belum ada belanja',
+      color: 'var(--expense)',
+      icon: <ArrowUpRight size={13} />,
     },
     {
-      title: "Jumlah Transaksi Belanja",
-      value: `${s.total_transaksi} Transaksi`,
-      subtext: "Baris belanja terverifikasi",
-      trend: "Tercatat",
-      color: "var(--accent-primary)",
-      bg: "rgba(99, 102, 241, 0.12)",
-      icon: <FileSpreadsheet size={20} />
+      label: 'Total Penerimaan',
+      value: formatRupiah(s.total_penerimaan || 0),
+      sub: (s.total_penerimaan || 0) > 0
+        ? `Selisih ${formatRupiah((s.total_penerimaan || 0) - (s.total_pengeluaran || 0))}`
+        : 'Baris belanja operasional',
+      color: (s.total_penerimaan || 0) > 0 ? 'var(--income)' : 'var(--text-secondary)',
+      icon: <ArrowDownLeft size={13} />,
     },
     {
-      title: "Rata-rata Belanja",
+      label: 'Transaksi / Bukti',
+      value: `${s.total_transaksi} baris`,
+      sub: `${m.uniqueBukti} no. bukti unik`,
+      color: 'var(--accent-primary)',
+      icon: <Receipt size={13} />,
+    },
+    {
+      label: 'Rata-rata Belanja',
       value: formatRupiah(avg),
-      subtext: "Nominal per item transaksi",
-      trend: "Rata-rata",
-      color: "var(--balance)",
-      bg: "var(--balance-bg)",
-      icon: <Calculator size={20} />
+      sub: 'Nominal per baris transaksi',
+      color: 'var(--balance)',
+      icon: <Calculator size={13} />,
     },
     {
-      title: "Penyimpanan Database",
-      value: "SQLite Lokal",
-      subtext: "Data tersimpan otomatis & aman",
-      trend: "Real-time",
-      color: "var(--income)",
-      bg: "var(--income-bg)",
-      icon: <Database size={20} />
-    }
+      label: 'Rekening / Kegiatan',
+      value: `${m.uniqueRekening} rek`,
+      sub: `${m.uniqueKegiatan} kode kegiatan aktif`,
+      color: '#f59e0b',
+      icon: <Layers size={13} />,
+    },
+    {
+      label: 'Dokumen & Storage',
+      value: `${m.docCount} PDF`,
+      sub: 'SQLite Lokal · Anti-duplikat',
+      color: 'var(--income)',
+      icon: <Database size={13} />,
+    },
   ];
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-      gap: '20px',
-      margin: '24px 0'
-    }}>
-      {cards.map((c, i) => (
-        <div key={i} className="glass-card" style={{
-          padding: '22px',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          {/* Accent Line */}
+    <div className="erp-kpi-strip" role="region" aria-label="Ringkasan Keuangan BKU">
+      {cells.map((c, idx) => (
+        <div key={idx} className="erp-kpi-cell">
           <div style={{
             position: 'absolute',
             top: 0,
             left: 0,
-            width: '4px',
-            height: '100%',
-            backgroundColor: c.color
+            right: 0,
+            height: '2px',
+            background: c.color,
+            opacity: 0.78,
           }} />
-
-          {/* Header */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '12px'
+            gap: '6px',
+            marginBottom: '3px',
           }}>
             <span style={{
-              fontSize: '12px',
+              fontSize: '10px',
               fontWeight: 700,
-              color: 'var(--text-secondary)',
+              letterSpacing: '0.05em',
               textTransform: 'uppercase',
-              letterSpacing: '0.05em'
+              color: 'var(--text-muted)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             }}>
-              {c.title}
+              {c.label}
             </span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: c.bg,
-              color: c.color
-            }}>
+            <span style={{ color: c.color, display: 'inline-flex', flexShrink: 0, opacity: 0.9 }}>
               {c.icon}
-            </div>
+            </span>
           </div>
-
-          {/* Value */}
-          <div style={{
-            fontSize: '24px',
-            fontWeight: 800,
-            letterSpacing: '-0.02em',
-            color: c.color,
-            marginBottom: '6px',
-            fontFeatureSettings: '"tnum"'
-          }}>
+          <div
+            className="erp-mono"
+            style={{
+              fontSize: '15.5px',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              color: c.color,
+              lineHeight: 1.25,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+            title={c.value}
+          >
             {c.value}
           </div>
-
-          {/* Footer */}
           <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: '12px',
-            color: 'var(--text-muted)'
-          }}>
-            <span>{c.subtext}</span>
-            <span style={{ color: c.color, fontWeight: 600 }}>{c.trend}</span>
+            fontSize: '10.5px',
+            color: 'var(--text-secondary)',
+            marginTop: '2px',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+          title={c.sub}
+          >
+            {c.sub}
           </div>
         </div>
       ))}

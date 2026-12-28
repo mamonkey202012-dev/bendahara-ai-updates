@@ -50,114 +50,95 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
         position: 'sticky',
         top: 0,
         zIndex: 50,
-        background: 'rgba(10, 13, 20, 0.88)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '1px solid var(--border-subtle)',
-        padding: '10px 0',
+        background: 'var(--erp-topbar-bg)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
+        borderBottom: '1px solid var(--erp-border)',
+        padding: '7px 0',
         transition: 'all 0.2s ease'
       }}>
-        <div style={{
-          width: '100%',
-          maxWidth: '1600px',
-          margin: '0 auto',
-          padding: '0 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '14px'
-        }}>
+        <div className="erp-navbar-inner">
           {/* Brand Logo & Title */}
           <div
-            style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', userSelect: 'none' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '9px', cursor: 'pointer', userSelect: 'none', flexShrink: 0 }}
             onClick={() => onNavigate && onNavigate('upload')}
             title="Kembali ke Beranda BKU"
           >
             <div style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '10px',
+              width: '30px',
+              height: '30px',
+              borderRadius: '7px',
               background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#ffffff',
-              boxShadow: '0 2px 12px rgba(79, 70, 229, 0.45)',
-              border: '1px solid rgba(255, 255, 255, 0.15)'
+              boxShadow: '0 2px 10px rgba(79, 70, 229, 0.35)',
+              border: '1px solid rgba(255, 255, 255, 0.16)'
             }}>
-              <Landmark size={20} />
+              <Landmark size={16} />
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', lineHeight: 1.1 }}>
                 <span style={{
-                  fontSize: '17px',
+                  fontSize: '14px',
                   fontWeight: 800,
                   letterSpacing: '-0.02em',
-                  background: 'linear-gradient(to right, #ffffff 40%, #cbd5e1 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent'
+                  color: 'var(--text-primary)'
                 }}>
                   BENDAHARA AI
                 </span>
                 <span style={{
-                  background: 'rgba(99, 102, 241, 0.18)',
-                  color: '#a5b4fc',
-                  fontSize: '10px',
+                  background: 'var(--erp-accent-soft)',
+                  color: 'var(--erp-accent-text)',
+                  fontSize: '9px',
                   fontWeight: 800,
-                  padding: '1px 6px',
+                  padding: '1px 5px',
                   borderRadius: '4px',
-                  border: '1px solid rgba(99, 102, 241, 0.3)',
+                  border: '1px solid var(--erp-accent-border)',
                   letterSpacing: '0.04em'
                 }}>
                   PRO
                 </span>
               </div>
               <div style={{
-                fontSize: '10.5px',
+                fontSize: '9.5px',
                 color: 'var(--text-muted)',
                 fontWeight: 600,
                 letterSpacing: '0.05em',
                 textTransform: 'uppercase',
-                marginTop: '1px'
+                marginTop: '1px',
+                lineHeight: 1.1
               }}>
-                Sistem Kas & BKU Digital
+                ERP Kas &amp; BKU Digital
               </div>
             </div>
           </div>
 
-          {/* Navigation Tabs (Professional Executive Pills) */}
-          <nav style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            background: 'rgba(255, 255, 255, 0.04)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '9999px',
-            padding: '4px',
-            boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.2)'
-          }}>
+          {/* Navigation Tabs (Compact ERP Module Switcher) */}
+          <nav className="erp-nav-pills">
             <button
               type="button"
               onClick={() => onNavigate && onNavigate('upload')}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 16px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'upload' ? 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)' : 'transparent',
                 color: activePage === 'upload' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'upload' ? '0 2px 10px rgba(79, 70, 229, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'upload' ? '0 1px 8px rgba(79, 70, 229, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <UploadCloud size={14} />
-              <span>Kas & Upload</span>
+              <UploadCloud size={13} />
+              <span>Kas &amp; Upload</span>
             </button>
 
             <button
@@ -166,20 +147,21 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'laporan' ? 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)' : 'transparent',
                 color: activePage === 'laporan' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'laporan' ? '0 2px 10px rgba(79, 70, 229, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'laporan' ? '0 1px 8px rgba(79, 70, 229, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <BookOpen size={14} />
+              <BookOpen size={13} />
               <span>Laporan &amp; SPJ</span>
             </button>
 
@@ -189,20 +171,21 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'kib' ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'transparent',
                 color: activePage === 'kib' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'kib' ? '0 2px 10px rgba(245, 158, 11, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'kib' ? '0 1px 8px rgba(245, 158, 11, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <Package size={14} />
+              <Package size={13} />
               <span>Aset / KIB</span>
             </button>
 
@@ -212,20 +195,21 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'persediaan' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'transparent',
                 color: activePage === 'persediaan' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'persediaan' ? '0 2px 10px rgba(16, 185, 129, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'persediaan' ? '0 1px 8px rgba(16, 185, 129, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <ClipboardList size={14} />
+              <ClipboardList size={13} />
               <span>Persediaan</span>
             </button>
 
@@ -235,21 +219,22 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 16px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'pajak' ? 'linear-gradient(135deg, #059669 0%, #0d9488 100%)' : 'transparent',
                 color: activePage === 'pajak' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'pajak' ? '0 2px 10px rgba(5, 150, 105, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'pajak' ? '0 1px 8px rgba(5, 150, 105, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <Percent size={14} />
-              <span>Rekap Pajak</span>
+              <Percent size={13} />
+              <span>Pajak</span>
             </button>
 
             <button
@@ -258,21 +243,22 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 16px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'penutupan-kas' ? 'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)' : 'transparent',
                 color: activePage === 'penutupan-kas' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'penutupan-kas' ? '0 2px 10px rgba(37, 99, 235, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'penutupan-kas' ? '0 1px 8px rgba(37, 99, 235, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <FileCheck size={14} />
-              <span>Penutupan Kas</span>
+              <FileCheck size={13} />
+              <span>Penutupan</span>
             </button>
 
             <button
@@ -281,46 +267,44 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 16px',
-                borderRadius: '9999px',
-                fontSize: '12.5px',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '5px',
+                fontSize: '11.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
+                whiteSpace: 'nowrap',
                 background: activePage === 'update' ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'transparent',
                 color: activePage === 'update' ? '#ffffff' : 'var(--text-secondary)',
-                boxShadow: activePage === 'update' ? '0 2px 10px rgba(245, 158, 11, 0.4)' : 'none',
-                transition: 'all 0.18s ease'
+                boxShadow: activePage === 'update' ? '0 1px 8px rgba(245, 158, 11, 0.35)' : 'none',
+                transition: 'all 0.16s ease'
               }}
             >
-              <ArrowUpCircle size={14} />
+              <ArrowUpCircle size={13} />
               <span>Update</span>
             </button>
           </nav>
 
           {/* Server Status & Quick Actions */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
             {/* Version & Update Button */}
             <button
               type="button"
               onClick={() => onNavigate && onNavigate('update')}
-              className="btn btn-secondary"
+              className="erp-btn-xs"
               title="Buka Halaman Update & Cek Versi Aplikasi"
               style={{
-                padding: '5px 10px',
-                fontSize: '11px',
-                borderRadius: '9999px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                background: 'rgba(99, 102, 241, 0.1)',
-                color: '#a5b4fc',
-                border: '1px solid rgba(99, 102, 241, 0.25)',
-                fontWeight: 600
+                padding: '0 8px',
+                fontSize: '10.5px',
+                height: '28px',
+                background: 'var(--erp-accent-soft)',
+                color: 'var(--erp-accent-text)',
+                borderColor: 'var(--erp-accent-border)',
+                fontWeight: 700
               }}
             >
-              <Sparkles size={12} color="#818cf8" />
+              <Sparkles size={11} />
               <span>v{versionInfo?.current_version || '2.3.1'}</span>
             </button>
 
@@ -328,123 +312,102 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '7px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--border-subtle)',
-              padding: '5px 11px',
-              borderRadius: '9999px',
-              fontSize: '11px',
-              fontWeight: 600,
-              color: 'var(--text-secondary)'
-            }}>
+              gap: '5px',
+              background: isOnline ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+              border: isOnline ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid rgba(245, 158, 11, 0.28)',
+              padding: '0 8px',
+              height: '28px',
+              borderRadius: '6px',
+              fontSize: '10.5px',
+              fontWeight: 700,
+              color: isOnline ? '#10b981' : '#f59e0b',
+              whiteSpace: 'nowrap'
+            }}
+            title={isOnline ? 'Backend API terhubung' : 'Mode offline'}
+            >
               <span style={{
-                width: '7px',
-                height: '7px',
+                width: '6px',
+                height: '6px',
                 borderRadius: '50%',
                 backgroundColor: isOnline ? '#10b981' : '#f59e0b',
                 display: 'inline-block',
-                boxShadow: isOnline ? '0 0 8px #10b981' : 'none'
+                boxShadow: isOnline ? '0 0 6px #10b981' : 'none'
               }} />
-              <span>{isOnline ? 'Backend Aktif' : 'Mode Offline'}</span>
+              <span>{isOnline ? 'Online' : 'Offline'}</span>
             </div>
 
             {/* Sync Button */}
             <button
               type="button"
               onClick={onRefresh}
-              className="btn btn-secondary"
+              className="erp-btn-xs"
               title="Muat ulang & sinkronkan data terbaru"
-              style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                borderRadius: '8px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
+              style={{ height: '28px', width: '28px', padding: 0, justifyContent: 'center' }}
             >
-              <RefreshCw size={13} />
-              <span>Muat Ulang</span>
+              <RefreshCw size={12.5} />
             </button>
 
             {/* Lisensi / Client Manager Button */}
             <button
               type="button"
               onClick={onOpenLicense}
-              className="btn btn-secondary"
+              className="erp-btn-xs"
               title={isDev ? "Panel Pemilik: Pembuat Kunci Klien & Unduh Paket" : "Status Lisensi Perangkat"}
               style={{
-                padding: '6px 13px',
-                fontSize: '12px',
-                borderRadius: '8px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: isDev ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.25) 100%)' : 'rgba(99, 102, 241, 0.12)',
-                color: isDev ? '#c7d2fe' : '#a5b4fc',
-                border: isDev ? '1px solid rgba(129, 140, 248, 0.5)' : '1px solid rgba(99, 102, 241, 0.3)',
-                boxShadow: isDev ? '0 0 12px rgba(99, 102, 241, 0.25)' : 'none',
+                height: '28px',
+                padding: '0 9px',
+                fontSize: '11px',
+                background: 'var(--erp-accent-soft)',
+                color: 'var(--erp-accent-text)',
+                borderColor: 'var(--erp-accent-border)',
                 fontWeight: 700
               }}
             >
-              {isDev ? <Sparkles size={13} color="#a5b4fc" /> : <Key size={13} color="#818cf8" />}
-              <span>{isDev ? '👑 Panel Pemilik' : 'Lisensi'}</span>
+              {isDev ? <Sparkles size={11.5} /> : <Key size={11.5} />}
+              <span>{isDev ? 'Pemilik' : 'Lisensi'}</span>
             </button>
 
             {/* Bot Telegram & Token Manager Button */}
             <button
               type="button"
               onClick={onOpenTelegram}
-              className="btn btn-secondary"
+              className="erp-btn-xs"
               title="Pengaturan Bot Telegram, Ganti Token API & Status"
               style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                borderRadius: '8px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                color: telegramStatus?.has_token ? '#38bdf8' : 'var(--text-secondary)',
-                border: telegramStatus?.has_token ? '1px solid rgba(42, 171, 238, 0.35)' : '1px solid var(--border-subtle)',
-                fontWeight: 600
+                height: '28px',
+                padding: '0 9px',
+                fontSize: '11px',
+                background: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.12)' : undefined,
+                color: telegramStatus?.has_token ? '#0ea5e9' : undefined,
+                borderColor: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.35)' : undefined
               }}
             >
-              <Send size={13} color={telegramStatus?.has_token ? '#38bdf8' : 'currentColor'} />
-              <span>Bot Telegram</span>
+              <Send size={11.5} />
+              <span>Telegram</span>
               {telegramStatus?.has_token && (
                 <span
                   style={{
-                    width: '6px',
-                    height: '6px',
+                    width: '5.5px',
+                    height: '5.5px',
                     borderRadius: '50%',
                     backgroundColor: '#10b981',
-                    boxShadow: '0 0 6px #10b981'
+                    boxShadow: '0 0 5px #10b981'
                   }}
                   title="Bot Terhubung"
                 />
               )}
             </button>
 
-
             {/* Cetak Button */}
             {activePage === 'upload' && (
               <button
                 type="button"
                 onClick={handlePrint}
-                className="btn btn-secondary"
+                className="erp-btn-xs"
                 title="Cetak atau simpan ke PDF"
-                style={{
-                  padding: '6px 12px',
-                  fontSize: '12px',
-                  borderRadius: '8px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
+                style={{ height: '28px', width: '28px', padding: 0, justifyContent: 'center' }}
               >
-                <Printer size={13} />
-                <span>Cetak</span>
+                <Printer size={12.5} />
               </button>
             )}
 
@@ -452,22 +415,11 @@ export default function Navbar({ isOnline, onRefresh, theme, toggleTheme, active
             <button
               type="button"
               onClick={toggleTheme}
-              className="btn-icon"
+              className="erp-btn-xs"
               title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid var(--border-subtle)',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
+              style={{ height: '28px', width: '28px', padding: 0, justifyContent: 'center' }}
             >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
             </button>
           </div>
         </div>

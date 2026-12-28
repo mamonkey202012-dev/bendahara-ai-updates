@@ -358,6 +358,8 @@ export default function App() {
             summary={summary}
             transactions={transactions}
             files={files}
+            isOnline={isOnline}
+            onNavigate={handleNavigate}
             onRefreshData={handleRefresh}
             onOpenTelegram={() => setShowTelegramModal(true)}
             telegramStatus={telegramStatus}

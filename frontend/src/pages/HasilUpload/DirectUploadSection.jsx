@@ -1,37 +1,30 @@
 import React, { useState, useRef } from 'react';
-import { UploadCloud, CheckCircle2, AlertTriangle, Loader2, Trash2, Database, Send } from 'lucide-react';
+import { UploadCloud, CheckCircle2, AlertTriangle, Loader2, X, Send, Database, Trash2 } from 'lucide-react';
 import { uploadPdfFile } from './uploadApi';
 
-export default function DirectUploadSection({ onUploadSuccess, onOpenTelegram, telegramStatus }) {
+export default function DirectUploadSection({ onUploadSuccess, onOpenTelegram, telegramStatus, compact = false }) {
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const fileInputRef = useRef(null);
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
+  const processFile = async (file) => {
     if (!file) return;
-
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      setFeedback({
-        type: 'error',
-        message: 'Mohon unggah file dengan format PDF.'
-      });
+      setFeedback({ type: 'error', message: 'Mohon unggah file dengan format PDF (.pdf).' });
       return;
     }
 
     setIsUploading(true);
     setFeedback(null);
-
     try {
       const res = await uploadPdfFile(file);
       if (res.success) {
         setFeedback({
           type: 'success',
-          message: `✅ Berhasil! Dokumen "${res.filename}" diproses. ${res.inserted || 0} baris belanja baru ditambahkan, ${res.updated || 0} baris diperbaiki. File PDF telah otomatis dihapus.`
+          message: `Dokumen "${res.filename}" diproses: ${res.inserted || 0} baris baru, ${res.updated || 0} diperbaiki. File PDF otomatis dihapus.`
         });
-        if (onUploadSuccess) {
-          onUploadSuccess();
-        }
+        if (onUploadSuccess) onUploadSuccess();
       } else {
         setFeedback({
           type: 'warning',
@@ -39,62 +32,58 @@ export default function DirectUploadSection({ onUploadSuccess, onOpenTelegram, t
         });
       }
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: `Gagal memproses file: ${err.message}`
-      });
+      setFeedback({ type: 'error', message: `Gagal memproses file: ${err.message}` });
     } finally {
       setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  return (
-    <div className="glass-card" style={{ padding: '22px 24px', margin: '20px 0' }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px'
-      }}>
-        {/* Description */}
-        <div style={{ maxWidth: '640px' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-            Unggah Dokumen PDF Buku Kas Baru
-          </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Pilih file PDF BKU dari laptop Anda atau kirim lewat bot Telegram. Sistem otomatis mengekstrak seluruh baris belanja, mencegah data tertumpuk ganda, dan menghapus file PDF fisik setelah data tersimpan di SQLite.
-          </p>
-        </div>
+  const handleFileChange = (e) => processFile(e.target.files?.[0]);
 
-        {/* Upload Trigger */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <input
-            type="file"
-            accept=".pdf"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            style={{ display: 'none' }}
-          />
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) processFile(file);
+  };
 
+  if (compact) {
+    return (
+      <>
+        <input
+          type="file"
+          accept=".pdf"
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          style={{ display: 'none' }}
+        />
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="btn btn-primary"
-            style={{ padding: '10px 18px', fontSize: '13.5px' }}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className="erp-btn-xs erp-btn-primary-xs"
+            style={{
+              height: '30px',
+              padding: '0 12px',
+              outline: isDragging ? '2px dashed #38bdf8' : 'none',
+            }}
+            title="Klik atau seret file PDF BKU ke tombol ini (file fisik otomatis dihapus setelah diproses)"
           >
             {isUploading ? (
               <>
-                <Loader2 size={16} className="animate-spin" />
-                <span>Mengekstrak Transaksi & Menghapus PDF...</span>
+                <Loader2 size={13} className="animate-spin" />
+                <span>Mengekstrak PDF...</span>
               </>
             ) : (
               <>
-                <UploadCloud size={16} />
-                <span>Pilih File PDF dari Laptop</span>
+                <UploadCloud size={13} />
+                <span>Upload PDF BKU</span>
               </>
             )}
           </button>
@@ -103,62 +92,135 @@ export default function DirectUploadSection({ onUploadSuccess, onOpenTelegram, t
             <button
               type="button"
               onClick={onOpenTelegram}
-              className="btn btn-secondary"
+              className="erp-btn-xs"
               style={{
-                padding: '10px 15px',
-                fontSize: '13px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                background: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                color: telegramStatus?.has_token ? '#38bdf8' : 'var(--text-secondary)',
-                border: telegramStatus?.has_token ? '1px solid rgba(42, 171, 238, 0.35)' : '1px solid var(--border-subtle)',
-                fontWeight: 600
+                height: '30px',
+                background: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.12)' : undefined,
+                color: telegramStatus?.has_token ? '#0ea5e9' : undefined,
+                borderColor: telegramStatus?.has_token ? 'rgba(42, 171, 238, 0.35)' : undefined,
               }}
-              title="Konfigurasi token API Bot Telegram"
+              title="Konfigurasi Bot Telegram untuk impor PDF otomatis"
             >
-              <Send size={14} color={telegramStatus?.has_token ? '#38bdf8' : 'currentColor'} />
-              <span>{telegramStatus?.has_token ? (telegramStatus.bot_info?.username ? `@${telegramStatus.bot_info.username}` : 'Bot Aktif') : 'Kirim via Telegram'}</span>
+              <Send size={12} />
+              <span>
+                {telegramStatus?.has_token
+                  ? telegramStatus.bot_info?.username
+                    ? `@${telegramStatus.bot_info.username}`
+                    : 'Bot Aktif'
+                  : 'Bot Telegram'}
+              </span>
             </button>
           )}
         </div>
-      </div>
 
-      {/* Feature Pills */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '16px',
-        marginTop: '14px',
-        fontSize: '12px',
-        color: 'var(--text-muted)',
-        flexWrap: 'wrap'
-      }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <Trash2 size={13} style={{ color: 'var(--expense)' }} />
-          <span>File PDF otomatis dihapus setelah diproses</span>
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <Database size={13} style={{ color: 'var(--income)' }} />
-          <span>Pencegahan duplikasi data tertumpuk aktif</span>
-        </span>
-      </div>
+        {feedback && (
+          <div
+            style={{
+              position: 'fixed',
+              bottom: '18px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 9998,
+              maxWidth: '92vw',
+              padding: '9px 14px',
+              borderRadius: '8px',
+              fontSize: '12px',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: 'var(--shadow-lg)',
+              background:
+                feedback.type === 'success'
+                  ? '#064e3b'
+                  : feedback.type === 'warning'
+                    ? '#451a03'
+                    : '#4c0519',
+              border: `1px solid ${
+                feedback.type === 'success'
+                  ? 'rgba(16, 185, 129, 0.5)'
+                  : feedback.type === 'warning'
+                    ? 'rgba(245, 158, 11, 0.5)'
+                    : 'rgba(244, 63, 94, 0.5)'
+              }`,
+              color: '#f8fafc',
+            }}
+          >
+            {feedback.type === 'success' ? (
+              <CheckCircle2 size={15} color="#34d399" />
+            ) : (
+              <AlertTriangle size={15} color={feedback.type === 'warning' ? '#fbbf24' : '#fb7185'} />
+            )}
+            <span>{feedback.message}</span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#cbd5e1',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                marginLeft: '4px',
+              }}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
+      </>
+    );
+  }
 
-      {/* Feedback Banner */}
+  return (
+    <div
+      className="erp-panel"
+      style={{ padding: '14px 16px', marginBottom: '10px' }}
+      onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            Unggah Dokumen PDF Buku Kas Baru
+          </div>
+          <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Trash2 size={11} style={{ color: 'var(--expense)' }} /> Auto-hapus PDF fisik
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Database size={11} style={{ color: 'var(--income)' }} /> Anti-duplikat SQLite
+            </span>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <input type="file" accept=".pdf" ref={fileInputRef} onChange={handleFileChange} style={{ display: 'none' }} />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="erp-btn-xs erp-btn-primary-xs"
+            style={{ height: '32px', padding: '0 14px' }}
+          >
+            {isUploading ? <Loader2 size={13} className="animate-spin" /> : <UploadCloud size={13} />}
+            <span>{isUploading ? 'Memproses PDF...' : 'Pilih File PDF'}</span>
+          </button>
+        </div>
+      </div>
       {feedback && (
         <div style={{
-          marginTop: '16px',
-          padding: '12px 16px',
-          borderRadius: 'var(--radius-md)',
-          fontSize: '13px',
+          marginTop: '10px',
+          padding: '8px 12px',
+          borderRadius: '6px',
+          fontSize: '12px',
           display: 'flex',
           alignItems: 'center',
-          gap: '10px',
-          backgroundColor: feedback.type === 'success' ? 'var(--income-bg)' : (feedback.type === 'warning' ? 'rgba(245, 158, 11, 0.12)' : 'var(--expense-bg)'),
-          border: `1px solid ${feedback.type === 'success' ? 'var(--income-border)' : (feedback.type === 'warning' ? 'rgba(245, 158, 11, 0.3)' : 'var(--expense-border)')}`,
-          color: feedback.type === 'success' ? 'var(--income)' : (feedback.type === 'warning' ? '#f59e0b' : 'var(--expense)')
+          gap: '8px',
+          background: feedback.type === 'success' ? 'var(--income-bg)' : feedback.type === 'warning' ? 'rgba(245, 158, 11, 0.12)' : 'var(--expense-bg)',
+          color: feedback.type === 'success' ? 'var(--income)' : feedback.type === 'warning' ? '#f59e0b' : 'var(--expense)',
         }}>
-          {feedback.type === 'success' ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
+          {feedback.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
           <span>{feedback.message}</span>
         </div>
       )}
