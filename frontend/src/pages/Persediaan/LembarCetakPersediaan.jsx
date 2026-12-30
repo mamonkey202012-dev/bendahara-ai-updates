@@ -53,7 +53,8 @@ export default function LembarCetakPersediaan({
   kepsekNip = '198008102005021004',
   pengurusName = 'Tika Nofela, S.Pd',
   pengurusNip = '1993112122020122020',
-  tglDokumen = ''
+  tglDokumen = '',
+  kotaTtd = 'Long Ikis'
 }) {
   const isPengeluaran = jenis === 'pengeluaran';
   const displayTahun = tahun && tahun !== 'all' ? tahun : '2026';
@@ -266,7 +267,7 @@ export default function LembarCetakPersediaan({
         </div>
 
         <div style={{ width: '260px', textAlign: 'center' }}>
-          <div>Long Ikis, {defaultDocDate}</div>
+          <div>{kotaTtd || 'Long Ikis'}, {defaultDocDate}</div>
           <div style={{ fontWeight: 'bold', marginTop: '2px' }}>Pengurus Barang</div>
           <div style={{ height: '56px' }} />
           <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>

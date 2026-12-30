@@ -21,6 +21,11 @@ import LembarCetakPersediaan from './LembarCetakPersediaan';
 import LembarCetakKartuPersediaan from './LembarCetakKartuPersediaan';
 import LembarCetakGabunganBOSP from './LembarCetakGabunganBOSP';
 import LembarCetakBeritaAcaraPersediaan from './LembarCetakBeritaAcaraPersediaan';
+import LembarCetakRekapitulasiPersediaan from './LembarCetakRekapitulasiPersediaan';
+import { buildRekapitulasiPersediaan } from './rekapitulasiPersediaanEngine';
+import { exportRekapitulasiPersediaanXlsx } from './rekapitulasiExport';
+import { PersediaanSidebarLayout, PersediaanDashboardView } from './PersediaanSidebarLayout';
+import PersediaanProfilView from './PersediaanProfilView';
 import ModalImportPdfBHP from './ModalImportPdfBHP';
 import { printElementById, usePrintModalBodyClass } from '../../utils/printDocument';
 
@@ -67,8 +72,8 @@ export default function PersediaanPage({
   availableYears = ['2026', '2025', '2024', '2023'],
   onRefreshData
 }) {
-  // Active tab: 'penerimaan' | 'pengeluaran' | 'akumulasi'
-  const [activeTab, setActiveTab] = useState('pengeluaran');
+  // Active tab: 'dashboard' | 'profil' | 'master' | 'penerimaan' | 'pengeluaran' | 'kartu' | 'rekapitulasi' | 'gabungan' | 'berita_acara' | 'akumulasi'
+  const [activeTab, setActiveTab] = useState('dashboard');
 
   // Filters & Accumulated Month Range (default Bulan 1 s/d 12)
   const [selectedYear, setSelectedYear] = useState(availableYears?.[0] || '2026');
@@ -80,10 +85,15 @@ export default function PersediaanPage({
   // Datasets
   const [penerimaanItems, setPenerimaanItems] = useState([]);
   const [pengeluaranItems, setPengeluaranItems] = useState([]);
+  const [allPeriodPenerimaan, setAllPeriodPenerimaan] = useState([]);
+  const [allPeriodPengeluaran, setAllPeriodPengeluaran] = useState([]);
   const [akumulasiData, setAkumulasiData] = useState(null);
   const [kodeRekeningList, setKodeRekeningList] = useState([]);
   const [satuanOptions, setSatuanOptions] = useState(DEFAULT_SATUAN_OPTIONS);
   const [showRefPanel, setShowRefPanel] = useState(false);
+  const [showPrintInfoPanel, setShowPrintInfoPanel] = useState(false);
+  const [inlineNamaDrafts, setInlineNamaDrafts] = useState({});
+  const [savingNamaId, setSavingNamaId] = useState(null);
 
   const [loading, setLoading] = useState(false);
   const [syncingBku, setSyncingBku] = useState(false);
@@ -97,22 +107,38 @@ export default function PersediaanPage({
   const [kepsekNip, setKepsekNip] = useState(() => localStorage.getItem('bosnas_kepsek_nip') || '19800810 200502 1 004');
   const [pengurusName, setPengurusName] = useState(() => localStorage.getItem('bosnas_pengurus_barang_name') || 'Nur Idawati, S.Pd.SD');
   const [pengurusNip, setPengurusNip] = useState(() => localStorage.getItem('bosnas_pengurus_barang_nip') || '19860518 202221 2 014');
-  const [tglDokumen, setTglDokumen] = useState('');
+  const [tglDokumen, setTglDokumen] = useState(() => localStorage.getItem('persediaan_tgl_dokumen') || '');
+  const [kotaTtd, setKotaTtd] = useState(() => localStorage.getItem('persediaan_kota_ttd') || 'Long Ikis');
+  const [defaultGudang, setDefaultGudang] = useState(() => localStorage.getItem('persediaan_default_gudang') || 'Gudang Sekolah');
+  const [defaultPenyedia, setDefaultPenyedia] = useState(() => localStorage.getItem('persediaan_default_penyedia') || 'Penyedia Barang / SIPLah');
+  const [defaultPenggunaan, setDefaultPenggunaan] = useState(() => localStorage.getItem('persediaan_default_penggunaan') || 'Guru dan Tendik');
 
   // Pengaturan Laporan Gabungan BOSP & Berita Acara Stock Opname
   const [gabunganShowEmpty, setGabunganShowEmpty] = useState(false);
   const [gabunganPeriodeLabel, setGabunganPeriodeLabel] = useState('');
   const [gabunganBulanLabel, setGabunganBulanLabel] = useState('');
 
+  // Pengaturan Rekapitulasi Sisa Stok Persediaan (14 Kolom)
+  const [rekapSkpd, setRekapSkpd] = useState(() => localStorage.getItem('persediaan_rekap_skpd') || localStorage.getItem('bosnas_school_name') || 'SD Negeri 007 Long Ikis');
+  const [rekapKabKota, setRekapKabKota] = useState(() => localStorage.getItem('persediaan_rekap_kab') || 'Kab. Paser');
+  const [rekapProvinsi, setRekapProvinsi] = useState(() => localStorage.getItem('persediaan_rekap_prov') || 'Kalimantan Timur');
+  const [exportingRekapXlsx, setExportingRekapXlsx] = useState(false);
+
   const [baNomor, setBaNomor] = useState(() => localStorage.getItem('persediaan_ba_nomor') || '422/096/SDN.007-LI/IX/2026');
   const [baTanggal, setBaTanggal] = useState(() => localStorage.getItem('persediaan_ba_tanggal') || '30 September 2026');
-  const [baBasisHitung, setBaBasisHitung] = useState('sisa'); // 'sisa' | 'penerimaan' | 'pengeluaran'
+  const [baBasisHitung, setBaBasisHitung] = useState(() => localStorage.getItem('persediaan_ba_basis_hitung') || 'penerimaan'); // 'penerimaan' | 'pengeluaran' | 'sisa'
   const [baSchoolFullName, setBaSchoolFullName] = useState(() => localStorage.getItem('persediaan_ba_school_full') || 'SEKOLAH DASAR NEGERI 007 LONG IKIS');
+  const [baKabupaten, setBaKabupaten] = useState(() => localStorage.getItem('persediaan_ba_kabupaten') || 'PEMERINTAH KABUPATEN PASER');
+  const [baDinas, setBaDinas] = useState(() => localStorage.getItem('persediaan_ba_dinas') || 'DINAS PENDIDIKAN DAN KEBUDAYAAN');
+  const [baKecamatan, setBaKecamatan] = useState(() => localStorage.getItem('persediaan_ba_kecamatan') || 'KECAMATAN LONG IKIS');
   const [baSchoolAddress, setBaSchoolAddress] = useState(() => localStorage.getItem('persediaan_ba_address') || 'Jl. Teluk Adang Desa Muara Adang Kecamatan Long Ikis Kabupaten Paser Provinsi Kalimantan Timur');
   const [baNpsn, setBaNpsn] = useState(() => localStorage.getItem('persediaan_ba_npsn') || '30405405');
   const [baEmail, setBaEmail] = useState(() => localStorage.getItem('persediaan_ba_email') || 'sdnegeri007li@gmail.com');
   const [baNss, setBaNss] = useState(() => localStorage.getItem('persediaan_ba_nss') || '101160105007');
   const [baKepsekPangkat, setBaKepsekPangkat] = useState(() => localStorage.getItem('persediaan_ba_kepsek_pangkat') || 'Penata Tingkat I / III/d');
+  const [baKepsekJabatan, setBaKepsekJabatan] = useState(() => localStorage.getItem('persediaan_ba_kepsek_jabatan') || '');
+  const [baLogoKiri, setBaLogoKiri] = useState(() => localStorage.getItem('persediaan_ba_logo_kiri') || '');
+  const [baLogoKanan, setBaLogoKanan] = useState(() => localStorage.getItem('persediaan_ba_logo_kanan') || '');
   const [baPengurusPangkat, setBaPengurusPangkat] = useState(() => localStorage.getItem('persediaan_ba_pengurus_pangkat') || 'IX (Sembilan)');
   const [baPengurusJabatan, setBaPengurusJabatan] = useState(() => localStorage.getItem('persediaan_ba_pengurus_jabatan') || 'Guru (Pengurus Barang Pembantu)');
 
@@ -211,7 +237,7 @@ export default function PersediaanPage({
   const loadAllPersediaan = useCallback(async () => {
     try {
       setLoading(true);
-      const [terima, keluar, akum] = await Promise.all([
+      const [terima, keluar, allTerima, allKeluar, akum] = await Promise.all([
         fetchPersediaan({
           tahun: selectedYear,
           kode_rekening: selectedRekening,
@@ -226,10 +252,26 @@ export default function PersediaanPage({
           start_month: normalizedRange.start,
           end_month: normalizedRange.end
         }),
+        fetchPersediaan({
+          tahun: 'all',
+          kode_rekening: selectedRekening,
+          jenis: 'penerimaan',
+          start_month: '01',
+          end_month: '12'
+        }),
+        fetchPersediaan({
+          tahun: 'all',
+          kode_rekening: selectedRekening,
+          jenis: 'pengeluaran',
+          start_month: '01',
+          end_month: '12'
+        }),
         fetchPersediaanAkumulasi(selectedYear)
       ]);
       setPenerimaanItems(terima);
       setPengeluaranItems(keluar);
+      setAllPeriodPenerimaan(allTerima);
+      setAllPeriodPengeluaran(allKeluar);
       setAkumulasiData(akum);
     } catch (err) {
       console.error('Gagal memuat data Persediaan:', err);
@@ -264,6 +306,41 @@ export default function PersediaanPage({
   const filteredPenerimaan = useMemo(() => filterBySearch(penerimaanItems), [penerimaanItems, filterBySearch]);
   const filteredPengeluaran = useMemo(() => filterBySearch(pengeluaranItems), [pengeluaranItems, filterBySearch]);
   const activeItems = activeTab === 'penerimaan' ? filteredPenerimaan : filteredPengeluaran;
+
+  // Engine Kalkulasi Terpusat Rekapitulasi Sisa Stok Persediaan (14 Kolom)
+  const rekapitulasiData = useMemo(() => {
+    const srcMasuk = filterBySearch(allPeriodPenerimaan);
+    const srcKeluar = filterBySearch(allPeriodPengeluaran);
+    return buildRekapitulasiPersediaan({
+      allPenerimaan: srcMasuk,
+      allPengeluaran: srcKeluar,
+      kodeRekeningList,
+      tahun: selectedYear,
+      startMonth: normalizedRange.start,
+      endMonth: normalizedRange.end
+    });
+  }, [allPeriodPenerimaan, allPeriodPengeluaran, filterBySearch, kodeRekeningList, selectedYear, normalizedRange]);
+
+  const handleExportRekapXlsx = async () => {
+    setExportingRekapXlsx(true);
+    try {
+      const res = await exportRekapitulasiPersediaanXlsx({
+        rekapData: rekapitulasiData,
+        schoolName,
+        skpd: rekapSkpd || schoolName,
+        kabKota: rekapKabKota,
+        provinsi: rekapProvinsi
+      });
+      setStatusBanner({
+        type: 'success',
+        text: `Berhasil mengekspor file Excel: ${res.fileName} (1 sheet bersih siap arsip).`
+      });
+    } catch (err) {
+      setStatusBanner({ type: 'error', text: err.message });
+    } finally {
+      setExportingRekapXlsx(false);
+    }
+  };
 
   // Bangun data KARTU PERSEDIAAN BARANG untuk satu baris (mencocokkan pasangan MASUK & KELUAR)
   const buildCardFromItem = useCallback((item) => {
@@ -318,7 +395,16 @@ export default function PersediaanPage({
       masukObj,
       keluarObj,
       kategori_barang: kategoriLabel,
-      gudang: base.gudang || keluarObj?.gudang || 'Gudang Sekolah',
+      kode_rekening: base.kode_rekening || '',
+      kode_barang: base.kode_barang || '',
+      dokumen_nama: base.dokumen_nama || 'Nota Pesanan',
+      nusp: base.nusp || '-',
+      saldo_awal: Number(base.saldo_awal) || 0,
+      penyedia: base.penyedia || '',
+      ba_penerimaan_nomor: base.ba_penerimaan_nomor || '',
+      ba_penerimaan_tanggal: base.ba_penerimaan_tanggal || '',
+      keterangan: base.keterangan || keluarObj?.keterangan || '',
+      gudang: base.gudang || keluarObj?.gudang || defaultGudang || 'Gudang Sekolah',
       nama_barang: base.nama_barang || '',
       satuan_barang: item.satuan_barang || base.satuan_barang || 'Pcs',
       merk: base.merk || keluarObj?.merk || '',
@@ -415,6 +501,45 @@ export default function PersediaanPage({
     }
   };
 
+  // Inline edit Nama Barang di Buku Penerimaan (otomatis sinkron ke Buku Pengeluaran)
+  const handleInlineNamaChange = async (item, rawValue) => {
+    const trimmed = String(rawValue || '').trim();
+    const original = String(item.nama_barang || '').trim();
+    if (!trimmed || trimmed === original) {
+      setInlineNamaDrafts((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      return;
+    }
+
+    try {
+      setSavingNamaId(item.id);
+      const res = await savePersediaan({
+        ...item,
+        nama_barang: trimmed
+      });
+      setInlineNamaDrafts((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      await loadAllPersediaan();
+      const synced = res?.synced_pengeluaran_count || 0;
+      setStatusBanner({
+        type: 'success',
+        text: synced > 0
+          ? `Nama barang diubah menjadi "${trimmed}" & otomatis disinkronkan ke ${synced} baris Buku Pengeluaran.`
+          : `Nama barang berhasil diubah menjadi "${trimmed}".`
+      });
+    } catch (err) {
+      alert(err.message || 'Gagal memperbarui nama barang.');
+    } finally {
+      setSavingNamaId(null);
+    }
+  };
+
   // Inline quick-change satuan langsung di kolom tabel
   const handleInlineSatuanChange = async (item, newValue) => {
     let finalSatuan = newValue;
@@ -456,19 +581,32 @@ export default function PersediaanPage({
       if (kartuDraft.masukObj) {
         const volIn = Number(entry.masuk_volume) || 0;
         const hrgIn = Number(entry.masuk_harga) || 0;
+        const effVolIn = volIn > 0 ? volIn : kartuDraft.masukObj.jumlah;
+        const refObj = kodeRekeningList.find((r) => r.kode_rekening === kartuDraft.kode_rekening);
         promises.push(
           savePersediaan({
             ...kartuDraft.masukObj,
+            kode_rekening: kartuDraft.kode_rekening || kartuDraft.masukObj.kode_rekening,
+            kategori_barang: refObj?.nama_barang || kartuDraft.kategori_barang || kartuDraft.masukObj.kategori_barang,
+            kode_barang: kartuDraft.kode_barang || kartuDraft.masukObj.kode_barang,
+            nama_barang: (kartuDraft.nama_barang || kartuDraft.masukObj.nama_barang || '').trim(),
+            dokumen_nama: kartuDraft.dokumen_nama || kartuDraft.masukObj.dokumen_nama || 'Nota Pesanan',
+            dokumen_nomor: entry.masuk_no_bukti ?? kartuDraft.masukObj.dokumen_nomor,
+            nusp: kartuDraft.nusp || '-',
+            saldo_awal: Number(kartuDraft.saldo_awal) || 0,
+            penyedia: kartuDraft.penyedia || '',
+            ba_penerimaan_nomor: kartuDraft.ba_penerimaan_nomor || '',
+            ba_penerimaan_tanggal: kartuDraft.ba_penerimaan_tanggal || '',
+            keterangan: kartuDraft.keterangan || '',
             gudang: kartuDraft.gudang,
             merk: kartuDraft.merk,
             spesifikasi_barang: kartuDraft.spesifikasi_barang,
             satuan_barang: kartuDraft.satuan_barang,
             penggunaan: entry.penggunaan || '',
             tanggal: entry.masuk_tanggal || kartuDraft.masukObj.tanggal,
-            dokumen_nomor: entry.masuk_no_bukti || kartuDraft.masukObj.dokumen_nomor,
-            jumlah: volIn > 0 ? volIn : kartuDraft.masukObj.jumlah,
+            jumlah: effVolIn,
             harga_satuan: hrgIn,
-            nilai_total: (volIn > 0 ? volIn : kartuDraft.masukObj.jumlah) * hrgIn
+            nilai_total: effVolIn * hrgIn
           })
         );
       }
@@ -476,19 +614,31 @@ export default function PersediaanPage({
       if (kartuDraft.keluarObj) {
         const volOut = Number(entry.keluar_volume) || 0;
         const hrgOut = Number(entry.keluar_harga) || Number(entry.masuk_harga) || 0;
+        const effVolOut = volOut > 0 ? volOut : kartuDraft.keluarObj.jumlah;
+        const refObj = kodeRekeningList.find((r) => r.kode_rekening === kartuDraft.kode_rekening);
         promises.push(
           savePersediaan({
             ...kartuDraft.keluarObj,
+            kode_rekening: kartuDraft.kode_rekening || kartuDraft.keluarObj.kode_rekening,
+            kategori_barang: refObj?.nama_barang || kartuDraft.kategori_barang || kartuDraft.keluarObj.kategori_barang,
+            kode_barang: kartuDraft.kode_barang || kartuDraft.keluarObj.kode_barang,
+            nama_barang: (kartuDraft.nama_barang || kartuDraft.keluarObj.nama_barang || '').trim(),
+            dokumen_nama: kartuDraft.dokumen_nama || kartuDraft.keluarObj.dokumen_nama || 'Nota Pesanan',
+            dokumen_nomor: entry.keluar_no_bukti ?? kartuDraft.keluarObj.dokumen_nomor,
+            nusp: kartuDraft.nusp || '-',
+            penyedia: kartuDraft.penyedia || '',
+            ba_penerimaan_nomor: kartuDraft.ba_penerimaan_nomor || '',
+            ba_penerimaan_tanggal: kartuDraft.ba_penerimaan_tanggal || '',
+            keterangan: kartuDraft.keterangan || '',
             gudang: kartuDraft.gudang,
             merk: kartuDraft.merk,
             spesifikasi_barang: kartuDraft.spesifikasi_barang,
             satuan_barang: kartuDraft.satuan_barang,
-            penggunaan: entry.penggunaan || 'Operasional Sekolah',
+            penggunaan: entry.penggunaan || defaultPenggunaan || 'Operasional Sekolah',
             tanggal: entry.keluar_tanggal || kartuDraft.keluarObj.tanggal,
-            dokumen_nomor: entry.keluar_no_bukti || kartuDraft.keluarObj.dokumen_nomor,
-            jumlah: volOut > 0 ? volOut : kartuDraft.keluarObj.jumlah,
+            jumlah: effVolOut,
             harga_satuan: hrgOut,
-            nilai_total: (volOut > 0 ? volOut : kartuDraft.keluarObj.jumlah) * hrgOut
+            nilai_total: effVolOut * hrgOut
           })
         );
       }
@@ -631,6 +781,7 @@ export default function PersediaanPage({
   // Open Print Preview tailored to active tab
   const handleOpenPrint = () => {
     if (activeTab === 'gabungan') setPrintMode('gabungan');
+    else if (activeTab === 'rekapitulasi') setPrintMode('rekapitulasi');
     else if (activeTab === 'berita_acara') setPrintMode('berita_acara');
     else if (activeTab === 'penerimaan') setPrintMode('penerimaan');
     else setPrintMode('pengeluaran');
@@ -741,310 +892,202 @@ export default function PersediaanPage({
   };
 
   return (
-    <div className="container animate-fade-in" style={{ padding: '24px 24px 56px', maxWidth: '1440px' }}>
-      {/* 1. Header Bar */}
-      <div
-        className="glass-card"
-        style={{
-          padding: '20px 24px',
-          marginBottom: '14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '14px'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                background: 'rgba(16, 185, 129, 0.18)',
-                color: '#34d399',
-                padding: '3px 9px',
-                borderRadius: '6px',
-                fontSize: '11px',
-                fontWeight: 800,
-                border: '1px solid rgba(16, 185, 129, 0.35)'
-              }}
-            >
-              ASET HABIS PAKAI (PERSEDIAAN)
-            </span>
-            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
-              Buku Penerimaan, Pengeluaran &amp; Kartu Persediaan
-            </h1>
+    <PersediaanSidebarLayout
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      penerimaanCount={penerimaanItems.length}
+      pengeluaranCount={pengeluaranItems.length}
+    >
+      {/* 1. Compact Header Bar (ditampilkan di halaman transaksi & laporan, disembunyikan di Dashboard agar persis desain bersih) */}
+      {activeTab !== 'dashboard' && activeTab !== 'profil' && (
+        <div
+          className="glass-card"
+          style={{
+            padding: '16px 20px',
+            marginBottom: '14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px'
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  background: 'rgba(16, 185, 129, 0.18)',
+                  color: '#34d399',
+                  padding: '3px 9px',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  border: '1px solid rgba(16, 185, 129, 0.35)'
+                }}
+              >
+                ASET HABIS PAKAI (PERSEDIAAN)
+              </span>
+              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                Buku Penerimaan, Pengeluaran &amp; Kartu Persediaan
+              </h1>
+            </div>
+            <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+              Pencatatan 12 Kode Rekening BHP, <strong>Akumulasi Pengeluaran Bulan 1 s/d 12</strong>, Satuan Lengkap (55+ satuan), &amp; cetak <strong>Kartu Persediaan Barang</strong> per item.
+            </p>
           </div>
-          <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-            Pencatatan 12 Kode Rekening BHP, <strong>Akumulasi Pengeluaran Bulan 1 s/d 12</strong>, Satuan Lengkap (55+ satuan), &amp; cetak <strong>Kartu Persediaan Barang</strong> per item.
-          </p>
-        </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => setIsImportPdfModalOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-              color: '#ffffff',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 2px 10px rgba(99, 102, 241, 0.35)'
-            }}
-          >
-            <FileUp size={14} />
-            <span>Import PDF BHP</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowRefPanel((prev) => !prev)}
-            className="btn btn-secondary"
-            style={{ fontSize: '12px' }}
-          >
-            <BookOpen size={14} color="#a5b4fc" />
-            <span>12 Kode Rekening BHP</span>
-            {showRefPanel ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleAutoFillSatuan}
-            disabled={autoFillingSatuan}
-            title="Deteksi & isi otomatis satuan barang (Botol, Kg, Eksemplar, Pak, Rim, Kaleng, dll) sesuai nama barang & rekening"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              background: 'rgba(139, 92, 246, 0.15)',
-              color: '#c4b5fd',
-              border: '1px solid rgba(139, 92, 246, 0.35)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: autoFillingSatuan ? 'not-allowed' : 'pointer'
-            }}
-          >
-            <Sparkles size={14} />
-            <span>{autoFillingSatuan ? 'Mengisi Satuan...' : 'Auto Isi Satuan'}</span>
-          </button>
-
-          {activeTab === 'penerimaan' || activeTab === 'akumulasi' ? (
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={handleSyncFromBHP}
-              disabled={syncingBku}
+              onClick={() => setIsImportPdfModalOpen(true)}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '8px 13px',
+                padding: '8px 14px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.15)',
-                color: '#38bdf8',
-                border: '1px solid rgba(56, 189, 248, 0.35)',
+                background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                color: '#ffffff',
+                border: 'none',
                 fontSize: '12px',
                 fontWeight: 700,
-                cursor: syncingBku ? 'not-allowed' : 'pointer'
+                cursor: 'pointer',
+                boxShadow: '0 2px 10px rgba(99, 102, 241, 0.35)'
               }}
             >
-              <RefreshCw size={14} className={syncingBku ? 'animate-spin' : ''} />
-              <span>{syncingBku ? 'Menyinkronkan...' : 'Sinkron Belanja Barang (BKU)'}</span>
+              <FileUp size={14} />
+              <span>Import PDF BHP</span>
             </button>
-          ) : null}
 
-          {activeTab === 'pengeluaran' || activeTab === 'akumulasi' ? (
             <button
               type="button"
-              onClick={handleSyncPengeluaran}
-              disabled={syncingKeluar}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 13px',
-                borderRadius: '8px',
-                background: 'rgba(245, 158, 11, 0.15)',
-                color: '#fbbf24',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: syncingKeluar ? 'not-allowed' : 'pointer'
-              }}
-            >
-              <CopyCheck size={14} />
-              <span>{syncingKeluar ? 'Menyalin...' : 'Tarik dari Penerimaan (Bln 1–12)'}</span>
-            </button>
-          ) : null}
-
-          {(activeTab === 'penerimaan' || activeTab === 'pengeluaran') && (
-            <button
-              type="button"
-              onClick={() => handleOpenAdd(activeTab)}
-              className="btn btn-primary"
+              onClick={() => setShowRefPanel((prev) => !prev)}
+              className="btn btn-secondary"
               style={{ fontSize: '12px' }}
             >
-              <Plus size={14} />
-              <span>{activeTab === 'pengeluaran' ? 'Tambah Pengeluaran' : 'Tambah Penerimaan'}</span>
+              <BookOpen size={14} color="#a5b4fc" />
+              <span>12 Kode Rekening BHP</span>
+              {showRefPanel ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="btn btn-secondary"
-            style={{ fontSize: '12px' }}
-          >
-            <Download size={14} color="#34d399" />
-            <span>Ekspor Excel</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleAutoFillSatuan}
+              disabled={autoFillingSatuan}
+              title="Deteksi & isi otomatis satuan barang (Botol, Kg, Eksemplar, Pak, Rim, Kaleng, dll) sesuai nama barang & rekening"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '8px 12px',
+                borderRadius: '8px',
+                background: 'rgba(139, 92, 246, 0.15)',
+                color: '#c4b5fd',
+                border: '1px solid rgba(139, 92, 246, 0.35)',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: autoFillingSatuan ? 'not-allowed' : 'pointer'
+              }}
+            >
+              <Sparkles size={14} />
+              <span>{autoFillingSatuan ? 'Mengisi Satuan...' : 'Auto Isi Satuan'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleOpenPrint}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 15px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: '#ffffff',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)'
-            }}
-          >
-            <Printer size={14} />
-            <span>Cetak Buku / Kartu</span>
-          </button>
+            {activeTab === 'penerimaan' || activeTab === 'akumulasi' ? (
+              <button
+                type="button"
+                onClick={handleSyncFromBHP}
+                disabled={syncingBku}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 13px',
+                  borderRadius: '8px',
+                  background: 'rgba(56, 189, 248, 0.15)',
+                  color: '#38bdf8',
+                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: syncingBku ? 'not-allowed' : 'pointer'
+                }}
+              >
+                <RefreshCw size={14} className={syncingBku ? 'animate-spin' : ''} />
+                <span>{syncingBku ? 'Menyinkronkan...' : 'Sinkron Belanja Barang (BKU)'}</span>
+              </button>
+            ) : null}
+
+            {activeTab === 'pengeluaran' || activeTab === 'akumulasi' ? (
+              <button
+                type="button"
+                onClick={handleSyncPengeluaran}
+                disabled={syncingKeluar}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 13px',
+                  borderRadius: '8px',
+                  background: 'rgba(245, 158, 11, 0.15)',
+                  color: '#fbbf24',
+                  border: '1px solid rgba(245, 158, 11, 0.35)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: syncingKeluar ? 'not-allowed' : 'pointer'
+                }}
+              >
+                <CopyCheck size={14} />
+                <span>{syncingKeluar ? 'Menyalin...' : 'Tarik dari Penerimaan (Bln 1–12)'}</span>
+              </button>
+            ) : null}
+
+            {(activeTab === 'penerimaan' || activeTab === 'pengeluaran') && (
+              <button
+                type="button"
+                onClick={() => handleOpenAdd(activeTab)}
+                className="btn btn-primary"
+                style={{ fontSize: '12px' }}
+              >
+                <Plus size={14} />
+                <span>{activeTab === 'pengeluaran' ? 'Tambah Pengeluaran' : 'Tambah Penerimaan'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="btn btn-secondary"
+              style={{ fontSize: '12px' }}
+            >
+              <Download size={14} color="#34d399" />
+              <span>Ekspor Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenPrint}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 15px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                color: '#ffffff',
+                border: 'none',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)'
+              }}
+            >
+              <Printer size={14} />
+              <span>Cetak Buku / Kartu</span>
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* 2. Sub-Tab Navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('penerimaan')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            padding: '10px 16px',
-            borderRadius: '10px',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            border: activeTab === 'penerimaan' ? '1px solid rgba(16, 185, 129, 0.55)' : '1px solid var(--border-subtle)',
-            background: activeTab === 'penerimaan' ? 'rgba(16, 185, 129, 0.16)' : 'var(--bg-secondary)',
-            color: activeTab === 'penerimaan' ? '#34d399' : 'var(--text-secondary)',
-            transition: 'all 0.2s'
-          }}
-        >
-          <ArrowDownLeft size={15} />
-          <span>Buku Penerimaan Persediaan</span>
-          <span style={tabBadgeStyle(activeTab === 'penerimaan', '#34d399')}>{penerimaanItems.length}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('pengeluaran')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            padding: '10px 16px',
-            borderRadius: '10px',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            border: activeTab === 'pengeluaran' ? '1px solid rgba(245, 158, 11, 0.55)' : '1px solid var(--border-subtle)',
-            background: activeTab === 'pengeluaran' ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-secondary)',
-            color: activeTab === 'pengeluaran' ? '#fbbf24' : 'var(--text-secondary)',
-            transition: 'all 0.2s'
-          }}
-        >
-          <ArrowUpRight size={15} />
-          <span>Buku Pengeluaran Persediaan (Akumulasi Bln 1–12)</span>
-          <span style={tabBadgeStyle(activeTab === 'pengeluaran', '#fbbf24')}>{pengeluaranItems.length}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('akumulasi')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            padding: '10px 16px',
-            borderRadius: '10px',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            border: activeTab === 'akumulasi' ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid var(--border-subtle)',
-            background: activeTab === 'akumulasi' ? 'rgba(56, 189, 248, 0.16)' : 'var(--bg-secondary)',
-            color: activeTab === 'akumulasi' ? '#38bdf8' : 'var(--text-secondary)',
-            transition: 'all 0.2s'
-          }}
-        >
-          <BarChart3 size={15} />
-          <span>Rekap Akumulasi Bulan 1 s/d 12</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('gabungan')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            padding: '10px 16px',
-            borderRadius: '10px',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            border: activeTab === 'gabungan' ? '1px solid rgba(168, 85, 247, 0.6)' : '1px solid var(--border-subtle)',
-            background: activeTab === 'gabungan' ? 'rgba(168, 85, 247, 0.16)' : 'var(--bg-secondary)',
-            color: activeTab === 'gabungan' ? '#c084fc' : 'var(--text-secondary)',
-            transition: 'all 0.2s'
-          }}
-        >
-          <Layers size={15} />
-          <span>Laporan Gabungan BOSP</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('berita_acara')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            padding: '10px 16px',
-            borderRadius: '10px',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            border: activeTab === 'berita_acara' ? '1px solid rgba(244, 63, 94, 0.6)' : '1px solid var(--border-subtle)',
-            background: activeTab === 'berita_acara' ? 'rgba(244, 63, 94, 0.16)' : 'var(--bg-secondary)',
-            color: activeTab === 'berita_acara' ? '#fb7185' : 'var(--text-secondary)',
-            transition: 'all 0.2s'
-          }}
-        >
-          <FileText size={15} />
-          <span>Berita Acara Stock Opname</span>
-        </button>
-      </div>
+      )}
 
       {/* Status Notification Banner */}
       {statusBanner && (
@@ -1075,6 +1118,295 @@ export default function PersediaanPage({
           >
             <X size={15} />
           </button>
+        </div>
+      )}
+
+      {/* Panel Terpusat: Input Data Lengkap untuk Semua Lembar Cetak Persediaan */}
+      {activeTab !== 'dashboard' && activeTab !== 'profil' && (
+        <div className="glass-card no-print" style={{ marginBottom: '14px', overflow: 'hidden' }}>
+          <button
+            type="button"
+            onClick={() => setShowPrintInfoPanel((prev) => !prev)}
+            style={{
+              width: '100%',
+              padding: '10px 16px',
+              background: showPrintInfoPanel ? 'rgba(14, 165, 233, 0.14)' : 'rgba(255, 255, 255, 0.025)',
+              border: 'none',
+              borderBottom: showPrintInfoPanel ? '1px solid var(--border-subtle)' : 'none',
+              color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              fontSize: '12.5px',
+              fontWeight: 700
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <FileText size={14} color="#38bdf8" />
+              <span>Data Lembar Cetak Persediaan (Sekolah, SKPD, Kop Surat, Penandatangan &amp; Tanggal)</span>
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#94a3b8' }}>
+              <span>{showPrintInfoPanel ? 'Sembunyikan' : 'Isi / Ubah Data Cetak'}</span>
+              {showPrintInfoPanel ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </span>
+          </button>
+
+          {showPrintInfoPanel && (
+            <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px', background: 'rgba(15, 23, 42, 0.55)' }}>
+              <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                Semua kolom di bawah otomatis tersimpan di perangkat dan langsung mengisi seluruh lembar cetak (<b>Buku Penerimaan</b>, <b>Buku Pengeluaran</b>, <b>Kartu Persediaan</b>, <b>Gabungan BOSP</b>, <b>Rekapitulasi 14 Kolom</b>, &amp; <b>Berita Acara Stock Opname</b>).
+              </div>
+
+              {/* Baris 1: Identitas Sekolah & Daerah */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }}>
+                <div>
+                  <div style={miniLabelStyle}>Nama Sekolah (Ringkas)</div>
+                  <input
+                    type="text"
+                    value={schoolName}
+                    onChange={(e) => {
+                      setSchoolName(e.target.value);
+                      localStorage.setItem('bosnas_school_name', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Nama Lengkap Sekolah (Kop Surat)</div>
+                  <input
+                    type="text"
+                    value={baSchoolFullName}
+                    onChange={(e) => {
+                      setBaSchoolFullName(e.target.value);
+                      localStorage.setItem('persediaan_ba_school_full', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>SKPD (Rekapitulasi 14 Kolom)</div>
+                  <input
+                    type="text"
+                    value={rekapSkpd}
+                    onChange={(e) => {
+                      setRekapSkpd(e.target.value);
+                      localStorage.setItem('persediaan_rekap_skpd', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Kabupaten / Kota</div>
+                  <input
+                    type="text"
+                    value={rekapKabKota}
+                    onChange={(e) => {
+                      setRekapKabKota(e.target.value);
+                      localStorage.setItem('persediaan_rekap_kab', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Provinsi</div>
+                  <input
+                    type="text"
+                    value={rekapProvinsi}
+                    onChange={(e) => {
+                      setRekapProvinsi(e.target.value);
+                      localStorage.setItem('persediaan_rekap_prov', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+              </div>
+
+              {/* Baris 2: Alamat, NPSN, Email, NSS */}
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 0.8fr 1.2fr 0.9fr', gap: '8px' }}>
+                <div>
+                  <div style={miniLabelStyle}>Alamat Sekolah (Kop Surat)</div>
+                  <input
+                    type="text"
+                    value={baSchoolAddress}
+                    onChange={(e) => {
+                      setBaSchoolAddress(e.target.value);
+                      localStorage.setItem('persediaan_ba_address', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>NPSN</div>
+                  <input
+                    type="text"
+                    value={baNpsn}
+                    onChange={(e) => {
+                      setBaNpsn(e.target.value);
+                      localStorage.setItem('persediaan_ba_npsn', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Email Sekolah</div>
+                  <input
+                    type="text"
+                    value={baEmail}
+                    onChange={(e) => {
+                      setBaEmail(e.target.value);
+                      localStorage.setItem('persediaan_ba_email', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>NSS</div>
+                  <input
+                    type="text"
+                    value={baNss}
+                    onChange={(e) => {
+                      setBaNss(e.target.value);
+                      localStorage.setItem('persediaan_ba_nss', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+              </div>
+
+              {/* Baris 3: Kepala Sekolah / Kuasa Pengguna Barang */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }}>
+                <div>
+                  <div style={miniLabelStyle}>Nama Kepala Sekolah</div>
+                  <input
+                    type="text"
+                    value={kepsekName}
+                    onChange={(e) => {
+                      setKepsekName(e.target.value);
+                      localStorage.setItem('bosnas_kepsek_name', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>NIP Kepala Sekolah</div>
+                  <input
+                    type="text"
+                    value={kepsekNip}
+                    onChange={(e) => {
+                      setKepsekNip(e.target.value);
+                      localStorage.setItem('bosnas_kepsek_nip', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Pangkat / Gol. Kepsek</div>
+                  <input
+                    type="text"
+                    value={baKepsekPangkat}
+                    onChange={(e) => {
+                      setBaKepsekPangkat(e.target.value);
+                      localStorage.setItem('persediaan_ba_kepsek_pangkat', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+              </div>
+
+              {/* Baris 4: Pengurus Barang Pembantu */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
+                <div>
+                  <div style={miniLabelStyle}>Nama Pengurus Barang</div>
+                  <input
+                    type="text"
+                    value={pengurusName}
+                    onChange={(e) => {
+                      setPengurusName(e.target.value);
+                      localStorage.setItem('bosnas_pengurus_barang_name', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>NIP Pengurus Barang</div>
+                  <input
+                    type="text"
+                    value={pengurusNip}
+                    onChange={(e) => {
+                      setPengurusNip(e.target.value);
+                      localStorage.setItem('bosnas_pengurus_barang_nip', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Pangkat / Gol. Pengurus</div>
+                  <input
+                    type="text"
+                    value={baPengurusPangkat}
+                    onChange={(e) => {
+                      setBaPengurusPangkat(e.target.value);
+                      localStorage.setItem('persediaan_ba_pengurus_pangkat', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Jabatan Pengurus</div>
+                  <input
+                    type="text"
+                    value={baPengurusJabatan}
+                    onChange={(e) => {
+                      setBaPengurusJabatan(e.target.value);
+                      localStorage.setItem('persediaan_ba_pengurus_jabatan', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+              </div>
+
+              {/* Baris 5: Tanggal & Nomor Dokumen */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '8px' }}>
+                <div>
+                  <div style={miniLabelStyle}>Tanggal Cetak Umum (Buku / Kartu / Gabungan)</div>
+                  <input
+                    type="text"
+                    value={tglDokumen}
+                    onChange={(e) => setTglDokumen(e.target.value)}
+                    placeholder="Contoh: 31 Desember 2026"
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Nomor Berita Acara Stock Opname</div>
+                  <input
+                    type="text"
+                    value={baNomor}
+                    onChange={(e) => {
+                      setBaNomor(e.target.value);
+                      localStorage.setItem('persediaan_ba_nomor', e.target.value);
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Tanggal Berita Acara (Terbilang Otomatis)</div>
+                  <input
+                    type="text"
+                    value={baTanggal}
+                    onChange={(e) => {
+                      setBaTanggal(e.target.value);
+                      localStorage.setItem('persediaan_ba_tanggal', e.target.value);
+                    }}
+                    placeholder="Contoh: 30 September 2026"
+                    style={toolbarInputStyle}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1224,118 +1556,330 @@ export default function PersediaanPage({
         </div>
       ) : null}
 
-      {/* 4. Filter & Rentang Akumulasi Bulan 1 s/d 12 Toolbar */}
-      <div className="glass-card" style={{ padding: '12px 18px', marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Tahun:</span>
-              <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} style={filterSelectStyle}>
-                <option value="all">Semua Tahun</option>
-                {availableYears.map((yr) => (
-                  <option key={yr} value={yr}>Tahun {yr}</option>
-                ))}
-              </select>
+      {/* 4. Filter & Rentang Akumulasi Bulan 1 s/d 12 Toolbar (tersembunyi di Profil) */}
+      {activeTab !== 'profil' && (
+        <div className="glass-card" style={{ padding: '12px 18px', marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Tahun:</span>
+                <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} style={filterSelectStyle}>
+                  <option value="all">Semua Tahun</option>
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>Tahun {yr}</option>
+                  ))}
+                </select>
+              </div>
+
+              {activeTab !== 'akumulasi' && (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Akumulasi Bulan:</span>
+                    <select value={startMonth} onChange={(e) => setStartMonth(e.target.value)} style={filterSelectStyle}>
+                      {BULAN_LIST.map((b) => (
+                        <option key={b.value} value={b.value}>{b.value} - {b.name}</option>
+                      ))}
+                    </select>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700 }}>s/d</span>
+                    <select value={endMonth} onChange={(e) => setEndMonth(e.target.value)} style={filterSelectStyle}>
+                      {BULAN_LIST.map((b) => (
+                        <option key={b.value} value={b.value}>{b.value} - {b.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Rekening:</span>
+                    <select
+                      value={selectedRekening}
+                      onChange={(e) => setSelectedRekening(e.target.value)}
+                      style={{ ...filterSelectStyle, maxWidth: '240px' }}
+                    >
+                      <option value="all">Semua Kode Rekening BHP (12)</option>
+                      {kodeRekeningList.map((r) => (
+                        <option key={r.kode_rekening} value={r.kode_rekening}>
+                          {r.kode_rekening} — {r.nama_barang}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
             </div>
 
             {activeTab !== 'akumulasi' && (
-              <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Akumulasi Bulan:</span>
-                  <select value={startMonth} onChange={(e) => setStartMonth(e.target.value)} style={filterSelectStyle}>
-                    {BULAN_LIST.map((b) => (
-                      <option key={b.value} value={b.value}>{b.value} - {b.name}</option>
-                    ))}
-                  </select>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700 }}>s/d</span>
-                  <select value={endMonth} onChange={(e) => setEndMonth(e.target.value)} style={filterSelectStyle}>
-                    {BULAN_LIST.map((b) => (
-                      <option key={b.value} value={b.value}>{b.value} - {b.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Rekening:</span>
-                  <select
-                    value={selectedRekening}
-                    onChange={(e) => setSelectedRekening(e.target.value)}
-                    style={{ ...filterSelectStyle, maxWidth: '240px' }}
-                  >
-                    <option value="all">Semua Kode Rekening BHP (12)</option>
-                    {kodeRekeningList.map((r) => (
-                      <option key={r.kode_rekening} value={r.kode_rekening}>
-                        {r.kode_rekening} — {r.nama_barang}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
+              <div style={{ position: 'relative', minWidth: '220px', flex: '0 1 260px' }}>
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari barang, satuan, nomor dokumen..."
+                  style={{
+                    width: '100%',
+                    padding: '6px 10px 6px 32px',
+                    borderRadius: '6px',
+                    background: 'var(--bg-primary)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    outline: 'none'
+                  }}
+                />
+              </div>
             )}
           </div>
 
           {activeTab !== 'akumulasi' && (
-            <div style={{ position: 'relative', minWidth: '220px', flex: '0 1 260px' }}>
-              <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari barang, satuan, nomor dokumen..."
-                style={{
-                  width: '100%',
-                  padding: '6px 10px 6px 32px',
-                  borderRadius: '6px',
-                  background: 'var(--bg-primary)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12px',
-                  outline: 'none'
-                }}
-              />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>Pilih Cepat:</span>
+                {RANGE_PRESETS.map((preset) => {
+                  const isActive = normalizedRange.start === preset.start && normalizedRange.end === preset.end;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setStartMonth(preset.start);
+                        setEndMonth(preset.end);
+                      }}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '9999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: isActive ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid var(--border-subtle)',
+                        background: isActive ? 'rgba(56, 189, 248, 0.18)' : 'transparent',
+                        color: isActive ? '#38bdf8' : 'var(--text-secondary)'
+                      }}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#0284c7' }}>
+                Periode Cetak: {periodSubtitle}
+              </div>
             </div>
           )}
         </div>
+      )}
 
-        {activeTab !== 'akumulasi' && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>Pilih Cepat:</span>
-              {RANGE_PRESETS.map((preset) => {
-                const isActive = normalizedRange.start === preset.start && normalizedRange.end === preset.end;
+      {/* 5. MAIN CONTENT */}
+      {activeTab === 'dashboard' ? (
+        <PersediaanDashboardView
+          rekapData={rekapitulasiData}
+          onNavigateTab={setActiveTab}
+        />
+      ) : activeTab === 'profil' ? (
+        <PersediaanProfilView
+          schoolName={schoolName}
+          setSchoolName={setSchoolName}
+          baSchoolFullName={baSchoolFullName}
+          setBaSchoolFullName={setBaSchoolFullName}
+          baKabupaten={baKabupaten}
+          setBaKabupaten={setBaKabupaten}
+          baDinas={baDinas}
+          setBaDinas={setBaDinas}
+          baKecamatan={baKecamatan}
+          setBaKecamatan={setBaKecamatan}
+          rekapSkpd={rekapSkpd}
+          setRekapSkpd={setRekapSkpd}
+          rekapKabKota={rekapKabKota}
+          setRekapKabKota={setRekapKabKota}
+          rekapProvinsi={rekapProvinsi}
+          setRekapProvinsi={setRekapProvinsi}
+          kotaTtd={kotaTtd}
+          setKotaTtd={setKotaTtd}
+          baSchoolAddress={baSchoolAddress}
+          setBaSchoolAddress={setBaSchoolAddress}
+          baNpsn={baNpsn}
+          setBaNpsn={setBaNpsn}
+          baEmail={baEmail}
+          setBaEmail={setBaEmail}
+          baNss={baNss}
+          setBaNss={setBaNss}
+          kepsekName={kepsekName}
+          setKepsekName={setKepsekName}
+          kepsekNip={kepsekNip}
+          setKepsekNip={setKepsekNip}
+          baKepsekPangkat={baKepsekPangkat}
+          setBaKepsekPangkat={setBaKepsekPangkat}
+          baKepsekJabatan={baKepsekJabatan}
+          setBaKepsekJabatan={setBaKepsekJabatan}
+          pengurusName={pengurusName}
+          setPengurusName={setPengurusName}
+          pengurusNip={pengurusNip}
+          setPengurusNip={setPengurusNip}
+          baPengurusPangkat={baPengurusPangkat}
+          setBaPengurusPangkat={setBaPengurusPangkat}
+          baPengurusJabatan={baPengurusJabatan}
+          setBaPengurusJabatan={setBaPengurusJabatan}
+          defaultGudang={defaultGudang}
+          setDefaultGudang={setDefaultGudang}
+          defaultPenyedia={defaultPenyedia}
+          setDefaultPenyedia={setDefaultPenyedia}
+          defaultPenggunaan={defaultPenggunaan}
+          setDefaultPenggunaan={setDefaultPenggunaan}
+          tglDokumen={tglDokumen}
+          setTglDokumen={setTglDokumen}
+          baNomor={baNomor}
+          setBaNomor={setBaNomor}
+          baTanggal={baTanggal}
+          setBaTanggal={setBaTanggal}
+          baLogoKiri={baLogoKiri}
+          setBaLogoKiri={setBaLogoKiri}
+          baLogoKanan={baLogoKanan}
+          setBaLogoKanan={setBaLogoKanan}
+          onNextStep={() => setActiveTab('master')}
+        />
+      ) : activeTab === 'master' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="pers-white-card" style={{ padding: '18px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '16.5px', fontWeight: 800, color: '#0f172a' }}>
+                Tahap 2 — Master 12 Kode Rekening BHP &amp; Saldo Awal Barang
+              </h2>
+              <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '3px' }}>
+                Daftar 12 kategori rekening Belanja Barang Habis Pakai serta ringkasan batch barang unik yang aktif pada periode ini.
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => handleOpenAdd('penerimaan')}
+                className="btn btn-primary"
+                style={{ fontSize: '12px' }}
+              >
+                <Plus size={14} /> Tambah Barang / Saldo Awal
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('penerimaan')}
+                className="btn btn-secondary"
+                style={{ fontSize: '12px' }}
+              >
+                Lanjut: Penerimaan →
+              </button>
+            </div>
+          </div>
+
+          <div className="pers-white-card" style={{ padding: '18px 20px' }}>
+            <div className="pers-section-title">12 Kode Rekening Resmi Persediaan (BHP)</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '10px' }}>
+              {kodeRekeningList.map((ref) => {
+                const grp = rekapitulasiData.groups.find((g) => g.kode_rekening === ref.kode_rekening);
+                const count = grp?.rows?.length || 0;
                 return (
                   <button
-                    key={preset.label}
+                    key={ref.kode_rekening}
                     type="button"
                     onClick={() => {
-                      setStartMonth(preset.start);
-                      setEndMonth(preset.end);
+                      setSelectedRekening(ref.kode_rekening);
+                      setActiveTab('penerimaan');
                     }}
                     style={{
-                      padding: '4px 10px',
-                      borderRadius: '9999px',
-                      fontSize: '11px',
-                      fontWeight: 700,
+                      textAlign: 'left',
+                      padding: '11px 14px',
+                      borderRadius: '10px',
+                      background: count > 0 ? '#f0f9ff' : '#f8fafc',
+                      border: `1px solid ${count > 0 ? '#bae6fd' : '#e2e8f0'}`,
                       cursor: 'pointer',
-                      border: isActive ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid var(--border-subtle)',
-                      background: isActive ? 'rgba(56, 189, 248, 0.18)' : 'transparent',
-                      color: isActive ? '#38bdf8' : 'var(--text-secondary)'
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '8px'
                     }}
                   >
-                    {preset.label}
+                    <div>
+                      <div style={{ fontFamily: 'Consolas, monospace', fontSize: '11px', fontWeight: 700, color: '#2563eb' }}>
+                        {ref.no}. {ref.kode_rekening}
+                      </div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
+                        {ref.nama_barang}
+                      </div>
+                    </div>
+                    <span style={{
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      background: count > 0 ? '#dbeafe' : '#e2e8f0',
+                      color: count > 0 ? '#1d4ed8' : '#64748b',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {count > 0 ? `${count} item` : 'NIHIL'}
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#38bdf8' }}>
-              Periode Cetak: {periodSubtitle}
-            </div>
           </div>
-        )}
-      </div>
-
-      {/* 5. MAIN CONTENT */}
-      {activeTab === 'gabungan' ? (
+        </div>
+      ) : activeTab === 'kartu' ? (
+        <div className="pers-white-card" style={{ overflow: 'hidden' }}>
+          <div style={{
+            padding: '14px 20px',
+            borderBottom: '1px solid #e2e8f0',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px'
+          }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                Kartu Persediaan Barang ({allKartuCards.length} Kartu)
+              </h3>
+              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                Otomatis disusun dari mutasi Buku Penerimaan &amp; Pengeluaran. Siap dicetak A4 Landscape.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                printElementById('printable-kartu-all-tab', {
+                  title: `Kartu Persediaan Barang ${periodSubtitle}`,
+                  orientation: 'landscape'
+                })
+              }
+              style={{
+                background: '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '7px',
+                padding: '8px 15px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <Printer size={14} /> Cetak Semua Kartu (A4 Landscape)
+            </button>
+          </div>
+          <div id="printable-kartu-all-tab" style={{ padding: '18px', background: '#ffffff', overflowX: 'auto' }}>
+            <LembarCetakKartuPersediaan
+              cards={allKartuCards}
+              schoolName={schoolName}
+              kepsekName={kepsekName}
+              kepsekNip={kepsekNip}
+              pengurusName={pengurusName}
+              pengurusNip={pengurusNip}
+              tglDokumen={tglDokumen}
+              kotaTtd={kotaTtd}
+              defaultGudang={defaultGudang}
+              tahun={selectedYear}
+              showSignature={true}
+            />
+          </div>
+        </div>
+      ) : activeTab === 'gabungan' ? (
         <div className="glass-card" style={{ overflow: 'hidden' }}>
           {/* Toolbar Pengaturan & Cetak Laporan Gabungan BOSP */}
           <div
@@ -1462,6 +2006,204 @@ export default function PersediaanPage({
                 pengurusName={pengurusName}
                 pengurusNip={pengurusNip}
                 tglDokumen={tglDokumen}
+                kotaTtd={kotaTtd}
+                defaultPenyedia={defaultPenyedia}
+                defaultPenggunaan={defaultPenggunaan}
+              />
+            </div>
+          </div>
+        </div>
+      ) : activeTab === 'rekapitulasi' ? (
+        <div className="glass-card" style={{ overflow: 'hidden' }}>
+          {/* Toolbar Pengaturan, Preset Periode, Cetak A4 Landscape & Export XLSX */}
+          <div
+            style={{
+              padding: '14px 20px',
+              background: 'rgba(15, 23, 42, 0.78)',
+              borderBottom: '1px solid var(--border-subtle)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Rekapitulasi Sisa Stok Persediaan Barang Habis Pakai (14 Kolom)
+                </h3>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  Format persis Excel sheet <b>REKAPITULASI PERSEDIAAN</b> &bull; Rumus terpusat: Jumlah (9) = Saldo (5) + Pembelian (7), Sisa (13) = Jumlah (9) − Pemakaian (11).
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleExportRekapXlsx}
+                  disabled={exportingRekapXlsx}
+                  style={{
+                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '7px',
+                    padding: '8px 14px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: exportingRekapXlsx ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Download size={14} /> {exportingRekapXlsx ? 'Menyusun XLSX...' : 'Export XLSX'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    printElementById('printable-rekapitulasi-persediaan-tab', {
+                      title: `REKAPITULASI PERSEDIAAN ${rekapitulasiData.periodMeta?.periodTitle || ''}`,
+                      orientation: 'landscape'
+                    })
+                  }
+                  style={{
+                    background: 'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '7px',
+                    padding: '8px 14px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Printer size={14} /> Cetak A4 Landscape
+                </button>
+              </div>
+            </div>
+
+            {/* Preset Periode Cepat */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', marginRight: '4px' }}>Periode:</span>
+              {RANGE_PRESETS.map((p) => {
+                const isActive = normalizedRange.start === p.start && normalizedRange.end === p.end;
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      setStartMonth(p.start);
+                      setEndMonth(p.end);
+                    }}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: isActive ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.14)',
+                      background: isActive ? 'rgba(14, 165, 233, 0.25)' : 'rgba(255,255,255,0.05)',
+                      color: isActive ? '#7dd3fc' : '#cbd5e1'
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Identitas Kop Kiri: SKPD, Kab./Kota, Provinsi, Nama Sekolah */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+              <div>
+                <div style={miniLabelStyle}>Nama Sekolah (Kop Atas)</div>
+                <input
+                  type="text"
+                  value={schoolName}
+                  onChange={(e) => {
+                    setSchoolName(e.target.value);
+                    localStorage.setItem('bosnas_school_name', e.target.value);
+                  }}
+                  style={toolbarInputStyle}
+                />
+              </div>
+              <div>
+                <div style={miniLabelStyle}>SKPD</div>
+                <input
+                  type="text"
+                  value={rekapSkpd}
+                  onChange={(e) => {
+                    setRekapSkpd(e.target.value);
+                    localStorage.setItem('persediaan_rekap_skpd', e.target.value);
+                  }}
+                  style={toolbarInputStyle}
+                />
+              </div>
+              <div>
+                <div style={miniLabelStyle}>Kab./Kota</div>
+                <input
+                  type="text"
+                  value={rekapKabKota}
+                  onChange={(e) => {
+                    setRekapKabKota(e.target.value);
+                    localStorage.setItem('persediaan_rekap_kab', e.target.value);
+                  }}
+                  style={toolbarInputStyle}
+                />
+              </div>
+              <div>
+                <div style={miniLabelStyle}>Provinsi</div>
+                <input
+                  type="text"
+                  value={rekapProvinsi}
+                  onChange={(e) => {
+                    setRekapProvinsi(e.target.value);
+                    localStorage.setItem('persediaan_rekap_prov', e.target.value);
+                  }}
+                  style={toolbarInputStyle}
+                />
+              </div>
+            </div>
+
+            {/* Ringkasan Grand Total untuk Sinkronisasi Berita Acara Stock Opname */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', paddingTop: '2px' }}>
+              {[
+                { label: rekapitulasiData.periodMeta?.saldoLabel || 'Saldo Awal', val: rekapitulasiData.grandTotal?.saldoHarga || 0, color: '#94a3b8' },
+                { label: 'Pembelian Aktif', val: rekapitulasiData.grandTotal?.beliHarga || 0, color: '#34d399' },
+                { label: 'Jumlah Tersedia', val: rekapitulasiData.grandTotal?.jumlahHarga || 0, color: '#38bdf8' },
+                { label: 'Pemakaian Aktif', val: rekapitulasiData.grandTotal?.pakaiHarga || 0, color: '#fbbf24' },
+                { label: 'Grand Total Sisa (BA Opname)', val: rekapitulasiData.grandTotal?.sisaHarga || 0, color: '#f472b6' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: '6px',
+                    background: 'rgba(15, 23, 42, 0.7)',
+                    border: '1px solid rgba(255,255,255,0.08)'
+                  }}
+                >
+                  <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>{stat.label}</div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: stat.color, fontFamily: 'Consolas, monospace' }}>
+                    Rp {Math.round(stat.val).toLocaleString('id-ID')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Pratinjau Lembar Excel / Cetak 14 Kolom */}
+          <div style={{ padding: '18px', background: '#e2e8f0', overflowX: 'auto' }}>
+            <div
+              id="printable-rekapitulasi-persediaan-tab"
+              style={{ background: '#ffffff', boxShadow: '0 8px 30px rgba(0,0,0,0.16)', borderRadius: '4px', minWidth: '1040px', maxWidth: '1220px', margin: '0 auto' }}
+            >
+              <LembarCetakRekapitulasiPersediaan
+                rekapData={rekapitulasiData}
+                schoolName={schoolName}
+                skpd={rekapSkpd || schoolName}
+                kabKota={rekapKabKota}
+                provinsi={rekapProvinsi}
               />
             </div>
           </div>
@@ -1546,12 +2288,15 @@ export default function PersediaanPage({
                 <div style={miniLabelStyle}>Dasar Perhitungan Tabel 12 Rekening</div>
                 <select
                   value={baBasisHitung}
-                  onChange={(e) => setBaBasisHitung(e.target.value)}
+                  onChange={(e) => {
+                    setBaBasisHitung(e.target.value);
+                    localStorage.setItem('persediaan_ba_basis_hitung', e.target.value);
+                  }}
                   style={{ ...toolbarInputStyle, background: '#1e293b' }}
                 >
-                  <option value="sisa">Sisa Stock Opname (Saldo Awal + Masuk − Keluar)</option>
                   <option value="penerimaan">Total Penerimaan Persediaan</option>
                   <option value="pengeluaran">Total Pengeluaran Persediaan</option>
+                  <option value="sisa">Sisa Stock Opname (Saldo Awal + Masuk − Keluar)</option>
                 </select>
               </div>
               <div>
@@ -1710,6 +2455,9 @@ export default function PersediaanPage({
                 basisHitung={baBasisHitung}
                 tahun={selectedYear}
                 endMonth={normalizedRange.end}
+                kabupaten={baKabupaten}
+                dinas={baDinas}
+                kecamatan={baKecamatan}
                 schoolFullName={baSchoolFullName}
                 schoolShortName={schoolName}
                 schoolAddress={baSchoolAddress}
@@ -1721,10 +2469,14 @@ export default function PersediaanPage({
                 kepsekName={kepsekName}
                 kepsekNip={kepsekNip}
                 kepsekPangkat={baKepsekPangkat}
+                kepsekJabatan={baKepsekJabatan}
                 pengurusName={pengurusName}
                 pengurusNip={pengurusNip}
                 pengurusPangkat={baPengurusPangkat}
                 pengurusJabatan={baPengurusJabatan}
+                kotaTtd={kotaTtd}
+                logoKiri={baLogoKiri}
+                logoKanan={baLogoKanan}
               />
             </div>
           </div>
@@ -1885,7 +2637,7 @@ export default function PersediaanPage({
                   <th style={{ padding: '11px 8px', textAlign: 'center', minWidth: '108px' }}>Satuan Barang</th>
                   <th style={{ padding: '11px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>Harga Satuan</th>
                   <th style={{ padding: '11px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>Nilai Total (Rp)</th>
-                  <th style={{ padding: '11px 8px', textAlign: 'center', width: '116px' }}>Aksi</th>
+                  <th style={{ padding: '11px 8px', textAlign: 'center', width: '96px' }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -1983,10 +2735,44 @@ export default function PersediaanPage({
                             </div>
                           )}
                         </td>
-                        <td style={{ padding: '9px 10px', fontWeight: 600, color: 'var(--text-primary)', maxWidth: '240px' }}>
-                          <div>{item.nama_barang}</div>
+                        <td style={{ padding: '9px 10px', fontWeight: 600, color: 'var(--text-primary)', maxWidth: '280px', minWidth: '210px' }}>
+                          {activeTab === 'penerimaan' ? (
+                            <input
+                              type="text"
+                              value={inlineNamaDrafts[item.id] !== undefined ? inlineNamaDrafts[item.id] : (item.nama_barang || '')}
+                              onChange={(e) => setInlineNamaDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                              onBlur={(e) => handleInlineNamaChange(item, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.currentTarget.blur();
+                                } else if (e.key === 'Escape') {
+                                  setInlineNamaDrafts((prev) => {
+                                    const next = { ...prev };
+                                    delete next[item.id];
+                                    return next;
+                                  });
+                                }
+                              }}
+                              disabled={savingNamaId === item.id}
+                              title="Ubah nama barang di sini lalu tekan Enter — otomatis ikut berubah di Buku Pengeluaran"
+                              style={{
+                                width: '100%',
+                                padding: '5px 8px',
+                                borderRadius: '5px',
+                                background: 'var(--bg-primary)',
+                                border: '1px solid var(--border-subtle)',
+                                color: 'var(--text-primary)',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                fontFamily: 'inherit',
+                                outline: 'none'
+                              }}
+                            />
+                          ) : (
+                            <div>{item.nama_barang}</div>
+                          )}
                           {item.penggunaan && (
-                            <div style={{ fontSize: '10px', color: '#fbbf24', marginTop: '2px' }}>
+                            <div style={{ fontSize: '10px', color: '#fbbf24', marginTop: '3px' }}>
                               Penggunaan: {item.penggunaan}
                             </div>
                           )}
@@ -2041,60 +2827,29 @@ export default function PersediaanPage({
                         >
                           Rp {Math.round(Number(item.nilai_total) || 0).toLocaleString('id-ID')}
                         </td>
-                        {/* KOLOM AKSI: Cetak Kartu Persediaan + Edit + Hapus */}
+                        {/* KOLOM AKSI: Hanya Kartu Persediaan */}
                         <td style={{ padding: '9px 8px', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', gap: '5px' }}>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenKartuPersediaan(item)}
-                              title="Cetak Lampiran Kartu Persediaan Barang"
-                              style={{
-                                background: 'rgba(16, 185, 129, 0.16)',
-                                border: '1px solid rgba(16, 185, 129, 0.4)',
-                                color: '#34d399',
-                                padding: '4px 7px',
-                                borderRadius: '4px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px',
-                                fontSize: '11px',
-                                fontWeight: 700
-                              }}
-                            >
-                              <FileSpreadsheet size={13} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(item)}
-                              title="Edit Item Persediaan"
-                              style={{
-                                background: 'rgba(56, 189, 248, 0.15)',
-                                border: '1px solid rgba(56, 189, 248, 0.3)',
-                                color: '#38bdf8',
-                                padding: '4px 6px',
-                                borderRadius: '4px',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <Edit2 size={13} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteItem(item)}
-                              title="Hapus Item Persediaan"
-                              style={{
-                                background: 'rgba(239, 68, 68, 0.15)',
-                                border: '1px solid rgba(239, 68, 68, 0.3)',
-                                color: '#ef4444',
-                                padding: '4px 6px',
-                                borderRadius: '4px',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenKartuPersediaan(item)}
+                            title="Buka & Cetak Lampiran Kartu Persediaan Barang"
+                            style={{
+                              background: 'rgba(16, 185, 129, 0.16)',
+                              border: '1px solid rgba(16, 185, 129, 0.45)',
+                              color: '#34d399',
+                              padding: '5px 10px',
+                              borderRadius: '5px',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              fontSize: '11.5px',
+                              fontWeight: 700
+                            }}
+                          >
+                            <FileSpreadsheet size={13} />
+                            <span>Kartu</span>
+                          </button>
                         </td>
                       </tr>
                     );
@@ -2205,6 +2960,31 @@ export default function PersediaanPage({
                   >
                     <Printer size={14} /> Cetak Kartu Persediaan (A4 Landscape / PDF)
                   </button>
+                  {kartuDraft.sourceItem && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await handleDeleteItem(kartuDraft.sourceItem);
+                        setIsKartuModalOpen(false);
+                      }}
+                      title="Hapus item ini dari database"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.16)',
+                        color: '#f87171',
+                        border: '1px solid rgba(239, 68, 68, 0.4)',
+                        borderRadius: '6px',
+                        padding: '7px 12px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px'
+                      }}
+                    >
+                      <Trash2 size={13} /> Hapus
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setIsKartuModalOpen(false)}
@@ -2223,7 +3003,73 @@ export default function PersediaanPage({
                 </div>
               </div>
 
-              {/* Pengaturan cepat Identitas Kartu (Gudang, Merk, Spesifikasi, Satuan) */}
+              {/* Baris 1: Identitas Barang Lengkap (Nama, Kode Rek, Kode Barang, Nama Dokumen, NUSP) */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1.2fr 1.1fr 0.9fr 0.6fr', gap: '8px', fontSize: '11px' }}>
+                <div>
+                  <div style={miniLabelStyle}>Nama Barang (Sinkron Penerimaan &amp; Pengeluaran)</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.nama_barang || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, nama_barang: e.target.value })}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Kode Rekening BHP</div>
+                  <select
+                    value={kartuDraft.kode_rekening || ''}
+                    onChange={(e) => {
+                      const code = e.target.value;
+                      const refObj = kodeRekeningList.find((r) => r.kode_rekening === code);
+                      setKartuDraft({
+                        ...kartuDraft,
+                        kode_rekening: code,
+                        kategori_barang: refObj?.nama_barang || kartuDraft.kategori_barang
+                      });
+                    }}
+                    style={{ ...toolbarInputStyle, background: '#1e293b' }}
+                  >
+                    {kodeRekeningList.map((r) => (
+                      <option key={r.kode_rekening} value={r.kode_rekening}>{r.kode_rekening} — {r.nama_barang}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Kode Barang</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.kode_barang || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, kode_barang: e.target.value })}
+                    placeholder="1.1.12.01.03..."
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Nama Dokumen</div>
+                  <input
+                    type="text"
+                    list="kartu-dokumen-list"
+                    value={kartuDraft.dokumen_nama || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, dokumen_nama: e.target.value })}
+                    placeholder="Nota Pesanan"
+                    style={toolbarInputStyle}
+                  />
+                  <datalist id="kartu-dokumen-list">
+                    {DOKUMEN_OPTIONS.map((d) => <option key={d} value={d} />)}
+                  </datalist>
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>NUSP</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.nusp || '-'}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, nusp: e.target.value })}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+              </div>
+
+              {/* Baris 2: Pengaturan cepat Identitas Kartu (Gudang, Merk, Spesifikasi, Satuan, Penggunaan) */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px', fontSize: '11px' }}>
                 <div>
                   <div style={miniLabelStyle}>Gudang</div>
@@ -2283,8 +3129,18 @@ export default function PersediaanPage({
                 </div>
               </div>
 
-              {/* Pengaturan cepat Volume & Tanggal Masuk / Keluar */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px', fontSize: '11px' }}>
+              {/* Baris 3: Mutasi Masuk & Keluar Lengkap (No. Bukti Penerimaan, Tgl, Vol, Harga, Saldo Awal) */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px', fontSize: '11px' }}>
+                <div>
+                  <div style={miniLabelStyle}>No. Bukti Penerimaan</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.entries?.[0]?.masuk_no_bukti || ''}
+                    onChange={(e) => updateKartuEntry('masuk_no_bukti', e.target.value)}
+                    placeholder="BNU55"
+                    style={toolbarInputStyle}
+                  />
+                </div>
                 <div>
                   <div style={miniLabelStyle}>Tgl Masuk</div>
                   <input
@@ -2302,6 +3158,49 @@ export default function PersediaanPage({
                     step="any"
                     value={kartuDraft.entries?.[0]?.masuk_volume ?? 0}
                     onChange={(e) => updateKartuEntry('masuk_volume', parseFloat(e.target.value) || 0)}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Harga Satuan (Rp)</div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={kartuDraft.entries?.[0]?.masuk_harga ?? 0}
+                    onChange={(e) => {
+                      const hrg = parseFloat(e.target.value) || 0;
+                      setKartuDraft((prev) => {
+                        if (!prev) return prev;
+                        const e0 = { ...(prev.entries?.[0] || {}) };
+                        e0.masuk_harga = hrg;
+                        e0.keluar_harga = hrg;
+                        e0.masuk_jumlah = (Number(e0.masuk_volume) || 0) * hrg;
+                        e0.keluar_jumlah = (Number(e0.keluar_volume) || 0) * hrg;
+                        return { ...prev, entries: [e0] };
+                      });
+                    }}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Saldo Awal (Qty)</div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={kartuDraft.saldo_awal ?? 0}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, saldo_awal: parseFloat(e.target.value) || 0 })}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>No. Bukti Pengeluaran</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.entries?.[0]?.keluar_no_bukti || ''}
+                    onChange={(e) => updateKartuEntry('keluar_no_bukti', e.target.value)}
+                    placeholder="BNU55"
                     style={toolbarInputStyle}
                   />
                 </div>
@@ -2325,12 +3224,47 @@ export default function PersediaanPage({
                     style={toolbarInputStyle}
                   />
                 </div>
+              </div>
+
+              {/* Baris 4: Info Tambahan Gabungan BOSP & Keterangan */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 0.9fr 1.4fr', gap: '8px', fontSize: '11px' }}>
                 <div>
-                  <div style={miniLabelStyle}>No. Bukti Pengeluaran</div>
+                  <div style={miniLabelStyle}>Penyedia / Dari (Gabungan BOSP)</div>
                   <input
                     type="text"
-                    value={kartuDraft.entries?.[0]?.keluar_no_bukti || ''}
-                    onChange={(e) => updateKartuEntry('keluar_no_bukti', e.target.value)}
+                    value={kartuDraft.penyedia || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, penyedia: e.target.value })}
+                    placeholder={defaultPenyedia}
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>No. BA Penerimaan (BAST)</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.ba_penerimaan_nomor || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, ba_penerimaan_nomor: e.target.value })}
+                    placeholder="Otomatis BAST/No.Bukti"
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Tgl BA Penerimaan</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.ba_penerimaan_tanggal || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, ba_penerimaan_tanggal: e.target.value })}
+                    placeholder="Contoh: 01-09-2026"
+                    style={toolbarInputStyle}
+                  />
+                </div>
+                <div>
+                  <div style={miniLabelStyle}>Keterangan</div>
+                  <input
+                    type="text"
+                    value={kartuDraft.keterangan || ''}
+                    onChange={(e) => setKartuDraft({ ...kartuDraft, keterangan: e.target.value })}
+                    placeholder="Catatan tambahan (opsional)"
                     style={toolbarInputStyle}
                   />
                 </div>
@@ -2347,6 +3281,8 @@ export default function PersediaanPage({
                 pengurusName={pengurusName}
                 pengurusNip={pengurusNip}
                 tglDokumen={tglDokumen}
+                kotaTtd={kotaTtd}
+                defaultGudang={defaultGudang}
                 tahun={selectedYear}
                 showSignature={true}
               />
@@ -2802,11 +3738,13 @@ export default function PersediaanPage({
                             ? 'Buku Pengeluaran Persediaan'
                             : printMode === 'gabungan'
                               ? 'Laporan Gabungan Persediaan BOSP'
-                              : printMode === 'berita_acara'
-                                ? 'Berita Acara Stock Opname Persediaan'
-                                : printMode === 'kartu_all'
-                                  ? 'Kartu Persediaan Barang'
-                                  : 'Buku Penerimaan dan Pengeluaran Persediaan';
+                              : printMode === 'rekapitulasi'
+                                ? 'Rekapitulasi Sisa Stok Persediaan BHP'
+                                : printMode === 'berita_acara'
+                                  ? 'Berita Acara Stock Opname Persediaan'
+                                  : printMode === 'kartu_all'
+                                    ? 'Kartu Persediaan Barang'
+                                    : 'Buku Penerimaan dan Pengeluaran Persediaan';
                       printElementById('printable-persediaan-document', {
                         title: `${docLabel} ${periodSubtitle}`,
                         orientation: printMode === 'berita_acara' ? 'portrait' : 'landscape'
@@ -2852,6 +3790,7 @@ export default function PersediaanPage({
                   { id: 'pengeluaran', label: `Buku Pengeluaran (${filteredPengeluaran.length})` },
                   { id: 'penerimaan', label: `Buku Penerimaan (${filteredPenerimaan.length})` },
                   { id: 'gabungan', label: 'Laporan Gabungan BOSP' },
+                  { id: 'rekapitulasi', label: 'Rekapitulasi Stok (14 Kolom)' },
                   { id: 'berita_acara', label: 'Berita Acara Stock Opname' },
                   { id: 'kartu_all', label: `Kartu Persediaan (${allKartuCards.length})` },
                   { id: 'both', label: 'Penerimaan + Pengeluaran' }
@@ -2937,6 +3876,17 @@ export default function PersediaanPage({
                   pengurusName={pengurusName}
                   pengurusNip={pengurusNip}
                   tglDokumen={tglDokumen}
+                  kotaTtd={kotaTtd}
+                  defaultPenyedia={defaultPenyedia}
+                  defaultPenggunaan={defaultPenggunaan}
+                />
+              ) : printMode === 'rekapitulasi' ? (
+                <LembarCetakRekapitulasiPersediaan
+                  rekapData={rekapitulasiData}
+                  schoolName={schoolName}
+                  skpd={rekapSkpd || schoolName}
+                  kabKota={rekapKabKota}
+                  provinsi={rekapProvinsi}
                 />
               ) : printMode === 'berita_acara' ? (
                 <LembarCetakBeritaAcaraPersediaan
@@ -2946,6 +3896,9 @@ export default function PersediaanPage({
                   basisHitung={baBasisHitung}
                   tahun={selectedYear}
                   endMonth={normalizedRange.end}
+                  kabupaten={baKabupaten}
+                  dinas={baDinas}
+                  kecamatan={baKecamatan}
                   schoolFullName={baSchoolFullName}
                   schoolShortName={schoolName}
                   schoolAddress={baSchoolAddress}
@@ -2957,10 +3910,14 @@ export default function PersediaanPage({
                   kepsekName={kepsekName}
                   kepsekNip={kepsekNip}
                   kepsekPangkat={baKepsekPangkat}
+                  kepsekJabatan={baKepsekJabatan}
                   pengurusName={pengurusName}
                   pengurusNip={pengurusNip}
                   pengurusPangkat={baPengurusPangkat}
                   pengurusJabatan={baPengurusJabatan}
+                  kotaTtd={kotaTtd}
+                  logoKiri={baLogoKiri}
+                  logoKanan={baLogoKanan}
                 />
               ) : printMode === 'kartu_all' ? (
                 <LembarCetakKartuPersediaan
@@ -2971,6 +3928,8 @@ export default function PersediaanPage({
                   pengurusName={pengurusName}
                   pengurusNip={pengurusNip}
                   tglDokumen={tglDokumen}
+                  kotaTtd={kotaTtd}
+                  defaultGudang={defaultGudang}
                   tahun={selectedYear}
                   showSignature={true}
                 />
@@ -2990,6 +3949,9 @@ export default function PersediaanPage({
                       pengurusName={pengurusName}
                       pengurusNip={pengurusNip}
                       tglDokumen={tglDokumen}
+                      kotaTtd={kotaTtd}
+                      pengeluaranItems={filteredPengeluaran}
+                      showSisaKeterangan={printMode === 'both'}
                     />
                   )}
 
@@ -3011,6 +3973,7 @@ export default function PersediaanPage({
                       pengurusName={pengurusName}
                       pengurusNip={pengurusNip}
                       tglDokumen={tglDokumen}
+                      kotaTtd={kotaTtd}
                     />
                   )}
                 </>
@@ -3052,7 +4015,7 @@ export default function PersediaanPage({
           });
         }}
       />
-    </div>
+    </PersediaanSidebarLayout>
   );
 }
 

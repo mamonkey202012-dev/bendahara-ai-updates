@@ -119,7 +119,10 @@ export default function LembarCetakBeritaAcaraPersediaan({
   pengurusName = 'Nur Idawati, S.Pd.SD',
   pengurusNip = '19860518 202221 2 014',
   pengurusPangkat = 'IX (Sembilan)',
-  pengurusJabatan = 'Guru (Pengurus Barang Pembantu)'
+  pengurusJabatan = 'Guru (Pengurus Barang Pembantu)',
+  kotaTtd = 'Long Ikis',
+  logoKiri = '',
+  logoKanan = ''
 }) {
   const displayTahun = tahun && tahun !== 'all' ? tahun : '2026';
   const endMInt = Math.max(1, Math.min(12, parseInt(endMonth, 10) || 9));
@@ -128,7 +131,7 @@ export default function LembarCetakBeritaAcaraPersediaan({
   const displayKepsekJabatan = kepsekJabatan || `Kepala ${schoolShortName} (Kuasa Pengguna Barang)`;
   const terbilangDate = formatTerbilangLower(tglBeritaAcara);
 
-  // Hitung rekap 12 kode rekening resmi
+  // Hitung rekap 12 kode rekening resmi (+ kategori LAINNYA bila ada barang di luar 12 kode)
   const master12 = kodeRekeningList.length >= 12 ? kodeRekeningList.slice(0, 12) : DEFAULT_12_REKENING;
   const gabunganGroups = buildGabunganRowsByCategory(penerimaanItems, pengeluaranItems, master12);
 
@@ -156,9 +159,38 @@ export default function LembarCetakBeritaAcaraPersediaan({
       kode_rekening: code,
       nama_barang: ref.nama_barang,
       jumlah: Math.round(qty * 100) / 100,
-      nilai: Math.round(nilai)
+      nilai: Math.round(nilai),
+      itemCount: rows.length,
+      isOther: false
     };
   });
+
+  // Sertakan kelompok LAINNYA jika ada transaksi BHP di luar 12 kode rekening standar
+  const otherGrp = gabunganGroups.find((g) => g.kode_rekening === 'LAINNYA');
+  if (otherGrp && otherGrp.rows.length > 0) {
+    const rows = otherGrp.rows;
+    let qty = 0;
+    let nilai = 0;
+    if (basisHitung === 'penerimaan') {
+      qty = rows.reduce((s, r) => s + r.banyaknya_masuk, 0);
+      nilai = rows.reduce((s, r) => s + r.jumlah_nilai, 0);
+    } else if (basisHitung === 'pengeluaran') {
+      qty = rows.reduce((s, r) => s + r.banyaknya_keluar, 0);
+      nilai = rows.reduce((s, r) => s + r.banyaknya_keluar * r.harga_satuan, 0);
+    } else {
+      qty = rows.reduce((s, r) => s + r.sisa_qty, 0);
+      nilai = rows.reduce((s, r) => s + r.sisa_nilai, 0);
+    }
+    summaryRows.push({
+      no: summaryRows.length + 1,
+      kode_rekening: '-',
+      nama_barang: otherGrp.nama_kategori,
+      jumlah: Math.round(qty * 100) / 100,
+      nilai: Math.round(nilai),
+      itemCount: rows.length,
+      isOther: true
+    });
+  }
 
   const grandTotalNilai = summaryRows.reduce((s, r) => s + r.nilai, 0);
 
@@ -196,8 +228,8 @@ export default function LembarCetakBeritaAcaraPersediaan({
       >
         <div style={{ width: '64px', display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
           <img
-            src="/logo-paser.png"
-            alt="Logo Kabupaten Paser"
+            src={logoKiri || '/logo-paser.png'}
+            alt="Logo Daerah"
             style={{ width: '54px', height: 'auto', maxHeight: '64px', objectFit: 'contain' }}
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
@@ -217,7 +249,15 @@ export default function LembarCetakBeritaAcaraPersediaan({
         </div>
 
         <div style={{ width: '64px', display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
-          <TutWuriSvgLogo />
+          {logoKanan ? (
+            <img
+              src={logoKanan}
+              alt="Logo Sekolah / Instansi"
+              style={{ width: '56px', height: 'auto', maxHeight: '64px', objectFit: 'contain' }}
+            />
+          ) : (
+            <TutWuriSvgLogo />
+          )}
         </div>
       </div>
 
@@ -296,7 +336,7 @@ export default function LembarCetakBeritaAcaraPersediaan({
 
       {/* 5. Pernyataan Pemeriksaan Fisik */}
       <p style={{ margin: '0 0 10px 0', textAlign: 'justify' }}>
-        Telah melakukan pemeriksaan fisik berupa barang persediaan pada sekolah {schoolShortName} Dinas Pendidikan dan Kebudayaan Kabupaten Paser sebagai Berikut :
+        Telah melakukan pemeriksaan fisik berupa barang persediaan pada sekolah {schoolShortName} ({dinas} — {kabupaten.replace(/^PEMERINTAH\s+/i, '')}) sebagai berikut :
       </p>
       <p style={{ margin: '0 0 6px 0' }}>
         Jumlah barang persediaan yang kami hitung dihadapan pejabat tersebut adalah :
@@ -323,7 +363,7 @@ export default function LembarCetakBeritaAcaraPersediaan({
         </thead>
         <tbody>
           {summaryRows.map((row) => (
-            <tr key={row.kode_rekening}>
+            <tr key={`${row.no}-${row.kode_rekening}`}>
               <td style={{ ...baTd, textAlign: 'center' }}>{row.no}</td>
               <td style={{ ...baTd, textAlign: 'center', fontFamily: 'Consolas, monospace', fontSize: '10.5px' }}>
                 {row.kode_rekening}
@@ -384,7 +424,7 @@ export default function LembarCetakBeritaAcaraPersediaan({
         </div>
 
         <div style={{ width: '250px', textAlign: 'center' }}>
-          <div>Long Ikis, {tglBeritaAcara}</div>
+          <div>{kotaTtd || 'Long Ikis'}, {tglBeritaAcara}</div>
           <div>Pengurus Barang Pembantu,</div>
           <div style={{ height: '62px' }} />
           <div style={{ fontWeight: 'bold' }}>{pengurusName}</div>

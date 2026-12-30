@@ -1378,8 +1378,17 @@ def save_persediaan_item(data):
     try:
         item_id = data.get("id")
         item = None
+        is_existing = False
+        old_nama = ""
+        old_dok = ""
+        old_rek = ""
         if item_id:
             item = session.query(PersediaanBHP).filter(PersediaanBHP.id == item_id).first()
+            if item:
+                is_existing = True
+                old_nama = str(getattr(item, "nama_barang", None) or "").strip()
+                old_dok = str(getattr(item, "dokumen_nomor", None) or "").strip()
+                old_rek = str(getattr(item, "kode_rekening", None) or "").replace(" ", "").strip()
 
         if not item:
             item = PersediaanBHP()
@@ -1485,9 +1494,49 @@ def save_persediaan_item(data):
         setattr(item, "nip_pengurus_barang", str(data.get("nip_pengurus_barang") or "1993112122020122020").strip())
         setattr(item, "tgl_dokumen", str(data.get("tgl_dokumen") or "").strip())
 
+        # Sinkronisasi otomatis perubahan Nama Barang dari Buku Penerimaan ke Buku Pengeluaran
+        synced_pengeluaran_count = 0
+        new_nama = str(getattr(item, "nama_barang", None) or "").strip()
+        if (
+            is_existing
+            and getattr(item, "jenis_transaksi", None) == "penerimaan"
+            and new_nama
+            and old_nama
+            and new_nama != old_nama
+        ):
+            linked_keluar = session.query(PersediaanBHP).filter(
+                PersediaanBHP.jenis_transaksi == "pengeluaran",
+                PersediaanBHP.sumber_penerimaan_id == item.id
+            ).all()
+            seen_ids = set()
+            for k in linked_keluar:
+                if str(getattr(k, "nama_barang", None) or "").strip() != new_nama:
+                    setattr(k, "nama_barang", new_nama)
+                    synced_pengeluaran_count += 1
+                seen_ids.add(k.id)
+
+            # Fallback untuk baris pengeluaran lama yang belum memiliki sumber_penerimaan_id
+            fallback_keluar = session.query(PersediaanBHP).filter(
+                PersediaanBHP.jenis_transaksi == "pengeluaran",
+                PersediaanBHP.sumber_penerimaan_id.is_(None),
+                PersediaanBHP.nama_barang == old_nama
+            ).all()
+            for k in fallback_keluar:
+                if k.id in seen_ids:
+                    continue
+                k_dok = str(getattr(k, "dokumen_nomor", None) or "").strip()
+                k_rek = str(getattr(k, "kode_rekening", None) or "").replace(" ", "").strip()
+                if (not old_dok or k_dok == old_dok) and (not old_rek or not k_rek or k_rek == old_rek):
+                    setattr(k, "nama_barang", new_nama)
+                    synced_pengeluaran_count += 1
+
         session.commit()
         session.refresh(item)
-        return {"success": True, "data": item.to_dict()}
+        return {
+            "success": True,
+            "data": item.to_dict(),
+            "synced_pengeluaran_count": synced_pengeluaran_count
+        }
     except Exception as e:
         session.rollback()
         logger.error(f"Gagal menyimpan item Persediaan BHP: {e}")

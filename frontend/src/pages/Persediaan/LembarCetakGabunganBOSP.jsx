@@ -49,46 +49,152 @@ function computePeriodMeta(startMonth, endMonth, tahun) {
   return { periodeLabel, rangeText, bulanRight, lastDay, endMonthName: NAMA_BULAN_TITLE[m2 - 1] };
 }
 
+function normalizeText(val) {
+  return String(val || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function normalizeKodeRek(val) {
+  return String(val || '').replace(/\s+/g, '').trim();
+}
+
+function resolveCategoryCode(item, categories) {
+  const rawCode = normalizeKodeRek(item.kode_rekening);
+  const validCodes = new Set(categories.map((c) => normalizeKodeRek(c.kode_rekening)));
+  if (rawCode && validCodes.has(rawCode)) return rawCode;
+
+  // Fallback pencocokan berdasarkan kategori_barang atau nama_barang (mis. "kertas cover" -> Kertas dan cover)
+  const kat = normalizeText(item.kategori_barang);
+  const nama = normalizeText(item.nama_barang);
+
+  if (kat) {
+    const exactKat = categories.find((c) => normalizeText(c.nama_barang) === kat);
+    if (exactKat) return normalizeKodeRek(exactKat.kode_rekening);
+
+    const partialKat = categories.find((c) => {
+      const cn = normalizeText(c.nama_barang);
+      return cn.includes(kat) || kat.includes(cn) ||
+        (kat.includes('kertas') && cn.includes('kertas')) ||
+        (kat.includes('atk') && cn.includes('alat tulis')) ||
+        (kat.includes('komputer') && cn.includes('komputer')) ||
+        (kat.includes('tinta') && cn.includes('komputer')) ||
+        (kat.includes('listrik') && cn.includes('listrik')) ||
+        (kat.includes('cetak') && cn.includes('cetak')) ||
+        (kat.includes('pos') && cn.includes('pos')) ||
+        (kat.includes('olahraga') && cn.includes('olah raga')) ||
+        (kat.includes('olah raga') && cn.includes('olah raga')) ||
+        (kat.includes('perabot') && cn.includes('perabot')) ||
+        (kat.includes('bangunan') && cn.includes('bangunan')) ||
+        (kat.includes('bakar') && cn.includes('bakar')) ||
+        (kat.includes('uks') && cn.includes('uks')) ||
+        (kat.includes('rumput') && cn.includes('rumput'));
+    });
+    if (partialKat) return normalizeKodeRek(partialKat.kode_rekening);
+  }
+
+  // Fallback ringan jika kode_rekening & kategori_barang sama-sama kosong
+  if (!rawCode && nama) {
+    if (nama.includes('kertas') || nama.includes('hvs') || nama.includes('cover') || nama.includes('bufalo')) {
+      return '5.1.02.01.01.0025';
+    }
+    if (nama.includes('tinta') || nama.includes('toner') || nama.includes('hdmi') || nama.includes('usb')) {
+      return '5.1.02.01.01.0029';
+    }
+    if (nama.includes('spidol') || nama.includes('pulpen') || nama.includes('map ') || nama.includes('stiky')) {
+      return '5.1.02.01.01.0024';
+    }
+  }
+
+  return rawCode;
+}
+
 /**
  * Membangun baris gabungan Penerimaan + Pengeluaran dikelompokkan berdasarkan 12 kategori rekening BHP.
  */
-export function buildGabunganRowsByCategory(penerimaanItems = [], pengeluaranItems = [], kodeRekeningList = []) {
+export function buildGabunganRowsByCategory(
+  penerimaanItems = [],
+  pengeluaranItems = [],
+  kodeRekeningList = [],
+  defaults = {}
+) {
+  const defaultPenyedia = defaults.defaultPenyedia || 'Penyedia Barang / SIPLah';
+  const defaultPenggunaan = defaults.defaultPenggunaan || 'Guru dan Tendik';
   const categories = kodeRekeningList.length > 0 ? kodeRekeningList : DEFAULT_12_CATEGORIES;
 
-  // Pasangkan item pengeluaran ke item penerimaan
+  // Pass 1: kelompokkan seluruh pengeluaran yang terhubung langsung lewat sumber_penerimaan_id
   const usedKeluarIds = new Set();
+  const keluarBySumber = new Map();
+  pengeluaranItems.forEach((k, kIdx) => {
+    const kKey = k.id ?? `k-${kIdx}`;
+    if (k.sumber_penerimaan_id !== undefined && k.sumber_penerimaan_id !== null && k.sumber_penerimaan_id !== '') {
+      const pid = String(k.sumber_penerimaan_id);
+      if (!keluarBySumber.has(pid)) keluarBySumber.set(pid, []);
+      keluarBySumber.get(pid).push(k);
+      usedKeluarIds.add(kKey);
+    }
+  });
+
   const combinedItems = [];
 
-  penerimaanItems.forEach((p) => {
-    const matchedKeluar =
-      pengeluaranItems.find((k) => !usedKeluarIds.has(k.id) && k.sumber_penerimaan_id === p.id) ||
-      pengeluaranItems.find(
-        (k) =>
-          !usedKeluarIds.has(k.id) &&
-          k.nama_barang === p.nama_barang &&
-          k.dokumen_nomor === p.dokumen_nomor &&
-          k.kode_rekening === p.kode_rekening
-      ) ||
-      pengeluaranItems.find(
-        (k) => !usedKeluarIds.has(k.id) && k.nama_barang === p.nama_barang && k.kode_rekening === p.kode_rekening
-      );
-
-    if (matchedKeluar) usedKeluarIds.add(matchedKeluar.id);
-
+  penerimaanItems.forEach((p, pIdx) => {
     const saldoAwal = Number(p.saldo_awal) || 0;
     const masukQty = Number(p.jumlah) || 0;
-    const hargaSatuan = Number(p.harga_satuan) || Number(matchedKeluar?.harga_satuan) || 0;
+    const available = saldoAwal + masukQty;
+    const pKey = p.id !== undefined && p.id !== null ? String(p.id) : `p-${pIdx}`;
+
+    let matchedList = keluarBySumber.get(pKey) ? [...keluarBySumber.get(pKey)] : [];
+    let keluarQty = matchedList.reduce((s, k) => s + (Number(k.jumlah) || 0), 0);
+
+    // Pass 2: fallback pencocokan nama+dokumen+rekening lalu nama+rekening
+    if (matchedList.length === 0) {
+      const pName = normalizeText(p.nama_barang);
+      const pDoc = normalizeText(p.dokumen_nomor);
+      const pRek = normalizeKodeRek(p.kode_rekening);
+
+      if (pName && pDoc) {
+        pengeluaranItems.forEach((k, kIdx) => {
+          const kKey = k.id ?? `k-${kIdx}`;
+          if (usedKeluarIds.has(kKey) || keluarQty >= available) return;
+          if (
+            normalizeText(k.nama_barang) === pName &&
+            normalizeText(k.dokumen_nomor) === pDoc &&
+            (!pRek || !normalizeKodeRek(k.kode_rekening) || normalizeKodeRek(k.kode_rekening) === pRek)
+          ) {
+            matchedList.push(k);
+            keluarQty += Number(k.jumlah) || 0;
+            usedKeluarIds.add(kKey);
+          }
+        });
+      }
+
+      if (matchedList.length === 0 && pName) {
+        pengeluaranItems.forEach((k, kIdx) => {
+          const kKey = k.id ?? `k-${kIdx}`;
+          if (usedKeluarIds.has(kKey) || keluarQty >= available) return;
+          if (
+            normalizeText(k.nama_barang) === pName &&
+            (!pRek || !normalizeKodeRek(k.kode_rekening) || normalizeKodeRek(k.kode_rekening) === pRek)
+          ) {
+            matchedList.push(k);
+            keluarQty += Number(k.jumlah) || 0;
+            usedKeluarIds.add(kKey);
+          }
+        });
+      }
+    }
+
+    const firstKeluar = matchedList[0] || null;
+    const hargaSatuan = Number(p.harga_satuan) || Number(firstKeluar?.harga_satuan) || 0;
     const masukNilai = Number(p.nilai_total) || masukQty * hargaSatuan;
-    const keluarQty = matchedKeluar ? Number(matchedKeluar.jumlah) || 0 : 0;
-    const sisaQty = Math.max(0, saldoAwal + masukQty - keluarQty);
+    const sisaQty = Math.max(0, available - keluarQty);
+    const resolvedRek = resolveCategoryCode(p, categories);
 
     combinedItems.push({
-      id: `in-${p.id}`,
-      kode_rekening: (p.kode_rekening || '').replace(/\s+/g, '').trim(),
+      id: `in-${p.id ?? pIdx}`,
+      kode_rekening: resolvedRek,
       kategori_barang: p.kategori_barang || '',
       saldo_awal: saldoAwal,
       terima_tanggal: p.tanggal || '',
-      dari: p.penyedia || 'Penyedia Barang / SIPLah',
+      dari: p.penyedia || defaultPenyedia,
       dokumen_nomor: p.dokumen_nomor || '-',
       banyaknya_masuk: masukQty,
       nama_barang: p.nama_barang || '',
@@ -97,25 +203,27 @@ export function buildGabunganRowsByCategory(penerimaanItems = [], pengeluaranIte
       jumlah_nilai: masukNilai,
       ba_nomor: p.ba_penerimaan_nomor || (p.dokumen_nomor ? `BAST/${p.dokumen_nomor}` : '-'),
       ba_tanggal: p.ba_penerimaan_tanggal || p.tanggal || '',
-      diserahkan_kepada: matchedKeluar?.penggunaan || p.penggunaan || 'Guru dan Tendik',
+      diserahkan_kepada: firstKeluar?.penggunaan || p.penggunaan || defaultPenggunaan,
       banyaknya_keluar: keluarQty,
-      tanggal_penyerahan: matchedKeluar?.tanggal || '',
+      tanggal_penyerahan: firstKeluar?.tanggal || '',
       sisa_qty: sisaQty,
       sisa_nilai: sisaQty * hargaSatuan
     });
   });
 
   // Tambahkan pengeluaran mandiri yang tidak punya pasangan penerimaan
-  pengeluaranItems.forEach((k) => {
-    if (usedKeluarIds.has(k.id)) return;
+  pengeluaranItems.forEach((k, kIdx) => {
+    const kKey = k.id ?? `k-${kIdx}`;
+    if (usedKeluarIds.has(kKey)) return;
     const saldoAwal = Number(k.saldo_awal) || 0;
     const keluarQty = Number(k.jumlah) || 0;
     const hargaSatuan = Number(k.harga_satuan) || 0;
     const sisaQty = Math.max(0, saldoAwal - keluarQty);
+    const resolvedRek = resolveCategoryCode(k, categories);
 
     combinedItems.push({
-      id: `out-${k.id}`,
-      kode_rekening: (k.kode_rekening || '').replace(/\s+/g, '').trim(),
+      id: `out-${k.id ?? kIdx}`,
+      kode_rekening: resolvedRek,
       kategori_barang: k.kategori_barang || '',
       saldo_awal: saldoAwal,
       terima_tanggal: '',
@@ -128,7 +236,7 @@ export function buildGabunganRowsByCategory(penerimaanItems = [], pengeluaranIte
       jumlah_nilai: 0,
       ba_nomor: k.ba_penerimaan_nomor || '-',
       ba_tanggal: k.ba_penerimaan_tanggal || '',
-      diserahkan_kepada: k.penggunaan || 'Guru dan Tendik',
+      diserahkan_kepada: k.penggunaan || defaultPenggunaan,
       banyaknya_keluar: keluarQty,
       tanggal_penyerahan: k.tanggal || '',
       sisa_qty: sisaQty,
@@ -138,7 +246,7 @@ export function buildGabunganRowsByCategory(penerimaanItems = [], pengeluaranIte
 
   // Kelompokkan per kategori 12 kode rekening resmi
   const grouped = categories.map((cat, idx) => {
-    const code = (cat.kode_rekening || '').replace(/\s+/g, '').trim();
+    const code = normalizeKodeRek(cat.kode_rekening);
     const rows = combinedItems.filter((item) => item.kode_rekening === code);
     return {
       roman: ROMAN_NUMERALS[idx] || String(idx + 1),
@@ -183,7 +291,10 @@ export default function LembarCetakGabunganBOSP({
   kepsekNip = '19800810 200502 1 004',
   pengurusName = 'Nur Idawati, S.Pd.SD',
   pengurusNip = '19860518 202221 2 014',
-  tglDokumen = ''
+  tglDokumen = '',
+  kotaTtd = 'Long Ikis',
+  defaultPenyedia = 'Penyedia Barang / SIPLah',
+  defaultPenggunaan = 'Guru dan Tendik'
 }) {
   const displayTahun = tahun && tahun !== 'all' ? tahun : '2026';
   const periodMeta = computePeriodMeta(startMonth, endMonth, displayTahun);
@@ -191,7 +302,10 @@ export default function LembarCetakGabunganBOSP({
   const bulanRight = customBulanLabel || periodMeta.bulanRight;
   const defaultDocDate = tglDokumen || `${periodMeta.lastDay} ${periodMeta.endMonthName} ${displayTahun}`;
 
-  const allGroups = buildGabunganRowsByCategory(penerimaanItems, pengeluaranItems, kodeRekeningList);
+  const allGroups = buildGabunganRowsByCategory(penerimaanItems, pengeluaranItems, kodeRekeningList, {
+    defaultPenyedia,
+    defaultPenggunaan
+  });
   const visibleGroups = showEmptyCategories
     ? allGroups
     : allGroups.filter((g) => g.rows.length > 0);
@@ -438,7 +552,7 @@ export default function LembarCetakGabunganBOSP({
         </div>
 
         <div style={{ width: '250px', textAlign: 'center' }}>
-          <div>Long Ikis, {defaultDocDate}</div>
+          <div>{kotaTtd || 'Long Ikis'}, {defaultDocDate}</div>
           <div style={{ fontWeight: 'bold', marginTop: '2px' }}>Pengurus Barang Pembantu</div>
           <div style={{ height: '54px' }} />
           <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>{pengurusName}</div>

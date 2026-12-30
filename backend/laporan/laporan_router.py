@@ -1,5 +1,6 @@
+import io
 import logging
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, send_file
 try:
     from .laporan_service import (
         get_all_referensi,
@@ -443,6 +444,35 @@ def route_import_persediaan_pdf_confirm():
         return jsonify(result), status_code
     except Exception as e:
         logger.error(f"Error route_import_persediaan_pdf_confirm: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@laporan_bp.route("/laporan/persediaan/rekapitulasi/export-xlsx", methods=["POST"])
+def route_export_persediaan_rekapitulasi_xlsx():
+    """Menghasilkan file XLSX 1 sheet 'REKAPITULASI PERSEDIAAN' (14 kolom, siap arsip)."""
+    try:
+        payload = request.get_json(force=True, silent=True) or {}
+        try:
+            from .rekapitulasi_excel import build_rekapitulasi_xlsx_bytes
+        except ImportError:
+            try:
+                from laporan.rekapitulasi_excel import build_rekapitulasi_xlsx_bytes
+            except ImportError:
+                from backend.laporan.rekapitulasi_excel import build_rekapitulasi_xlsx_bytes
+
+        xlsx_bytes = build_rekapitulasi_xlsx_bytes(payload)
+        file_name = str(payload.get("file_name") or "REKAPITULASI_PERSEDIAAN.xlsx").strip()
+        if not file_name.lower().endswith(".xlsx"):
+            file_name += ".xlsx"
+
+        return send_file(
+            io.BytesIO(xlsx_bytes),
+            as_attachment=True,
+            download_name=file_name,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    except Exception as e:
+        logger.error(f"Error route_export_persediaan_rekapitulasi_xlsx: {e}")
         return jsonify({"success": False, "error": str(e)}), 500
 
 

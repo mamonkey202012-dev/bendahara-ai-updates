@@ -688,4 +688,532 @@ body {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+
+  .lembar-cetak-rekapitulasi {
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .rk-table {
+    font-size: 7.4pt !important;
+  }
+  .rk-th,
+  .rk-td {
+    padding: 2.5px 3.5px !important;
+    border-color: #000000 !important;
+  }
+  .rk-subtotal-row td {
+    background: #dbeafe !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .rk-cat-row td {
+    background: #e5e7eb !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .rk-grand-total-row td {
+    background: #bfdbfe !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* ==========================================================================
+   Rekapitulasi Sisa Stok Persediaan BHP (14 Kolom Bernomor 1–14)
+   ========================================================================== */
+.lembar-cetak-rekapitulasi {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #000000;
+  font-family: Calibri, Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10px;
+  line-height: 1.3;
+  box-sizing: border-box;
+  padding: 14px 16px;
+}
+
+.rk-kop {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.rk-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  letter-spacing: 0.3px;
+}
+
+.rk-school {
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.rk-period {
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.rk-meta-table {
+  border-collapse: collapse;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.rk-meta-label {
+  width: 72px;
+  padding: 1px 0;
+}
+
+.rk-meta-sep {
+  width: 12px;
+  text-align: center;
+  padding: 1px 0;
+}
+
+.rk-meta-val {
+  padding: 1px 0;
+}
+
+.rk-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1.5px solid #000000;
+  font-size: 9.2px;
+}
+
+.rk-th {
+  border: 1px solid #000000;
+  padding: 4px 4px;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+  background: #ffffff;
+  color: #000000;
+}
+
+.rk-col-num {
+  padding: 2px 2px;
+  font-size: 8.5px;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.rk-td {
+  border: 1px solid #000000;
+  padding: 3.5px 5px;
+  color: #000000;
+  vertical-align: middle;
+}
+
+.rk-center { text-align: center; }
+.rk-left { text-align: left; }
+.rk-right { text-align: right; white-space: nowrap; }
+.rk-bold { font-weight: 700; }
+
+.rk-cat-cell {
+  background: #d9d9d9;
+  font-weight: 700;
+  text-align: left;
+  padding: 4px 7px;
+}
+
+.rk-nihil-row td {
+  color: #1e293b;
+}
+
+.rk-subtotal-row td {
+  background: #9dc3e6;
+  font-weight: 700;
+}
+
+.rk-grand-total-row td {
+  background: #bdd7ee;
+  font-weight: 800;
+  border-top: 1.5px solid #000000;
+  border-bottom: 1.5px solid #000000;
+  padding: 5px 5px;
+}
+
+/* ==========================================================================
+   Persediaan Sidebar + Clean Light Workspace (Matches Reference Layout)
+   ========================================================================== */
+.pers-shell {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  min-height: calc(100vh - 54px);
+  width: 100%;
+  background: #f4f6fb;
+  position: relative;
+  z-index: 1;
+}
+
+.pers-sidebar {
+  background: #0b1120;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: 46px;
+  height: calc(100vh - 46px);
+  overflow-y: auto;
+}
+
+.pers-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pers-nav-group-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  padding: 0 10px 6px;
+  text-transform: uppercase;
+}
+
+.pers-nav-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-family: inherit;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pers-nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.pers-nav-item.is-active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.pers-nav-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.pers-nav-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.pers-nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pers-step-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pers-nav-count {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+}
+.pers-nav-count.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.pers-main {
+  background: #f4f6fb;
+  color: #0f172a;
+  padding: 18px 22px 48px;
+  min-width: 0;
+}
+
+/* Override glass-card & theme text inside light Persediaan workspace */
+.pers-main .glass-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  backdrop-filter: none;
+  color: #0f172a;
+}
+
+.pers-main .btn-secondary {
+  background: #ffffff;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+.pers-main .btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.pers-white-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.pers-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pers-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.pers-kpi-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 5px;
+}
+
+.pers-kpi-value {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pers-kpi-sub {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.pers-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pers-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pers-step-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 14px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pers-step-card:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.09);
+  transform: translateY(-2px);
+}
+
+.pers-step-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pers-step-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.pers-step-desc {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.pers-snap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.pers-snap-table thead th {
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pers-snap-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.pers-snap-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.pers-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+
+.pers-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pers-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pers-field > span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.pers-field input {
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pers-field input:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Scope light styling for inline tables inside Persediaan workspace */
+.pers-main {
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --border-subtle: #e2e8f0;
+}
+
+@media (max-width: 1240px) {
+  .pers-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pers-steps-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .pers-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pers-sidebar {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pers-nav-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pers-nav-group-title {
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .pers-form-grid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pers-kpi-grid,
+  .pers-steps-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

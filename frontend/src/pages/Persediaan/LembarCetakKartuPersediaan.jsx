@@ -307,7 +307,9 @@ export default function LembarCetakKartuPersediaan({
   pengurusNip = '1993112122020122020',
   tglDokumen = '',
   tahun = '2026',
-  showSignature = true
+  showSignature = true,
+  kotaTtd = 'Long Ikis',
+  defaultGudang = 'Gudang Sekolah'
 }) {
   const displayTahun = tahun && tahun !== 'all' ? tahun : '2026';
   const defaultDocDate = tglDokumen || `31 Desember ${displayTahun}`;
@@ -331,7 +333,7 @@ export default function LembarCetakKartuPersediaan({
       ) : (
         cards.map((card, idx) => (
           <React.Fragment key={card.key || idx}>
-            <KartuPersediaanSingle card={card} schoolName={schoolName} />
+            <KartuPersediaanSingle card={{ ...card, gudang: card.gudang || defaultGudang }} schoolName={schoolName} />
             {/* Pisahkan halaman setiap 2 kartu persediaan agar pas A4 Landscape seperti contoh */}
             {idx > 0 && idx % 2 === 1 && idx < cards.length - 1 && (
               <div className="print-page-break" style={{ margin: '10px 0' }} />
@@ -364,7 +366,7 @@ export default function LembarCetakKartuPersediaan({
           </div>
 
           <div style={{ width: '250px', textAlign: 'center' }}>
-            <div>Long Ikis, {defaultDocDate}</div>
+            <div>{kotaTtd || 'Long Ikis'}, {defaultDocDate}</div>
             <div style={{ fontWeight: 'bold', marginTop: '2px' }}>Pengurus Barang</div>
             <div style={{ height: '52px' }} />
             <div style={{ fontWeight: 'bold', textDecoration: 'underline' }}>{pengurusName}</div>
