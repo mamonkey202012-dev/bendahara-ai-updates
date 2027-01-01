@@ -1,6 +1,11 @@
 import React from 'react';
 import { formatRupiah } from '../../../services/api';
-import { angkaTerbilang } from './laporanConstants';
+import { angkaTerbilang, normalizeSatuanBBJ } from './laporanConstants';
+
+const NAMA_BULAN_LIST = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
 
 /**
  * Komponen Dokumen Cetak: DAFTAR TANDA TERIMA BIAYA JASA
@@ -24,12 +29,45 @@ export default function TandaTerimaJasa({
   const totalPengeluaran = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 0;
   const vol = Number(volKerja) > 0 ? Number(volKerja) : 1;
 
-  // Normalisasi teks satuan
-  let satuanLabel = 'Bulan';
-  if (satuanKerja === 'Per Hari' || satuanKerja === 'Hari') satuanLabel = 'Hari';
-  if (satuanKerja === 'Per Jam' || satuanKerja === 'Jam') satuanLabel = 'Jam';
+  const { label: satuanLabel, per: satuanPer } = normalizeSatuanBBJ(satuanKerja);
+  const customPerUnit = Number(spjData.biaya_satuan_pekerja) > 0 ? Number(spjData.biaya_satuan_pekerja) : 0;
+  const biayaSatuan = customPerUnit > 0 ? customPerUnit : Math.round(totalPengeluaran / vol);
+  const keteranganPembagian = (spjData.keterangan_pembagian || '').trim();
+  const isRincianPerPeriode = Boolean(spjData.rincian_per_periode) && vol > 1;
+  const rowCount = isRincianPerPeriode ? Math.min(24, Math.max(1, Math.round(vol))) : 1;
 
-  const biayaSatuan = Math.round(totalPengeluaran / vol);
+  const periodeSummaryText = keteranganPembagian
+    || (vol > 1 ? `${vol} ${satuanLabel} × ${formatRupiah(biayaSatuan)} / ${satuanPer}` : `1 ${satuanLabel}`);
+
+  const tableRows = isRincianPerPeriode
+    ? Array.from({ length: rowCount }, (_, i) => {
+        const periodeLabel = satuanLabel.toLowerCase() === 'bulan' && rowCount === 12
+          ? `${NAMA_BULAN_LIST[i]} ${voucher.tahun || '2026'}`
+          : `${satuanLabel} ke-${i + 1}`;
+        const rowTotal = customPerUnit > 0
+          ? biayaSatuan
+          : (i === rowCount - 1
+              ? Math.max(0, totalPengeluaran - biayaSatuan * (rowCount - 1))
+              : biayaSatuan);
+        return {
+          no: i + 1,
+          volText: `1 ${satuanLabel}`,
+          periodeText: keteranganPembagian ? `${periodeLabel} (${keteranganPembagian})` : periodeLabel,
+          hargaSatuan: biayaSatuan,
+          total: rowTotal
+        };
+      })
+    : [
+        {
+          no: 1,
+          volText: `${vol} ${satuanLabel}`,
+          periodeText: periodeSummaryText,
+          hargaSatuan: biayaSatuan,
+          total: totalPengeluaran
+        }
+      ];
+
+  const brutoTotal = tableRows.reduce((s, r) => s + r.total, 0);
   const tanggalVoucher = voucher.tanggal || '06/05/2026';
   const namaPekerjaDisplay = pekerjaName || spjData.nama_vendor || "Nur Jannah, S.Pd";
   const jabatanDisplay = jabatanPekerja || voucher.referensi_objek || voucher.uraian || "Pekerja Jasa Administrasi";
@@ -37,12 +75,12 @@ export default function TandaTerimaJasa({
 
   const isDipungutPajak = spjData.pajak_status === 'dipungut';
   const nominalPajak = isDipungutPajak ? (Number(spjData.pajak_nominal) || 0) : 0;
-  const nominalNetto = isDipungutPajak && nominalPajak > 0 ? (Number(spjData.pajak_netto) || Math.max(0, totalPengeluaran - nominalPajak)) : totalPengeluaran;
+  const nominalNetto = isDipungutPajak && nominalPajak > 0 ? (Number(spjData.pajak_netto) || Math.max(0, brutoTotal - nominalPajak)) : brutoTotal;
   const hasTax = isDipungutPajak && nominalPajak > 0;
   const pajakLabel = (spjData.pajak_tipe || 'PPh 21').toUpperCase();
   const pajakNtpn = spjData.pajak_ntpn ? `(NTPN: ${spjData.pajak_ntpn})` : '';
 
-  const terbilangStr = `*${angkaTerbilang(hasTax ? nominalNetto : totalPengeluaran).toLowerCase()}*`;
+  const terbilangStr = `*${angkaTerbilang(hasTax ? nominalNetto : brutoTotal).toLowerCase()}*`;
 
   return (
     <div className="tanda-terima-jasa-container" style={{
@@ -101,70 +139,83 @@ export default function TandaTerimaJasa({
       }}>
         <thead>
           <tr style={{ background: '#f8fafc', borderBottom: '1.5px solid #000000' }}>
-            <th style={{ width: '35px', padding: '6px 4px', textAlign: 'center', borderRight: '1px solid #000000' }}>
+            <th style={{ width: '30px', padding: '6px 4px', textAlign: 'center', borderRight: '1px solid #000000' }}>
               No
             </th>
-            <th style={{ width: '170px', padding: '6px 8px', textAlign: 'left', borderRight: '1px solid #000000' }}>
+            <th style={{ width: '140px', padding: '6px 7px', textAlign: 'left', borderRight: '1px solid #000000' }}>
               Nama Pekerja
             </th>
-            <th style={{ width: '180px', padding: '6px 8px', textAlign: 'left', borderRight: '1px solid #000000' }}>
+            <th style={{ width: '145px', padding: '6px 7px', textAlign: 'left', borderRight: '1px solid #000000' }}>
               Jabatan / Kategori
             </th>
-            <th style={{ width: '85px', padding: '6px 6px', textAlign: 'center', borderRight: '1px solid #000000' }}>
+            <th style={{ width: '68px', padding: '6px 5px', textAlign: 'center', borderRight: '1px solid #000000' }}>
               Vol. Kerja
             </th>
-            <th style={{ width: '115px', padding: '6px 8px', textAlign: 'right', borderRight: '1px solid #000000' }}>
-              Biaya / Satuan
+            <th style={{ width: '115px', padding: '6px 7px', textAlign: 'left', borderRight: '1px solid #000000' }}>
+              Periode / Pembagian
             </th>
-            <th style={{ width: '115px', padding: '6px 8px', textAlign: 'right', borderRight: '1px solid #000000' }}>
+            <th style={{ width: '98px', padding: '6px 7px', textAlign: 'right', borderRight: '1px solid #000000' }}>
+              Biaya / {satuanLabel}
+            </th>
+            <th style={{ width: '100px', padding: '6px 7px', textAlign: 'right', borderRight: '1px solid #000000' }}>
               Total
             </th>
-            <th style={{ width: '90px', padding: '6px 6px', textAlign: 'left' }}>
+            <th style={{ width: '76px', padding: '6px 6px', textAlign: 'left' }}>
               Tandatangan
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr style={{ borderBottom: '1.5px solid #000000' }}>
-            <td style={{ padding: '8px 4px', textAlign: 'center', borderRight: '1px solid #000000', verticalAlign: 'middle' }}>
-              1
-            </td>
-            <td style={{ padding: '8px 8px', borderRight: '1px solid #000000', fontWeight: 'bold', verticalAlign: 'middle' }}>
-              {namaPekerjaDisplay}
-            </td>
-            <td style={{ padding: '8px 8px', borderRight: '1px solid #000000', verticalAlign: 'middle' }}>
-              {jabatanDisplay}
-            </td>
-            <td style={{ padding: '8px 6px', textAlign: 'center', borderRight: '1px solid #000000', verticalAlign: 'middle' }}>
-              {vol} {satuanLabel}
-            </td>
-            <td style={{ padding: '8px 8px', textAlign: 'right', borderRight: '1px solid #000000', verticalAlign: 'middle' }}>
-              {formatRupiah(biayaSatuan)}
-            </td>
-            <td style={{ padding: '8px 8px', textAlign: 'right', borderRight: '1px solid #000000', fontWeight: 'bold', verticalAlign: 'middle' }}>
-              {formatRupiah(totalPengeluaran)}
-            </td>
-            <td style={{ padding: '8px 8px', textAlign: 'left', verticalAlign: 'middle', fontSize: '10px' }}>
-              1. ....
-            </td>
-          </tr>
+          {tableRows.map((row, idx) => (
+            <tr
+              key={row.no}
+              style={{
+                borderBottom: idx === tableRows.length - 1 ? '1.5px solid #000000' : '1px solid #000000'
+              }}
+            >
+              <td style={{ padding: '6px 4px', textAlign: 'center', borderRight: '1px solid #000000', verticalAlign: 'middle' }}>
+                {row.no}
+              </td>
+              <td style={{ padding: '6px 7px', borderRight: '1px solid #000000', fontWeight: 'bold', verticalAlign: 'middle' }}>
+                {namaPekerjaDisplay}
+              </td>
+              <td style={{ padding: '6px 7px', borderRight: '1px solid #000000', verticalAlign: 'middle' }}>
+                {jabatanDisplay}
+              </td>
+              <td style={{ padding: '6px 5px', textAlign: 'center', borderRight: '1px solid #000000', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                {row.volText}
+              </td>
+              <td style={{ padding: '6px 7px', borderRight: '1px solid #000000', verticalAlign: 'middle', fontSize: '9.8px' }}>
+                {row.periodeText}
+              </td>
+              <td style={{ padding: '6px 7px', textAlign: 'right', borderRight: '1px solid #000000', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                {formatRupiah(row.hargaSatuan)}
+              </td>
+              <td style={{ padding: '6px 7px', textAlign: 'right', borderRight: '1px solid #000000', fontWeight: 'bold', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                {formatRupiah(row.total)}
+              </td>
+              <td style={{ padding: '6px 6px', textAlign: 'left', verticalAlign: 'middle', fontSize: '9.8px', whiteSpace: 'nowrap' }}>
+                {row.no}. ....
+              </td>
+            </tr>
+          ))}
         </tbody>
         <tfoot>
           <tr style={{ fontWeight: 'bold' }}>
-            <td colSpan="5" style={{ padding: '7px 10px', textAlign: 'right', borderRight: '1px solid #000000' }}>
+            <td colSpan="6" style={{ padding: '7px 10px', textAlign: 'right', borderRight: '1px solid #000000' }}>
               JUMLAH BRUTO :
             </td>
-            <td style={{ padding: '7px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: hasTax ? '#000000' : '#1d4ed8' }}>
-              {formatRupiah(totalPengeluaran)}
+            <td style={{ padding: '7px 7px', textAlign: 'right', borderRight: '1px solid #000000', color: hasTax ? '#000000' : '#1d4ed8', whiteSpace: 'nowrap' }}>
+              {formatRupiah(brutoTotal)}
             </td>
             <td style={{ padding: '7px 6px' }}></td>
           </tr>
           {hasTax && (
             <tr style={{ fontWeight: 'bold' }}>
-              <td colSpan="5" style={{ padding: '6px 10px', textAlign: 'right', borderRight: '1px solid #000000', color: '#000000' }}>
+              <td colSpan="6" style={{ padding: '6px 10px', textAlign: 'right', borderRight: '1px solid #000000', color: '#000000' }}>
                 POTONGAN PAJAK ({pajakLabel}) {pajakNtpn} :
               </td>
-              <td style={{ padding: '6px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: '#000000' }}>
+              <td style={{ padding: '6px 7px', textAlign: 'right', borderRight: '1px solid #000000', color: '#000000', whiteSpace: 'nowrap' }}>
                 - {formatRupiah(nominalPajak)}
               </td>
               <td style={{ padding: '6px 6px' }}></td>
@@ -172,10 +223,10 @@ export default function TandaTerimaJasa({
           )}
           {hasTax && (
             <tr style={{ fontWeight: 'bold', borderTop: '1.5px solid #000000' }}>
-              <td colSpan="5" style={{ padding: '7px 10px', textAlign: 'right', borderRight: '1px solid #000000' }}>
+              <td colSpan="6" style={{ padding: '7px 10px', textAlign: 'right', borderRight: '1px solid #000000' }}>
                 JUMLAH DITERIMA BERSIH (NETTO) :
               </td>
-              <td style={{ padding: '7px 8px', textAlign: 'right', borderRight: '1px solid #000000', color: '#1d4ed8' }}>
+              <td style={{ padding: '7px 7px', textAlign: 'right', borderRight: '1px solid #000000', color: '#1d4ed8', whiteSpace: 'nowrap' }}>
                 {formatRupiah(nominalNetto)}
               </td>
               <td style={{ padding: '7px 6px' }}></td>

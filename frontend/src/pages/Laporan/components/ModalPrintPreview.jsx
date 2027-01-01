@@ -7,6 +7,7 @@ import LembarCeklistTransport, { CHECKLIST_ITEMS_TRANSPORT } from './LembarCekli
 import KuitansiSPJ from './KuitansiSPJ';
 import TandaTerimaJasa from './TandaTerimaJasa';
 import SuratPerjanjianKerja from './SuratPerjanjianKerja';
+import BeritaAcaraPenyelesaianPekerjaan from './BeritaAcaraPenyelesaianPekerjaan';
 import FormPejabatPekerjaBBJ from './FormPejabatPekerjaBBJ';
 import FormPengelolaanPerjadin from './FormPengelolaanPerjadin';
 
@@ -34,7 +35,7 @@ import BerkasPerjadinLengkap from './perjadin/BerkasPerjadinLengkap';
  *    - Rincian Biaya Perjalanan Dinas
  *    - Daftar Tanda Terima & Laporan Perjadin
  *    - Bukti Pengeluaran Kas (Kuitansi SPPD)
- * 2. Blok Belanja BBJ (4 Lembar): SPK, Tanda Terima Jasa, Ceklist, Kuitansi
+ * 2. Blok Belanja BBJ (5 Lembar): SPK, BA Penyelesaian Pekerjaan, Tanda Terima Jasa, Ceklist, Kuitansi
  * 3. Blok Belanja Umum: Ceklist BOSNAS + Kuitansi
  */
 export default function ModalPrintPreview({
@@ -399,6 +400,16 @@ export default function ModalPrintPreview({
                 {isBBJ && (
                   <button
                     type="button"
+                    onClick={() => setPrintDocTab('bapp')}
+                    style={getTabStyle(printDocTab === 'bapp', '#a78bfa')}
+                  >
+                    📄 BA Penyelesaian Pekerjaan
+                  </button>
+                )}
+
+                {isBBJ && (
+                  <button
+                    type="button"
                     onClick={() => setPrintDocTab('tanda_terima')}
                     style={getTabStyle(printDocTab === 'tanda_terima', '#818cf8')}
                   >
@@ -419,7 +430,7 @@ export default function ModalPrintPreview({
                   onClick={() => setPrintDocTab('all')}
                   style={getTabStyle(printDocTab === 'all', '#38bdf8')}
                 >
-                  📑 Cetak Semua {isBBJ ? '(4 Dokumen BBJ)' : '(Ceklist + Bukti Kas)'}
+                  📑 Cetak Semua {isBBJ ? '(5 Dokumen BBJ)' : '(Ceklist + Bukti Kas)'}
                 </button>
               </div>
             )}
@@ -560,6 +571,7 @@ export default function ModalPrintPreview({
                 <FormPejabatPekerjaBBJ
                   formData={spjFormData}
                   onChange={handleFieldChange}
+                  totalNominal={Number(voucher.total_pengeluaran || voucher.pengeluaran) || 0}
                   schoolName={schoolName}
                   onSchoolNameChange={onSchoolNameChange}
                 />
@@ -744,6 +756,26 @@ export default function ModalPrintPreview({
                     <div className="print-page-break" style={{ height: '30px', borderTop: '1px dashed #cbd5e1', margin: '20px 0' }} />
                   )}
                   <SuratPerjanjianKerja
+                    voucher={voucher}
+                    spjData={spjFormData}
+                    schoolName={schoolName}
+                    kepsekName={spjFormData.nama_kepsek}
+                    kepsekNip={spjFormData.nip_kepsek}
+                    pekerjaName={spjFormData.nama_vendor}
+                    jabatanPekerja={spjFormData.jabatan_pekerja}
+                    volKerja={spjFormData.vol_pekerja}
+                    satuanKerja={spjFormData.satuan_pekerja}
+                  />
+                </div>
+              )}
+
+              {/* HALAMAN 2B: BERITA ACARA PENYELESAIAN PEKERJAAN (BAPP) - KHUSUS BBJ */}
+              {isBBJ && (printDocTab === 'bapp' || printDocTab === 'all') && (
+                <div>
+                  {printDocTab === 'all' && (
+                    <div className="print-page-break" style={{ height: '30px', borderTop: '1px dashed #cbd5e1', margin: '20px 0' }} />
+                  )}
+                  <BeritaAcaraPenyelesaianPekerjaan
                     voucher={voucher}
                     spjData={spjFormData}
                     schoolName={schoolName}

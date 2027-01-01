@@ -1,3 +1,27 @@
+export const SATUAN_KERJA_BBJ_OPTIONS = [
+  'Per Bulan',
+  'Per Tahun',
+  'Per Triwulan',
+  'Per Semester',
+  'Per Minggu',
+  'Per Hari',
+  'Per Jam',
+  'Per Kegiatan',
+  'Per Paket',
+  'Per Orang',
+  'Per Unit',
+  'Per Layanan'
+];
+
+export function normalizeSatuanBBJ(satuanKerja = 'Per Bulan') {
+  const clean = String(satuanKerja || 'Per Bulan').trim();
+  const label = clean.replace(/^Per\s+/i, '').trim() || 'Bulan';
+  return {
+    label,
+    per: label.toLowerCase()
+  };
+}
+
 /**
  * Helper mengubah angka nominal menjadi terbilang bahasa Indonesia resmi
  */
@@ -78,6 +102,9 @@ export function formatNomorSurat(voucher, jenis = 'KAS', customNo = '') {
     }
     case 'SPK':
       return `${numSeq}/SPK-BBJ/${schoolCode}/${romanMonth}/${year}`;
+
+    case 'BAPP':
+      return `${numSeq}/BAPP-BBJ/${schoolCode}/${romanMonth}/${year}`;
 
     case 'TT_JASA':
       return `${numSeq}/TT-JASA/${schoolCode}/${romanMonth}/${year}`;

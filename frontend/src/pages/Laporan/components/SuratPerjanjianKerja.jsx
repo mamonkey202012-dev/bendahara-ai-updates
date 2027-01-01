@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatRupiah } from '../../../services/api';
-import { formatNomorSurat } from './laporanConstants';
+import { formatNomorSurat, normalizeSatuanBBJ } from './laporanConstants';
 
 /**
  * Komponen Dokumen Cetak: SURAT PERJANJIAN KERJA (SPK)
@@ -23,18 +23,9 @@ export default function SuratPerjanjianKerja({
   const totalPengeluaran = Number(voucher.total_pengeluaran || voucher.pengeluaran) || 0;
   const vol = Number(volKerja) > 0 ? Number(volKerja) : 1;
 
-  // Normalisasi satuan
-  let satuanLabel = 'Bulan';
-  let satuanPer = 'bulan';
-  if (satuanKerja === 'Per Hari' || satuanKerja === 'Hari') {
-    satuanLabel = 'Hari';
-    satuanPer = 'hari';
-  } else if (satuanKerja === 'Per Jam' || satuanKerja === 'Jam') {
-    satuanLabel = 'Jam';
-    satuanPer = 'jam';
-  }
-
-  const biayaSatuan = Math.round(totalPengeluaran / vol);
+  const { label: satuanLabel, per: satuanPer } = normalizeSatuanBBJ(satuanKerja);
+  const customPerUnit = Number(spjData.biaya_satuan_pekerja) > 0 ? Number(spjData.biaya_satuan_pekerja) : 0;
+  const biayaSatuan = customPerUnit > 0 ? customPerUnit : Math.round(totalPengeluaran / vol);
   const tahunAnggaran = voucher.tahun || '2026';
   const tanggalVoucher = voucher.tanggal || '06/05/2026';
   const namaPekerjaDisplay = pekerjaName || spjData.nama_vendor || "Nur Jannah, S.Pd";

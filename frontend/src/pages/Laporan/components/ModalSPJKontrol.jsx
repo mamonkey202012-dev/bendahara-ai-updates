@@ -359,6 +359,7 @@ export default function ModalSPJKontrol({
             <FormPejabatPekerjaBBJ
               formData={spjFormData}
               onChange={handleBBJChange}
+              totalNominal={Number(selectedVoucher?.total_pengeluaran || selectedVoucher?.pengeluaran) || 0}
             />
           )}
 
