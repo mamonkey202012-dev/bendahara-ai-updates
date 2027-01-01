@@ -1,12 +1,12 @@
 {
   "app_name": "Bendahara AI Pro",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "min_exe_version": "2.3.0",
-  "released_at": "2026-12-28",
-  "built_at": "2026-12-28 10:48:04",
-  "file_name": "BendaharaAI_Update_Halaman_v2.3.2.zip",
-  "size_kb": 195.7,
-  "sha256": "6e7b11b4c3f970562e0e789022acc73a024ec24c0ce0479a3a49e548e811b40d",
+  "released_at": "2027-01-01",
+  "built_at": "2027-01-01 23:39:05",
+  "file_name": "BendaharaAI_Update_Halaman_v2.3.3.zip",
+  "size_kb": 212.7,
+  "sha256": "a9670cfdfa2965101617d555d929fb646787baa0fff3213b4d3f66356cc54214",
   "download_url": "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/bendahara-ai-updates@main/latest_ui_patch.zip",
   "download_urls": [
     "https://cdn.jsdelivr.net/gh/mamonkey202012-dev/bendahara-ai-updates@main/latest_ui_patch.zip",
@@ -26,10 +26,10 @@
     "Halaman Update Mandiri"
   ],
   "changelog": [
-    "Tampilan halaman awal Enterprise & Data-Dense (ERP/CRM): topbar 1 baris, 6-kolom KPI strip, upload PDF inline, filter bulan/tahun/rekening, toggle kepadatan Padat/Normal, & ekspor CSV",
-    "Panel kanan interaktif: Inspektor Transaksi, Top Kode Rekening (klik untuk filter), Realisasi Bulanan (klik untuk filter), & Pintasan Modul ERP",
-    "Perbaikan channel auto-update online (default langsung ke bendahara-ai-updates publik) & diagnosa error sinkronisasi yang lebih jelas",
-    "Stabilitas EXE klien ditingkatkan: model OCR rapidocr_onnxruntime terpaket, tanpa UPX, server Waitress di 127.0.0.1, auto-fallback port, & log startup bendahara_startup.log",
-    "Mendukung Patch UI Ringan (.zip ~195 KB) maupun Patch Lengkap (EXE + UI aman tanpa menimpa database & lisensi klien)"
+    "Perbaikan koneksi Update Online: fallback SSL/certifi otomatis untuk Windows lama & proxy/antivirus, timeout 15 detik saat cek manual, auto-migrasi URL repo privat lama ke bendahara-ai-updates, serta diagnosa error jaringan/HTTP yang lebih akurat",
+    "Modul Persediaan: redesign Dashboard & Alur (sidebar gelap 6 langkah), form Profil & Pejabat + upload Logo Kiri/Kanan Berita Acara, modal Kartu Persediaan lengkap (termasuk Nama Dokumen & No. Bukti Penerimaan), inline edit Nama Barang otomatis sinkron ke Buku Pengeluaran, & kolom Aksi cukup Kartu",
+    "Rekapitulasi Sisa Stok Persediaan 14 Kolom (format SD Negeri 007 Long Ikis) lengkap dengan Cetak A4 Landscape, Export XLSX, serta perbaikan Berita Acara Stock Opname & kolom sisa pada Penerimaan+Pengeluaran",
+    "Laporan & SPJ (BBJ): tambah lembar cetak Berita Acara Penyelesaian Pekerjaan (BAPP), perluas satuan kerja (12 opsi), input biaya/pembagian per bulan & rincian baris per bulan di Tanda Terima Jasa",
+    "Laporan & SPJ (Perjadin): tambah kolom input Nama Guru/Siswa & NIP/NISN per trip di Rincian Multi-Trip dan tersambung ke seluruh lembar cetak Perjadin"
   ]
 }
