@@ -89,7 +89,7 @@ Setelah langkah ini selesai, seluruh basis data SQLite (`bendahara.db`) dan depe
 Tersedia beberapa cara untuk menjalankan aplikasi sesuai kebutuhan pengujian:
 
 ### Opsi A: Mode Fullstack Dev (Disarankan saat Coding)
-Gunakan dua terminal terpisah agar frontend mendukung *Hot Module Replacement (HMR)*:
+Gunalan dua terminal terpisah agar frontend mendukung *Hot Module Replacement (HMR)*:
 
 - **Terminal 1 (Backend API - Port 5000):**
   ```bash
@@ -263,3 +263,11 @@ app-bendahara-ai/
 
 ## 📄 Lisensi & Hak Cipta
 Hak Cipta © 2026 **Bendahara AI Pro**. Seluruh hak cipta dilindungi undang-undang.
+
+---
+
+# Bendahara AI Pro - Channel Update Resmi
+
+Repositori publik ini khusus menyimpan paket pembaruan antarmuka (UI Patch) terkompilasi dan manifest `update.json` berverifikasi SHA-256 untuk aplikasi klien Bendahara AI Pro.
+
+Tidak ada kode sumber backend/frontend maupun data pribadi di repositori ini.
